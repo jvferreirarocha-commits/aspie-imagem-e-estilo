@@ -1,0 +1,39 @@
+#certificacoes{
+ --blue:#104faf;color:#102441;display:grid;grid-template-columns:48% 46%;
+ justify-content:space-between;align-items:stretch;scroll-margin-top:var(--bar);
+ padding:clamp(24px,3vw,72px) 6.5vw clamp(100px,8vw,180px)
+}
+.cert-label{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+.cert-label .eyebrow{font-size:clamp(12px,.94vw,17px)}
+.cert-soon{font-size:clamp(13px,1vw,19px);padding:.38em .9em;border-radius:22px;color:var(--blue);border:1px solid #104faf70}
+#cert-title{font:400 clamp(39px,3.65vw,92px)/1.09 Playfair,Georgia,serif;letter-spacing:-.045em;text-wrap:balance;margin:clamp(20px,1.6vw,40px) 0}
+#cert-title em{color:var(--blue)}
+#certificacoes p{color:#41526a;font-size:clamp(16px,1.22vw,25px);line-height:1.58;max-width:54ch;margin:0;text-wrap:pretty}
+#certificacoes ol{list-style:none;margin:clamp(30px,2.4vw,58px) 0 0;padding:0}
+#certificacoes li{display:grid;align-items:center;grid-template-columns:4.6em 4.7em 1fr;gap:.7em;border-top:1px solid #104faf40;padding:1.05em 0;font-size:clamp(16px,1.15vw,27px);line-height:1.35}
+#certificacoes li:last-child{padding-bottom:0}
+#certificacoes li span{color:var(--blue);font:600 .73em Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+#certificacoes strong{font:400 1.43em/1 Playfair,Georgia,serif;color:var(--blue)}
+#certificacoes .frame{position:relative;margin:0;aspect-ratio:auto}
+#certificacoes img{object-position:56% center}
+@media(max-width:950px){
+ #certificacoes{grid-template-columns:100%;gap:46px;padding-top:0}
+ #certificacoes .frame{aspect-ratio:1.5}
+ #certificacoes p{max-width:none}
+}
+@media(max-width:530px){
+ #certificacoes li{grid-template-columns:4.8em 1fr;gap:5px 10px}
+ #certificacoes li div{grid-area:1/2/3/3}
+ #certificacoes .frame{aspect-ratio:1.15}
+ .cert-label{column-gap:10px}
+ .cert-label .eyebrow{gap:8px;letter-spacing:.1em}
+ .cert-label .eyebrow:before{width:20px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #certificacoes.reveal :is(.cert-copy,.frame,li){animation:cert-show .65s ease-out backwards}
+ #certificacoes.reveal .frame{animation-delay:.14s}
+ #certificacoes.reveal li:nth-child(1){animation-delay:.18s}
+ #certificacoes.reveal li:nth-child(2){animation-delay:.28s}
+ #certificacoes.reveal li:nth-child(3){animation-delay:.38s}
+ @keyframes cert-show{from{opacity:0;transform:translateY(18px)}}
+}

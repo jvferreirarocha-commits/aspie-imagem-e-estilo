@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'; base-uri 'none'">
+<title>Cadastro | ASPIE</title>
+<link rel="stylesheet" href="../login/login.css?v=36">
+<script defer src="../login/forms.js"></script>
+</head>
+<body class="form-page cadastro">
+<main>
+<section aria-labelledby="title">
+<a class="back" href="../login/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar ao login</span></a>
+<div class="access">
+<h1 id="title">Cadastro</h1>
+<p class="lead">Preencha seus dados para solicitar sua associação.</p>
+<form autocomplete="off" method="post">
+<div class="pair">
+<div><label for="first">Nome</label><input id="first" required placeholder="Seu nome" pattern=".*\S.*"></div>
+<div><label for="last">Sobrenome</label><input id="last" required placeholder="Seu sobrenome" pattern=".*\S.*"></div>
+</div>
+<div class="pair">
+<div><label for="cpf">CPF</label><input id="cpf" inputmode="numeric" required placeholder="000.000.000-00" maxlength="14" pattern="[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}"></div>
+<div><label for="phone">Telefone</label><input type="tel" id="phone" required placeholder="(00) 00000-0000" maxlength="15"></div>
+</div>
+<div><label for="email">E-mail</label><input id="email" type="email" required placeholder="seu@email.com"></div>
+<div><label for="member">Modalidade de associação</label>
+<select id="member" required aria-controls="attachment">
+<option value="" disabled selected>Selecione uma modalidade</option>
+<option value="full">Membro Efetivo</option><option value="student">Membro Estudante</option>
+<option value="affiliate">Membro Afiliado</option><option value="honorary">Membro Honorário</option>
+</select></div>
+<div id="attachment" hidden>
+<label for="file" id="proof"></label>
+<div class="upload"><input id="file" type="file" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span id="filename"></span></div>
+</div>
+<div><label for="password">Criar senha</label><div class="password">
+<input id="password" type="password" placeholder="Crie sua senha" required aria-describedby="error">
+<button type="button" id="show" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m4 4 16 16"/></svg></button>
+</div>
+</div>
+<div id="error" role="status"></div>
+<button class="submit" type="submit">Cadastrar-se</button>
+</form>
+</div>
+</section>
+<aside>
+<svg class="lines" viewBox="0 0 700 900" preserveAspectRatio="none" aria-hidden="true">
+<path d="M-50 95 Q320 390 590 -50 M-50 116 Q320 406 610 -50 M-50 620 C190 905 410 250 790 268 M-50 640 C220 935 430 260 790 288 M110 980 C170 522 688 826 770 282"/>
+</svg>
+<img src="../assets/aspie.webp" alt="ASPIE — Associação dos Profissionais de Imagem e Estilo">
+<p><span>A imagem nos une.</span><br><em>O futuro, construímos juntos.</em></p>
+</aside>
+</main>
+</body></html>

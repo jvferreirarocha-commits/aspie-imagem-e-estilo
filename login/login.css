@@ -1,0 +1,78 @@
+@font-face{font-family:Playfair;src:url(../assets/PlayfairDisplay_400Regular.ttf);font-display:swap}
+@font-face{font-family:Playfair;font-style:italic;src:url(../assets/PlayfairDisplay_400Regular_Italic.ttf);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 Arial,sans-serif;color:#102441;background:radial-gradient(ellipse at 45% 87%,#e9d5b882,transparent 54%),#f8f4ed}
+main{display:grid;grid-template-columns:49% 51%;min-height:100svh;padding:clamp(12px,1.35vw,28px)}
+section{position:relative;display:grid;place-items:center;padding:84px 5vw}
+a,button{color:#104faf;text-decoration:none}
+button,input{font:inherit;border:0;background:none;padding:0}
+button:enabled{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #4883ce;outline-offset:4px}
+.back{display:flex;align-items:center;gap:10px;position:absolute;top:22px;left:2.25vw;font-size:.92rem;color:#384f6a}
+svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.access{width:min(100%,425px);text-align:center}
+h1{font:400 clamp(54px,4.8vw,84px)/1.1 Playfair,Georgia,serif;letter-spacing:-.048em;margin:0}
+.lead{margin:12px 0 38px;color:#475970;font-size:1.08rem}
+form{text-align:left}
+label{display:block;font-weight:500;margin:22px 0 8px}
+input{width:100%;border-radius:14px;border:1px solid #10244133;padding:0 17px;height:55px;color:inherit;background:#ffffffad}
+input::placeholder{color:#667181}
+input:focus{outline:2px solid #104faf;outline-offset:1px}
+.password{position:relative}
+#password{padding-right:58px}
+#show{position:absolute;right:4px;top:0;height:100%;width:48px;display:grid;place-items:center;color:#405572}
+#show[aria-pressed=false] .slash{display:none}
+.forgot{display:block;margin:13px 0 24px auto;font-size:.91rem;opacity:1}
+.submit{font-size:1.09rem;width:100%;border-radius:60px;background:#104faf;color:white;height:55px;transition:background .2s}
+.submit:hover{background:#0a2955}
+.register,#details{font-size:.94rem;color:#485875;margin:25px 0 0}
+#signup,#details a{font-weight:600}
+a:hover,#signup:hover{text-decoration:underline}
+#error:not(:empty){margin:0 0 14px;font-size:.94rem;color:#8b372a}
+#details p{margin:0 0 6px}
+aside{isolation:isolate;position:relative;overflow:hidden;border-radius:clamp(24px,3vw,58px);display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#123d77,#0a2955 49%,#071e41 85%);color:#f8f4ed}
+.lines{position:absolute;inset:0;width:100%;height:100%;stroke:#a6cbff;opacity:.27;stroke-width:1;z-index:-1}
+aside img{width:61%;position:absolute;top:44%;transform:translateY(-50%);max-height:52%;object-fit:contain}
+aside p{position:absolute;bottom:7%;left:7%;margin:0;font:400 clamp(28px,3vw,66px)/1.12 Playfair,Georgia,serif;letter-spacing:-.035em}
+em{color:#bed8ff}
+@media(max-width:760px){
+ main{display:flex;flex-direction:column;padding:12px}
+ aside{order:-1;min-height:155px;height:24svh;max-height:220px}
+ aside img{width:44%;height:64%;max-height:none;left:2%;top:50%}
+ aside p{left:47%;right:4%;bottom:auto;font-size:clamp(18px,4.4vw,26px)}
+ section{padding:62px 4vw 32px;flex:1}
+ .back{top:16px;left:4vw}
+ h1{font-size:44px}
+ .lead{margin:8px 0 22px}
+ label{margin-top:15px}
+}
+a.forgot{width:fit-content}
+.form-page h1{font-size:clamp(39px,3.8vw,68px);letter-spacing:-.04em}
+.form-page .lead{font-size:1rem;margin:10px 0 24px;text-wrap:balance}
+.form-page form{display:grid;gap:17px}
+.form-page label{margin:0 0 6px}
+.form-page #error{margin:0}
+.form-page #error:empty{display:none}
+.form-page aside{position:sticky;top:clamp(12px,1.35vw,28px);height:calc(100svh - 2 * clamp(12px,1.35vw,28px));min-height:520px}
+.cadastro section{padding:66px 3.6vw 36px}
+.cadastro .access{width:min(100%,510px)}
+.cadastro form{gap:13px}
+.cadastro label{font-size:.94rem}
+.cadastro input,select{height:47px;padding-inline:14px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+select{font:inherit;width:100%;border:1px solid #10244133;background:#ffffffad;color:inherit;border-radius:14px;cursor:pointer;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 7l6 6 6-6' fill='none' stroke='%23104faf' stroke-width='1.6'/%3E%3C/svg%3E");background-position:right 15px center;background-repeat:no-repeat;background-size:18px}
+select:invalid{color:#667181}
+select option{color:#102441}
+.upload{display:flex;align-items:center;gap:12px;background:#ffffff80;border:1px dashed #4971a8;border-radius:14px;color:#104faf;position:relative;min-height:52px;padding:12px 16px;font-size:.94rem;overflow-wrap:anywhere}
+.upload svg{flex:none}
+.upload:focus-within,select:focus{outline:2px solid #104faf;outline-offset:1px}
+#file{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.form-page .submit{margin-top:8px}
+@media(max-width:760px){
+ .form-page aside{position:relative;top:0;min-height:140px;height:21svh}
+ .cadastro section{padding:60px 3vw 28px}
+ .form-page .lead{margin-bottom:18px}
+}
+@media(max-width:450px),(min-width:761px) and (max-width:935px){
+ .pair{grid-template-columns:minmax(0,1fr)}
+}

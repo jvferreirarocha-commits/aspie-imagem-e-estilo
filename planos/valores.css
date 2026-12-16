@@ -1,0 +1,33 @@
+#valores{background:var(--fundo-trajetoria);color:var(--ivory);text-align:center;padding:clamp(64px,5.4vw,112px) 6.5vw clamp(92px,6.8vw,144px);scroll-margin-top:var(--bar)}
+#valores .eyebrow{color:#c7dcfa;justify-content:center}
+#valores .eyebrow:after{content:"";width:38px;height:1px;background:currentColor}
+#prices-title{font:400 clamp(40px,4.2vw,88px)/1.1 Playfair,Georgia,serif;letter-spacing:-.042em;text-wrap:balance;margin:19px auto 30px}
+#prices-title em{color:#b5d4ff}
+.billing{display:inline-flex;padding:4px;border-radius:40px;border:1px solid #ffffff54;background:#051e4266}
+.billing button{cursor:pointer;font-size:16px;border:0;height:42px;width:140px;padding:0}
+.billing button[aria-pressed=true]{background:var(--ivory);color:#0a2955}
+.billing button[aria-pressed=false]:hover{background:#ffffff18;color:white}
+.price-grid{max-width:1120px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,2.4vw,42px);margin:clamp(32px,3vw,60px) auto 0}
+.price-card{display:flex;flex-direction:column;text-align:left;border-radius:26px;background:var(--ivory);color:#102441;padding:clamp(26px,2.75vw,52px);box-shadow:0 20px 42px #03172f30}
+.price-card:last-child{background:linear-gradient(140deg,#e4efff,#f5f9ff 55%)}
+.price-card h3{font:400 clamp(27px,2.35vw,42px)/1.2 Playfair,Georgia,serif;letter-spacing:-.035em;margin:0}
+.price-info{margin:22px 0;color:#104faf}
+.price-info div{display:flex;align-items:baseline;gap:8px;font:500 clamp(19px,1.6vw,26px)/1 Arial,sans-serif}
+.price-info strong{font:500 clamp(50px,4.35vw,75px)/1.05 Arial,sans-serif;letter-spacing:-.065em}
+.price-info small{display:block;color:#425065;font-size:15px;margin-top:8px}
+.price-card ul{border-top:1px solid #10244130;padding:23px 0 0;margin:0 0 24px;list-style:none;display:grid;gap:13px;font:400 clamp(16px,1.15vw,19px)/1.4 Arial,sans-serif}
+.price-card li{display:flex;gap:14px;align-items:baseline}
+.price-card li:before{content:"";flex:none;width:12px;height:6px;border:solid #104faf;border-width:0 0 2px 2px;transform:translateY(-3px) rotate(-45deg)}
+.price-extra{margin-top:auto;border-top:1px solid #10244130;padding-top:18px;color:#425065;font:400 15px/1.5 Arial,sans-serif;min-height:88px}
+.price-extra b{display:inline-block;background:#d5e5fd;color:#0a407f;border-radius:18px;font:600 13px/1.7 Arial,sans-serif;padding:0 9px;margin-right:7px}
+.price-card :is(button:disabled,.join-link){margin-top:22px;border:1px solid #104faf;background:transparent;color:#104faf;font:500 16px Arial,sans-serif}
+.price-card:last-child :is(button:disabled,.join-link){background:#104faf;color:white}
+@media(max-width:800px){
+ #valores{padding-inline:6vw}
+ #prices-title{font-size:clamp(34px,7vw,49px)}
+ .price-grid{grid-template-columns:100%;max-width:520px}
+ .price-card{padding:clamp(20px,6vw,30px)}
+ .billing button{width:min(37vw,140px)}
+ .price-info strong{font-size:clamp(41px,11vw,54px)}
+ .price-extra{min-height:0}
+}

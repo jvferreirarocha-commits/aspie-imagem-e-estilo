@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASPIE | Associação dos Profissionais de Imagem e Estilo</title>
+<link rel="stylesheet" href="style.css?v=35">
+</head>
+<body>
+<header>
+<img src="assets/aspie.webp" alt="ASPIE — Associação dos Profissionais de Imagem e Estilo">
+<div class="tools">
+<a class="plans-link" href="./planos/">Planos</a>
+<div class="language">
+<button type="button" id="switcher" aria-controls="languages" aria-expanded="false" aria-label="Idioma: Português">
+<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><use href="#br"/></svg>
+<svg class="caret" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg>
+</button>
+<div id="languages" hidden>
+<button lang="pt-BR" data-lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><g id="br"><rect x="1" y="1" width="28" height="18" rx="2"/><path d="M4 10 15 3 26 10 15 17Z"/><circle cx="15" cy="10" r="3.7"/><path d="M11.5 9q4 0 6.8 2.6"/></g></svg>Português</button>
+<button lang="es" data-lang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><g id="es"><rect x="1" y="1" width="28" height="18" rx="2"/><path d="M1 5.5h28M1 14.5h28M8 9h4v2q-2 4-4 0zM9 7.5h2"/></g></svg>Español</button>
+<button lang="en" data-lang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><g id="us"><rect x="1" y="1" width="28" height="18" rx="2"/><path d="M1 11h28M14 1v10m0-7.5h15M14 6h15M14 8.5h15M1 13.7h28M1 16.4h28M4 4h.1M7 4h.1M10 4h.1M5 7h.1M8 7h.1M11 7h.1"/></g></svg>English</button>
+</div></div>
+<a class="login" href="./login/">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5.5 19.5c1-7 12-7 13 0"/></svg><span>Entrar</span></a></div>
+</header>
+<main>
+<video muted playsinline loop poster="assets/capa.webp" preload="none" aria-hidden="true"><source src="assets/hero.mp4" type="video/mp4; codecs=&quot;avc1.640028&quot;"><source src="assets/hero.webm" type="video/webm"></video>
+
+<section>
+<h1>A imagem nos une.<br><em>O futuro nos inspira.</em></h1>
+<p>Conectamos profissionais de imagem, moda e beleza para fortalecer e transformar o mercado brasileiro.</p>
+<div class="actions">
+<a class="join-link" href="./login/">Associe-se</a>
+<a href="https://www.instagram.com/aspie.br/" target="_blank" rel="noopener noreferrer">Veja mais da ASPIE</a>
+</div>
+</section>
+<button class="pause" hidden aria-label="Pausar vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+</main>
+<div class="about-band">
+<section id="sobre" aria-labelledby="about-title">
+ <div class="about-copy">
+  <div class="eyebrow">Sobre a ASPIE</div>
+  <h2 id="about-title"><span>Diferentes estilos.</span><br><em>Um mesmo propósito.</em></h2>
+  <p class="intro">Desde 2024, a Associação dos Profissionais de Imagem e Estilo reúne profissionais de imagem, moda e beleza de todo o Brasil.</p>
+  <p class="detail">Em congressos, oficinas e encontros online, nossos associados compartilham experiências, aprendem novas técnicas e criam parcerias.</p>
+  <div class="contact"><a id="join" href="./login/">Junte-se a nós</a><a id="talk" href="https://wa.me/554137987798" target="_blank" rel="noopener">Fale conosco</a></div>
+ </div>
+ <div class="gallery"><div class="frame grande"><img src="assets/grande1.webp" alt="" decoding="async" class="current"><img src="assets/grande2.webp" alt="" decoding="async" class=""><img src="assets/grande3.webp" alt="" decoding="async" class=""><img src="assets/grande4.webp" alt="" decoding="async" class=""></div><div class="frame pequena"><img src="assets/pequena1.webp" alt="" decoding="async" class="current"><img src="assets/pequena2.webp" alt="" decoding="async" class=""><img src="assets/pequena3.webp" alt="" decoding="async" class=""><img src="assets/pequena4.webp" alt="" decoding="async" class=""></div>
+  <div class="gallery-tools">
+   <button id="previous" aria-label="Fotos anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg></button>
+   <button id="advance" aria-label="Próximas fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+  </div>
+ </div>
+</section>
+<div class="logo-stream" aria-hidden="true"><span>
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+ <img src="assets/aspie-black.webp" alt="">
+</span></div>
+</div>
+<section id="beneficios" aria-labelledby="benefit-heading">
+ <div class="benefit-top">
+  <div id="benefit-label">Benefícios de ser associado</div>
+  <h2 id="benefit-heading"><span>Mais conexões.</span><br><em>Mais possibilidades.</em></h2>
+ </div>
+ <div class="showcase">
+  <svg class="thread" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 150 C290 95 228 364 614 349 S878 202 837 267 S916 369 1020 334"/></svg>
+  <div class="panels" aria-hidden="true"></div>
+  <button class="back" aria-label="Benefício anterior"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M28 16H4m10-10L4 16l10 10"/></svg></button>
+  <button class="forward" aria-label="Próximo benefício"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16h24M18 6l10 10-10 10"/></svg></button>
+ </div>
+ <div class="benefit-bottom"><p></p><a class="join-link" href="./login/">Associe-se</a></div>
+ <div class="announcement" aria-live="polite"></div>
+</section>
+<div class="events-team">
+<section id="eventos" aria-labelledby="events-heading">
+ <div class="events-copy">
+  <div class="eyebrow">Eventos e experiências</div>
+  <h2 id="events-heading"><span>Onde profissionais se encontram.</span> <em>E novas histórias começam.</em></h2>
+  <p>Nos congressos e workshops da ASPIE, a conversa que começa na palestra continua no café. É nessa troca entre colegas que surgem novas ideias para os atendimentos, parcerias e amizades.</p>
+  <div class="event-links"><button disabled>Conheça nossos eventos</button><a class="join-link" href="./login/">Associe-se</a></div>
+ </div>
+ <div class="event-media">
+  <div class="frame movie">
+   <video muted playsinline loop preload="none" poster="assets/eventos/capa.webp" aria-label="Jornada ASPIE em São Paulo">
+    <source src="assets/eventos/jornada.mp4" type='video/mp4; codecs="avc1.64001f, mp4a.40.2"'>
+    <source src="assets/eventos/jornada.webm" type="video/webm">
+   </video>
+   <div class="movie-controls">
+    <button id="movie-play" aria-label="Reproduzir vídeo"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+    <button id="movie-audio" aria-label="Ativar som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path/></svg></button>
+   </div>
+  </div>
+  <div class="event-window"><div class="event-strip"><div class="event-set">
+   <div class="frame"><img src="assets/eventos/1.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/2.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/3.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/4.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/5.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/6.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/6b.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/7.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/8.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/9.webp" decoding="async" alt=""></div>
+   <div class="frame"><img src="assets/eventos/10.webp" decoding="async" alt=""></div>
+  </div></div></div>
+ </div>
+</section>
+<section id="time" aria-labelledby="team-title">
+ <div class="team-layout">
+  <div class="team-portrait"></div>
+  <div class="team-intro">
+   <h2 id="team-title"><span>Conheça</span> <em>nosso time</em></h2>
+  </div>
+  <div class="team-person" aria-live="off" aria-atomic="true"><h3></h3><div></div><p></p></div>
+  <div class="team-nav">
+   <div class="team-thumbs"></div>
+   <div class="team-controls">
+    <div class="team-count"><span>01</span> / <output>09</output></div>
+    <button class="team-prev" aria-label="Integrante anterior"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M28 16H4m10-10L4 16l10 10"/></svg></button>
+    <button class="team-next" aria-label="Próximo integrante"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16h24M18 6l10 10-10 10"/></svg></button>
+   </div>
+   <div class="team-line"><div></div></div>
+  </div>
+ </div>
+</section>
+</div>
+<section id="trajetoria" aria-labelledby="history-title">
+ <div class="history-label">Nossa trajetória</div>
+ <h2 id="history-title"><span>Uma história construída</span> <em>em cada encontro.</em></h2>
+ <p>Do primeiro encontro em São Paulo às jornadas pelo Brasil, relembre os momentos que aproximaram profissionais de imagem e estilo.</p>
+ <div class="history-stack">
+  <div class="history-caption">
+   <div aria-live="off"><small></small><h3></h3></div>
+   <a class="join-link" href="./login/">Associar-se</a>
+  </div>
+ </div>
+ <div class="history-nav">
+  <button type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M28 16H4M14 6 4 16l10 10"/></svg></button>
+  <span></span>
+  <button type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16h24M18 6l10 10-10 10"/></svg></button>
+ </div>
+</section>
+<div class="about-band">
+<section id="feedbacks" class="aspie-opinioes" aria-label="Comentários sobre a ASPIE"><div class="ao-window" tabindex="0" aria-label="Use as setas para navegar e espaço para pausar ou continuar"><div class="ao-track"><div class="ao-group">
+<figure class="ao-item"><blockquote class="ao-quote"><span>Ainda hoje eu revi as anotações que fiz nesse encontro enriquecedor!
+Já estou na expectativa para os próximos 😍</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/01-souemillymolina.jpg">Emilly Molina</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Foi uma experiência única! Ficou para a história da consultoria de imagem do Nordeste. Muito orgulho de ter minha cidade como sede para receber tantos profissionais incríveis e inspiradores. Voltem mais vezes!!!</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/02-alanademaria.jpg">Alana Gonçalves</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Orgulho de fazer parte dessa incrível associação.</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/03-simonepacheco.consultora.jpg">Simone Pacheco</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Parabéns a todos que fizeram esse evento incrível acontecer de uma forma tão leve e enriquecedora!! Ameiii participar!! 🔥🔥👏👏😍😍</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/04-carlarosner.jpg">Carla Rosner</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Foi um prazer participar desse evento lindo e com tanto conhecimento e conteúdo! 👏👏👏</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/05-alexandrepinheiro._.jpg">Alexandre Pinheiro</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Parabéns, Lú! A região Nordeste é muito carente de eventos nessa área. Foi maravilhoso! Já estou ansiosa para os próximos. 😘</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/06-katialopes_consultoria.jpg">Kátia Lopes</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Quando conhecimento e conexões se encontram, o crescimento é inevitável🚀 Parabéns @aspie.br @inisio e a todos que fizeram esse momento extremamente enriquecedor❤️</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/07-naedjaconsultoraimagem.jpg">Naédja Morais</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Que evento inspirador! Não foi apenas uma palestra, foi um marco inesquecível para o Nordeste no universo da consultoria de imagem. Parabéns aos organizadores, sempre imprecáveis.</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/08-_waltorres.jpg">Wal Torres</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Muitas trocas e aprendizados, sábado valioso ⭐️⭐️⭐️⭐️⭐️⭐️</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/09-yaramahfuzestilo.jpg">@yaramahfuzestilo</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Foi maravilhoso participar desse evento.</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/10-sendodonadesi.jpg">Sirlei Mariano</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Já com saudade desse encontro!! ❤️</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/11-amandanegreleconsultoria.jpg">Amanda Negrele</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Foi sensacional!
+Já quero Bis❤️😍</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/12-fabygalvao_.jpg">Fabiana Galvão</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Primeiro de muitos!!!Foi muito bom ❤️</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/13-fernandanegreiroconsultoria.jpg">Fernanda Negreiro</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>🔥 Tarde incrível com vocês</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/14-camillavillas.jpg">Ca Villas</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Foi incrível!!! Já quero mais 😍 parabéns @inisio 👏👏👏</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/15-ju.berman.jpg">Juliana Berman</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>evento incrível! recife nunca viu nada igual!</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/16-samaracristinesocialmedia.jpg">Samara Cristine</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Foi demais!!! Vocês são maravilhosos!!! ❤️</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/17-catarinatmello.jpg">Catarina Melo</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Obrigado pelo convite!
+Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/18-ronaldocavalheri.jpg">Ronaldo Cavalheri</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Muito especial poder palestrar no primeiro evento da ASPIE NO nordeste! Que venha muito crescimento por aí!</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/19-ayshacorrea.jpg">Aysha Corrêa</figcaption></figure>
+<figure class="ao-item"><blockquote class="ao-quote"><span>Foi maravilhoso receber todas vocês!! Estamos de portas abertas esperando todas👏👏❤️❤️</span></blockquote><figcaption class="ao-person"><img draggable="false" alt="" src="assets/feedbacks/20-alinport.jpg">Aline Portugal</figcaption></figure></div></div></div></section>
+<section id="faq" aria-labelledby="faq-title">
+ <div class="eyebrow"></div>
+ <div class="faq-copy">
+  <h2 id="faq-title"><span></span> <em></em></h2>
+  <div class="faq-list"></div>
+  <div class="faq-cta"><a class="join-link" href="./login/"></a><a href="https://wa.me/554137987798" target="_blank" rel="noopener"></a></div>
+ </div>
+ <div class="faq-photo frame"><img class="current" src="assets/faq.webp" width="1122" height="1402" alt=""></div>
+</section>
+</div>
+<footer id="rodape">
+ <div class="foot-grid">
+  <div class="foot-invite">
+   <h2><span>Faça parte da</span> <em>ASPIE</em></h2>
+   <div class="foot-photo">
+    <img src="assets/convite.png" width="1000" height="800" loading="lazy" alt="Participantes reunidos em um encontro da ASPIE">
+    <a class="join-link" href="./login/">Associar-se</a>
+   </div>
+  </div>
+  <div class="foot-info">
+   <img class="foot-brand" src="assets/aspie.webp" width="1439" height="1093" alt="ASPIE — Associação dos Profissionais de Imagem e Estilo">
+   <a href="https://wa.me/554137987798" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.7 17.2a10 10 0 1 1 3.5 3.5L2 22z"/><path fill="currentColor" stroke="none" d="M7.2 6.6q.4-.5 1.7-.4l1.5 3.2-1.1 1.5q1.1 2.5 4 3.8l1.4-1.6 3.2 1.5q.3 2.8-3 3.2C11 17.6 5.5 12 6.4 8.1z"/></svg>
+    <span><small>WhatsApp</small>+55 41 3798-7798</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>
+   </a>
+   <a href="https://www.instagram.com/aspie.br/" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="17.8" cy="6.3" r="1.25" fill="currentColor" stroke="none"/></svg>
+    <span><small>Instagram</small>@aspie.br</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>
+   </a>
+  </div>
+ </div>
+ <div class="foot-end"><span>© ASPIE. Todos os direitos reservados.</span><span>Desenvolvido por Elevare</span></div>
+</footer>
+<a id="whatsapp-fixo" href="https://wa.me/554137987798" target="_blank" rel="noopener noreferrer" aria-label="Falar com a ASPIE pelo WhatsApp">
+ <svg viewBox="0 0 32 32" aria-hidden="true">
+  <path stroke-width="2.3" d="M4.8 22.3A13 13 0 1 1 10 27.6L3 29.4Z"/>
+  <path fill="currentColor" stroke="none" d="M10 9.2c.5-.5 1-.5 1.8-.5.5 0 .7.2.9.7l1.5 3.5c.2.5 0 .8-.3 1.2l-1.2 1.4c-.2.2-.2.5 0 .8a12.2 12.2 0 0 0 5.5 4.8c.4.2.7.2 1-.2l1.6-2c.3-.4.6-.4 1-.2l3.2 1.5c.5.2.6.4.5 1-.2 2.4-2.5 3.8-4.8 3.5-3.2-.5-6.5-2.5-9-5.3-1.8-2-3.4-4.4-3.3-6.7.1-1.5.8-2.7 1.6-3.5Z"/>
+ </svg>
+</a>
+<script src="faq.js?v=35"></script>
+<script src="feedbacks.js?v=35"></script>
+<script src="./language.js?v=35"></script>
+<script src="script.js?v=35"></script>
+<script src="benefits.js?v=35"></script>
+<script src="events.js?v=35"></script>
+<script src="team.js?v=35"></script>
+<script src="trajectory.js?v=35"></script>
+</body></html>

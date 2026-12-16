@@ -1,0 +1,23 @@
+#como-se-associar{--blue:#104faf;color:#102441;padding:clamp(68px,7vw,146px) 6.5vw 108px;scroll-margin-top:var(--bar);text-align:center}
+#como-se-associar .eyebrow{justify-content:center;color:var(--blue)}
+#como-se-associar .eyebrow:after{content:"";height:1px;width:38px;background:currentColor}
+#steps-title{font:400 clamp(40px,4.2vw,88px)/1.1 Playfair,Georgia,serif;letter-spacing:-.042em;text-wrap:balance;margin:20px auto 0}
+#steps-title em{color:var(--blue)}
+#como-se-associar ol{display:grid;grid-template-columns:repeat(4,1fr);gap:3vw;text-align:left;padding:0;margin:clamp(40px,4vw,84px) 0;list-style:none;counter-reset:step}
+#como-se-associar li{position:relative;counter-increment:step}
+#como-se-associar li:before{content:counter(step,decimal-leading-zero);color:var(--blue);font:italic 400 clamp(48px,4vw,88px)/1 Playfair,Georgia,serif}
+#como-se-associar li:not(:last-child):after{content:"";position:absolute;left:max(84px,6.4vw);right:-1.5vw;top:max(26px,2.2vw);height:1px;background:linear-gradient(var(--blue),var(--blue)) left/var(--fill,100%) 100% no-repeat,#104faf38}
+#como-se-associar h3{font:400 clamp(24px,1.86vw,40px)/1.17 Playfair,Georgia,serif;letter-spacing:-.03em;margin:24px 0 12px}
+#como-se-associar p{margin:0;color:#41526a;font-size:clamp(16px,1.14vw,23px);line-height:1.58;max-width:38ch}
+.steps-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.steps-actions a{padding:14px 28px;border-radius:50px;border:1px solid var(--blue);color:var(--blue);font-size:clamp(17px,1.25vw,24px);text-decoration:none}
+.steps-actions a:first-child,.steps-actions a:hover{background:var(--blue);color:white}
+.steps-actions a[aria-disabled="true"]{pointer-events:none;cursor:default}
+@media(max-width:1000px){
+#como-se-associar ol{grid-template-columns:1fr;max-width:550px;margin-inline:auto;gap:32px}
+#como-se-associar li{padding-left:68px}
+#como-se-associar li:before{position:absolute;left:0;top:0;font-size:40px}
+#como-se-associar li:not(:last-child):after{top:54px;bottom:-23px;height:auto;left:22px;width:1px;background:linear-gradient(var(--blue),var(--blue)) top/100% var(--fill,100%) no-repeat,#104faf38}
+#como-se-associar h3{margin-top:0}
+.steps-actions a{padding:13px 18px;font-size:16px}
+}
