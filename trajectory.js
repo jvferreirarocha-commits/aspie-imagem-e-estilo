@@ -9,7 +9,7 @@
   ['aluf','15.05.2026','São Paulo','Pré-congresso ASPIE na ALUF','Precongreso ASPIE en ALUF','ASPIE pre-congress at ALUF'],
   ['congresso','16.05.2026','São Paulo','I Congresso ASPIE','I Congreso ASPIE','First ASPIE Congress'],
   ['sephora','02.06.2026','Curitiba','Experiência ASPIE com Lancôme e Sephora','Experiencia ASPIE con Lancôme y Sephora','ASPIE Experience with Lancôme and Sephora'],
-  ['portugal','','Portugal','Encontro ASPIE','Encuentro ASPIE','ASPIE gathering']
+  ['portugal','18.09.2026','Portugal','Encontro ASPIE','Encuentro ASPIE','ASPIE gathering']
  ];
  const section=$('#trajetoria'),stack=$('.history-stack'),caption=$('.history-caption');
  const prev=$('.history-nav button'),next=$('.history-nav button:last-child');
@@ -23,7 +23,7 @@
  let current=0,lang,timer,visible=false,start,swiped=false;
  const cards=records.map(([file],i)=>{
   const frame=document.createElement('div'),img=new Image();
-  frame.className='frame';img.src='assets/trajetoria/'+file+'.webp';img.alt='';img.draggable=false;
+  frame.className='frame';img.src='assets/trajetoria/'+file+'.webp?v=38';img.alt='';img.draggable=false;
   frame.append(img);stack.prepend(frame);
   frame.onclick=()=>{if(!swiped&&current!==i)show(i,true)};
   return frame;
