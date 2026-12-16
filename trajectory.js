@@ -8,15 +8,16 @@
   ['cinema','30.04.2026','Curitiba','Pré-estreia de O Diabo Veste Prada 2','Preestreno de El diablo viste de Prada 2','The Devil Wears Prada 2 preview'],
   ['aluf','15.05.2026','São Paulo','Pré-congresso ASPIE na ALUF','Precongreso ASPIE en ALUF','ASPIE pre-congress at ALUF'],
   ['congresso','16.05.2026','São Paulo','I Congresso ASPIE','I Congreso ASPIE','First ASPIE Congress'],
-  ['sephora','02.06.2026','Curitiba','Experiência ASPIE com Lancôme e Sephora','Experiencia ASPIE con Lancôme y Sephora','ASPIE Experience with Lancôme and Sephora']
+  ['sephora','02.06.2026','Curitiba','Experiência ASPIE com Lancôme e Sephora','Experiencia ASPIE con Lancôme y Sephora','ASPIE Experience with Lancôme and Sephora'],
+  ['portugal','','Portugal','Encontro ASPIE','Encuentro ASPIE','ASPIE gathering']
  ];
  const section=$('#trajetoria'),stack=$('.history-stack'),caption=$('.history-caption');
  const prev=$('.history-nav button'),next=$('.history-nav button:last-child');
  const fields=['.history-label','#history-title span','#history-title em','#trajetoria>p','.history-caption .join-link'].map($);
  const labels={
   'pt-BR':[3,...fields.map(x=>x.textContent),'Evento anterior','Próximo evento'],
-  es:[4,'Nuestra trayectoria','Una historia que se escribe','en cada encuentro.','Desde la primera reunión en São Paulo hasta las jornadas por Brasil, recordamos los encuentros entre profesionales de imagen y estilo.','Asociarse','Evento anterior','Próximo evento'],
-  en:[5,'Our journey','A story shaped','by every gathering.','From our first meeting in São Paulo to events across Brazil, look back at the moments that brought image and style professionals together.','Join us','Previous event','Next event']
+  es:[4,'Nuestra trayectoria','Una historia que se escribe','en cada encuentro.','Desde la primera reunión en São Paulo hasta los eventos en Brasil y Portugal, recordamos los encuentros entre profesionales de imagen y estilo.','Asociarse','Evento anterior','Próximo evento'],
+  en:[5,'Our journey','A story shaped','by every gathering.','From our first meeting in São Paulo to events in Brazil and Portugal, look back at the moments that brought image and style professionals together.','Join us','Previous event','Next event']
  };
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let current=0,lang,timer,visible=false,start,swiped=false;
@@ -52,13 +53,26 @@
   current=animate?mod(current+Math.sign(delta)):mod(index);
   cards.forEach((card,i)=>{
    const slot=offset(current,i),d=Math.abs(slot),old=Number(card.dataset.slot);
-   const wrap=Math.abs(old-slot)>4;
+   const wrap=Math.abs(old-slot)>4||Math.abs(old)>4;
+   if(d>4){
+    // Fade the outgoing edge in place, then keep the spare card hidden.
+    if(animate&&Math.abs(old)<=4){
+     const outgoing=card.cloneNode(true);
+     outgoing.style.pointerEvents='none';
+     stack.prepend(outgoing);
+     outgoing.animate([{opacity:1},{opacity:0}],timing).finished.then(()=>outgoing.remove());
+    }
+    card.dataset.slot=slot;
+    card.hidden=true;
+    return;
+   }
+   card.hidden=false;
    // Keep the incoming photo behind its neighbour as its front layer fades in.
-   if(animate&&(wrap||slot===0)){
+   if(animate&&slot===0){
     const back=card.cloneNode(true);
     back.style.pointerEvents='none';
     stack.prepend(back);
-    const frames=wrap?[{opacity:1},{opacity:0}]:[{transform:position(old)},{transform:position(slot)}];
+    const frames=[{transform:position(old)},{transform:position(slot)}];
     back.animate(frames,timing).finished.then(()=>back.remove());
    }
    card.dataset.slot=slot;
@@ -73,7 +87,7 @@
     const hide=old<0?'inset(-12px 101% -12px -12px)':'inset(-12px -12px -12px 101%)';
     card.animate([{clipPath:hide},{clipPath:'inset(-12px)'}],timing);
    }
-   card.firstChild.animate([{opacity:alpha[Math.abs(old)]},{opacity:alpha[d]}],timing);
+   card.firstChild.animate([{opacity:alpha[Math.abs(old)]??alpha[d]},{opacity:alpha[d]}],timing);
   });
   updateCaption(manual);
   if(animate){
@@ -90,9 +104,9 @@
  function updateCaption(manual){
   const item=records[current];
   caption.firstElementChild.setAttribute('aria-live',manual?'polite':'off');
-  $('.history-caption small').textContent=item[1]+' · '+item[2];
+  $('.history-caption small').textContent=item.slice(1,3).filter(Boolean).join(' · ');
   $('.history-caption h3').textContent=item[lang];
-  $('.history-nav span').textContent='0'+(current+1)+' / 09';
+  $('.history-nav span').textContent=String(current+1).padStart(2,'0')+' / '+records.length;
 
  }
  function translate(){
