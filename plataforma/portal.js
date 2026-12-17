@@ -1,4 +1,4 @@
-if(location.hash==='#configuracoes')window.opener=null
+if(location.hash==='#configuracoes')location.replace('./configuracoes/')
 const $=s=>document.querySelector(s)
 const mobile=matchMedia('(max-width:700px)')
 function session(){
@@ -43,10 +43,7 @@ function translate(lang){
  const title=lang==='en'?'Settings':lang==='es'?'Configuración':'Configurações'
  $('#settings').title=title
  $('#settings').setAttribute('aria-label',title)
- $('#preferences h1').textContent=title
- window.dispatchEvent(new Event('aspie-language'))
  $('#support span').textContent=lang==='en'?'WhatsApp support':lang==='es'?'Soporte por WhatsApp':'Suporte por WhatsApp'
- route()
 }
 translate(localStorage.getItem('aspie-lang'))
 let active
@@ -101,19 +98,16 @@ function renderProfile(){
 }
 window.addEventListener('pageshow',renderProfile)
 window.addEventListener('storage',renderProfile)
-function route(){
- const settings=location.hash==='#configuracoes'
- const title=settings?$('#settings').title:'Home'
- $('#preferences').hidden=!settings
- $('main').setAttribute('aria-label',title)
- document.title=title+' | ASPIE'
- $('#home').setAttribute('aria-current',settings?'false':'page')
- $('#settings').setAttribute('aria-current',settings?'page':'false')
-}
-window.addEventListener('hashchange',route)
 $('#settings').onclick=()=>{if(mobile.matches)sidebar(false)}
 
 window.addEventListener('storage',e=>{
  if(e.key==='aspie-lang')translate(e.newValue)
  if(e.key==="aspie-demo-end")$('#logout').click()
 })
+
+function scaleHome(){
+ const size=Number(localStorage.getItem('aspie-demo-text'))
+ document.documentElement.style.setProperty('--text',([14,16,18,20].includes(size)?size:16)+'px')
+}
+scaleHome()
+window.addEventListener('storage',scaleHome)

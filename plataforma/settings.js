@@ -1,3 +1,15 @@
+window.opener=null
+const $=selector=>document.querySelector(selector)
+function exitSettings(){
+ sessionStorage.removeItem('aspie-demo')
+ location.replace('../../login/')
+}
+function session(){
+ if(sessionStorage.getItem('aspie-demo')!=='1'){exitSettings();return}
+ document.body.hidden=false
+}
+window.addEventListener('pageshow',session)
+window.addEventListener('pagehide',()=>document.body.hidden=true)
 const sizes=[14,16,18,20]
 const textKey='aspie-demo-text'
 function scale(){
@@ -27,7 +39,7 @@ function categories(){
   $('#detail').innerHTML='<article><h2>'+titles[current]+'</h2>'+(panels[current]?.()||'')+'</article>'
   if(current===0)$('#end').onclick=()=>{
    localStorage.setItem('aspie-demo-end',Date.now())
-   $('#logout').click()
+   exitSettings()
   }
   if(current===3){
    $('select').value=document.documentElement.lang
@@ -51,7 +63,7 @@ const demo=()=>'<span class="fixture">'+t('Demonstração','Demo','Demostración
 function account(){
  const later=t('Indisponível na demonstração','Unavailable in demo','No disponible en la demostración')
  const actions=t(['Alterar senha','Dispositivos conectados','Histórico de acessos','Solicitar exclusão da conta'],['Change password','Connected devices','Login history','Request account deletion'],['Cambiar contraseña','Dispositivos conectados','Historial de accesos','Solicitar eliminación de la cuenta'])
- return '<a id="manage" href="./perfil/">'+$('#edit').textContent+'<span>→</span></a>'+
+ return '<a id="manage" href="../perfil/">'+t('Editar perfil','Edit profile','Editar perfil')+'<span>→</span></a>'+
  actions.map(a=>'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+
  '<button id="end" class="setting">'+t('Sair de todas as abas neste navegador','Sign out of all tabs in this browser','Cerrar sesión en todas las pestañas de este navegador')+'<span>→</span></button>'
 }
@@ -95,9 +107,24 @@ $('#detail').onclick=e=>{
  scale()
  for(const el of b.parentElement.children)el.setAttribute('aria-pressed',String(el===b))
 }
-window.addEventListener('aspie-language',categories)
+
 window.addEventListener('storage',e=>{
  if(e.key===textKey){scale();categories()}
  if(e.key?.startsWith('aspie-demo-alert-')&&current===2)categories()
 })
-categories()
+
+function translate(lang){
+ document.documentElement.lang=['pt-BR','es','en'].includes(lang)?lang:'pt-BR'
+ $('h1').textContent=t('Configurações','Settings','Configuración')
+ document.title=$('h1').textContent+' | ASPIE'
+ $('#back').textContent=t('← Voltar à Home','← Back to Home','← Volver a Home')
+ $('aside span').textContent=t('Sua experiência.','Your experience.','Tu experiencia.')
+ $('aside em').textContent=t('Do seu jeito.','Your way.','A tu manera.')
+ categories()
+}
+window.addEventListener('storage',e=>{
+ if(e.key==='aspie-lang')translate(e.newValue)
+ if(e.key==='aspie-demo-end')exitSettings()
+})
+translate(localStorage.getItem('aspie-lang'))
+session()
