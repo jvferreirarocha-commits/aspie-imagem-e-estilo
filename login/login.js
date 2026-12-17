@@ -1,9 +1,9 @@
 const $=s=>document.querySelector(s)
 const identifier=$('#identifier'), password=$('#password'), show=$('#show'), error=$('#error')
 const messages={
- 'pt-BR':['Mostrar senha','Ocultar senha','Informe um e-mail válido ou seu CPF com 11 dígitos.','Digite sua senha.','O acesso ao portal ainda não está disponível.'],
- en:['Show password','Hide password','Enter a valid email address or an 11-digit CPF.','Enter your password.','Portal access is not available yet.'],
- es:['Mostrar contraseña','Ocultar contraseña','Ingresa un correo válido o tu CPF de 11 dígitos.','Ingresa tu contraseña.','El acceso al portal aún no está disponible.']
+ 'pt-BR':['Mostrar senha','Ocultar senha','Informe um e-mail válido ou seu CPF com 11 dígitos.','Digite sua senha.','Acesso de demonstração. Confira o login e a senha.'],
+ en:['Show password','Hide password','Enter a valid email address or an 11-digit CPF.','Enter your password.','Demo access. Check your login and password.'],
+ es:['Mostrar contraseña','Ocultar contraseña','Ingresa un correo válido o tu CPF de 11 dígitos.','Ingresa tu contraseña.','Acceso de demostración. Revisa tu usuario y contraseña.']
 }
 let lang='pt-BR'
 try{const saved=localStorage.getItem('aspie-lang');if(Object.hasOwn(messages,saved))lang=saved}catch{}
@@ -30,7 +30,13 @@ $('form').oninput=()=>{error.textContent=''}
 $('form').onsubmit=e=>{
  e.preventDefault()
  const value=identifier.value.trim()
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&!/^([0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/.test(value)){
+ if(value==='000' && password.value==='000'){
+  password.value=''
+  sessionStorage.setItem('aspie-demo','1')
+  location.assign('../plataforma/')
+  return
+ }
+ if(value!=='000' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&!/^([0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/.test(value)){
   error.textContent=m[2];identifier.focus()
  }else if(!password.value){
   error.textContent=m[3];password.focus()

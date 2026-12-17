@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Home | ASPIE</title>
+<link rel="stylesheet" href="portal.css">
+<script defer src="portal.js"></script>
+</head>
+<body hidden>
+<header>
+<button id="menu" aria-controls="sidebar" aria-expanded="true" aria-label="Menu">
+<svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h12M3 19h15"/></svg>
+</button>
+<img class="brand" src="../assets/aspie.webp" alt="ASPIE">
+<div class="tools">
+<div>
+<button id="language" aria-expanded="false" aria-controls="languages" aria-label="Idioma">
+<svg class="flag" viewBox="0 0 30 20"><use href="#br"/></svg>
+<svg class="caret" viewBox="0 0 12 8"><path d="m1 1 5 5 5-5"/></svg>
+</button>
+<div id="languages" class="panel" hidden>
+<button lang="pt-BR" data-lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><g id="br"><rect x="1" y="1" width="28" height="18" rx="2"/><path d="M4 10 15 3 26 10 15 17Z"/><circle cx="15" cy="10" r="3.7"/><path d="M11.5 9q4 0 6.8 2.6"/></g></svg>Português</button>
+<button lang="es" data-lang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><g id="es"><rect x="1" y="1" width="28" height="18" rx="2"/><path d="M1 5.5h28M1 14.5h28M8 9h4v2q-2 4-4 0zM9 7.5h2"/></g></svg>Español</button>
+<button lang="en" data-lang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><g id="us"><rect x="1" y="1" width="28" height="18" rx="2"/><path d="M1 11h28M14 1v10m0-7.5h15M14 6h15M14 8.5h15M1 13.7h28M1 16.4h28M4 4h.1M7 4h.1M10 4h.1M5 7h.1M8 7h.1M11 7h.1"/></g></svg>English</button>
+</div></div>
+<div>
+<button id="bell" aria-expanded="false" aria-controls="notifications">
+<svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 3 5 2 7H3c-1-2 2-2 2-7ZM10 20a2.4 2.4 0 0 0 4 0M12 1v2"/></svg>
+</button>
+<section id="notifications" class="panel" hidden><strong></strong><p></p></section>
+</div>
+<div>
+<button id="profile" aria-expanded="false" aria-controls="account">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+</button>
+<div class="panel" id="account" hidden><strong></strong><button id="logout"></button></div>
+</div>
+</div>
+</header>
+<nav id="sidebar">
+<a href="./" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>Home</a>
+</nav>
+<main aria-label="Home"></main>
+</body></html>

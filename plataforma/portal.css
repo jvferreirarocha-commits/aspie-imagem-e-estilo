@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+body{--side:clamp(232px,22vw,330px);--bar:80px;--ease:360ms cubic-bezier(.22,.7,.22,1);margin:0;font:16px Arial,sans-serif;color:#f8f4ed;background:radial-gradient(ellipse at 20% 55%,#123d77,#0a2955 49%,#071e41 85%);height:100vh;height:100dvh;overflow:hidden}
+header,.tools,button,a{display:flex;align-items:center}
+header{height:var(--bar);padding:0 clamp(14px,2vw,34px);position:relative;z-index:2;gap:6px}
+.brand{width:112px;max-height:100%;object-fit:contain}
+.tools{margin-left:auto;gap:clamp(6px,1.2vw,22px)}
+.tools>div{position:relative}
+button,a{color:inherit;background:none;border:0;font:inherit;text-decoration:none;cursor:pointer;gap:10px;border-radius:12px}
+button{justify-content:center;min-width:44px;height:44px;padding:0 8px}
+button:hover,button[aria-expanded=true]:not(#menu){background:#ffffff18}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+svg{width:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.flag{width:28px;stroke-width:1.35}
+.caret{width:11px}
+#profile{border-radius:50%;background:#f8f4ed;color:#104faf;border:2px solid #adc7ec}
+#profile:focus-visible{outline-color:white}
+.panel{position:absolute;right:0;top:calc(100% + 10px);color:#102441;background:#fffdf9;padding:8px;box-shadow:0 12px 42px #03132b24;border-radius:16px;width:max-content;max-width:80vw}
+.panel button{width:100%;justify-content:flex-start;padding:0 14px}
+.panel button:is(:hover,[aria-pressed=true]){background:#104faf10;color:#104faf}
+.panel strong{display:block;padding:12px 14px}
+.panel p{margin:0;padding:0 14px 14px;color:#425065}
+nav{position:absolute;top:var(--bar);left:0;width:var(--side);padding:18px;transition:transform var(--ease),opacity var(--ease)}
+nav a{padding:15px 18px;gap:14px;background:#ffffff18;border:1px solid #ffffff20}
+nav a:hover{background:#ffffff26}
+main{height:calc(100% - var(--bar));margin-left:var(--side);background:radial-gradient(ellipse at 45% 87%,#e9d5b852,transparent 54%),#f8f4ed;border-radius:32px 32px 0 0;transition:margin-left var(--ease);overflow:auto;color:#102441}
+.closed nav{transform:translateX(-100%);opacity:0}
+.closed main{margin-left:0}
+@media(max-width:700px){
+ body{--bar:68px;--side:min(72vw,250px)}
+ header{gap:0;padding:0 10px}
+ .brand{width:clamp(68px,21vw,96px)}
+ .tools{gap:3px}
+ #language{gap:5px}
+ #notifications{right:-45px}
+ main{border-radius:22px 22px 0 0}
+}
+@media(prefers-reduced-motion:reduce){nav,main{transition:none}}

@@ -1,0 +1,78 @@
+const $=s=>document.querySelector(s)
+const mobile=matchMedia('(max-width:700px)')
+function session(){
+ if(sessionStorage.getItem('aspie-demo')!=='1'){
+  location.replace('../login/')
+  return
+ }
+ document.body.hidden=false
+}
+session()
+window.addEventListener('pageshow',session)
+window.addEventListener('pagehide',()=>document.body.hidden=true)
+function sidebar(open){
+ document.body.classList.toggle('closed',!open)
+ $('#sidebar').inert=!open
+ $('#menu').setAttribute('aria-expanded',String(open))
+}
+sidebar(!mobile.matches)
+mobile.addEventListener('change',e=>sidebar(!e.matches))
+$('#menu').onclick=()=>sidebar($('#sidebar').inert)
+$('main').onclick=()=>{if(mobile.matches)sidebar(false)}
+$('#sidebar a').onclick=e=>{e.preventDefault();if(mobile.matches)sidebar(false)}
+const labels={
+ 'pt-BR':['br','Idioma','Notificações','Nenhuma notificação no momento.','Perfil','Conta de demonstração','Sair'],
+ es:['es','Idioma','Notificaciones','No hay notificaciones.','Perfil','Cuenta de demostración','Cerrar sesión'],
+ en:['us','Language','Notifications','No notifications yet.','Profile','Demo account','Sign out']
+}
+function translate(lang){
+ if(!Object.hasOwn(labels,lang))lang='pt-BR'
+ document.documentElement.lang=lang
+ const [flag,language,bell,empty,profile,demo,logout]=labels[lang]
+ $('#language use').setAttribute('href','#'+flag)
+ for(const option of $('#languages').children)option.setAttribute('aria-pressed',String(option.lang===lang))
+ $('#language').setAttribute('aria-label',language)
+ $('#bell').setAttribute('aria-label',bell)
+ $('#notifications strong').textContent=bell
+ $('#notifications p').textContent=empty
+ $('#profile').setAttribute('aria-label',profile)
+ $('#account strong').textContent=demo
+ $('#logout').textContent=logout
+}
+translate(localStorage.getItem('aspie-lang'))
+let active
+function closePanel(){
+ if(!active)return
+ active.nextElementSibling.hidden=true
+ active.setAttribute('aria-expanded','false')
+ active=null
+}
+for(const button of document.querySelectorAll('.tools>div>button')){
+ button.onclick=()=>{
+  const open=button!==active
+  closePanel()
+  if(open){
+   active=button
+   button.setAttribute('aria-expanded','true')
+   button.nextElementSibling.hidden=false
+  }
+ }
+}
+for(const option of $('#languages').children)option.onclick=()=>{
+ translate(option.lang)
+ localStorage.setItem('aspie-lang',option.lang)
+ closePanel()
+ $('#language').focus()
+}
+for(const event of ['click','focusin'])document.addEventListener(event,e=>{
+ if(active&&!active.parentElement.contains(e.target))closePanel()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return
+ if(active){active.focus();closePanel()}
+ else{sidebar(false);$('#menu').focus()}
+})
+$('#logout').onclick=()=>{
+ sessionStorage.removeItem('aspie-demo')
+ location.replace('../login/')
+}
