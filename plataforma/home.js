@@ -39,13 +39,15 @@ function goCalendar(d){
  if(location.hash!=='#calendario')location.hash='calendario'
  else q('main').scrollTop=0
 }
+const gallery=setupGallery({q,t,events,title,fmt,fromRecord})
 function routeHome(){
+ const browsing=gallery.route()
  const fullView=location.hash==='#calendario'
- q('.dashboard').hidden=fullView
+ q('.dashboard').hidden=fullView||browsing
  q('#planner').hidden=!fullView
- q('#home').setAttribute('aria-current',fullView?'false':'page')
+ q('#home').setAttribute('aria-current',fullView||browsing?'false':'page')
  q('#calendarLink').setAttribute('aria-current',fullView?'page':'false')
- const name=fullView?q('#calendarLink span').textContent:'Home'
+ const name=browsing?q('#galleryLink span').textContent:fullView?q('#calendarLink span').textContent:'Home'
  q('main').setAttribute('aria-label',name)
  document.title=name+' | ASPIE'
  q('main').scrollTop=0
@@ -213,6 +215,12 @@ function openEvent(){
  const link=body.querySelector('button')
  link.textContent=t('Ver no calendário','Show in calendar','Ver en el calendario')
  link.onclick=()=>{modal.close();goCalendar(fromRecord(ev));routeHome();q('#days [aria-pressed=true]').focus()}
+ const album=document.createElement('a')
+ album.href='#galeria/'+ev[0]
+ album.className='seeAlbum'
+ album.textContent=t('Ver álbum','View album','Ver álbum')+' →'
+ album.onclick=()=>modal.close()
+ link.after(album)
  openView(title(ev))
 }
 q('#event').onclick=openEvent
