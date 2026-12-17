@@ -1,3 +1,4 @@
+if(location.hash==='#configuracoes')window.opener=null
 const $=s=>document.querySelector(s)
 const mobile=matchMedia('(max-width:700px)')
 function session(){
@@ -43,9 +44,7 @@ function translate(lang){
  $('#settings').title=title
  $('#settings').setAttribute('aria-label',title)
  $('#preferences h1').textContent=title
- $('#manage span').textContent=$('#edit').textContent
- $('#preferences label span').textContent=language
- $('select').value=lang
+ window.dispatchEvent(new Event('aspie-language'))
  $('#support span').textContent=lang==='en'?'WhatsApp support':lang==='es'?'Soporte por WhatsApp':'Suporte por WhatsApp'
  route()
 }
@@ -113,8 +112,8 @@ function route(){
 }
 window.addEventListener('hashchange',route)
 $('#settings').onclick=()=>{if(mobile.matches)sidebar(false)}
-$('select').onchange=e=>{
- const lang=e.target.value
- localStorage.setItem('aspie-lang',lang)
- translate(lang)
-}
+
+window.addEventListener('storage',e=>{
+ if(e.key==='aspie-lang')translate(e.newValue)
+ if(e.key==="aspie-demo-end")$('#logout').click()
+})

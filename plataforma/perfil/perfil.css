@@ -57,3 +57,8 @@ footer button{width:auto;flex:1;border-radius:30px;border:1px solid #104faf}
  .row{font-size:16px;padding:12px 0}
  dialog{padding:22px}
 }
+body{font-size:1rem}
+.row{font-size:1.1rem}
+.row span,label,#plan,#status{font-size:.875rem}
+a{font-size:.94rem}
+small{font-size:.82rem}

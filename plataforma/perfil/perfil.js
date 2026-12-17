@@ -156,3 +156,14 @@ window.addEventListener('storage',e=>{
  if(e.key?.startsWith(prefix)){refresh[e.key.slice(prefix.length)]?.();avatar()}
 })
 start()
+function sizeProfile(){
+ document.documentElement.style.fontSize=(Number(localStorage.getItem('aspie-demo-text'))||16)+'px'
+}
+sizeProfile()
+window.addEventListener('storage',e=>{
+ if(e.key==='aspie-demo-text')sizeProfile()
+ if(e.key==='aspie-demo-end'){
+  sessionStorage.removeItem('aspie-demo')
+  location.replace('../../login/')
+ }
+})

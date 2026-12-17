@@ -1,0 +1,103 @@
+const sizes=[14,16,18,20]
+const textKey='aspie-demo-text'
+function scale(){
+ const size=Number(localStorage.getItem(textKey))
+ document.documentElement.style.setProperty('--text',(sizes.includes(size)?size:16)+'px')
+}
+scale()
+const icons=[
+ 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 12l3 3 5-6',
+ 'M3 5h18v14H3zM3 10h18M6 15h4',
+ 'M5 10a7 7 0 0 1 14 0c0 5 3 5 2 7H3c-1-2 2-2 2-7ZM10 20q2 3 4 0',
+ 'M2 20 9 4l7 16M5 14h8M17 7h5M19.5 7v13',
+ 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
+ 'm2 8 10-5 10 5-10 5zM6 10v7q6 5 12 0v-7M22 8v9',
+ 'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6'
+]
+const keyNames=['conta','pagamento','notificacoes','aparencia','privacidade','aprendizagem','documentos']
+let current=0
+const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
+function categories(){
+ const titles=t(['Conta e segurança','Pagamento','Notificações','Aparência e idioma','Privacidade','Preferências de aprendizagem','Documentos e termos'],
+ ['Account and security','Payment','Notifications','Appearance and language','Privacy','Learning preferences','Documents and terms'],
+ ['Cuenta y seguridad','Pago','Notificaciones','Apariencia e idioma','Privacidad','Preferencias de aprendizaje','Documentos y términos'])
+ $('#categories').innerHTML=titles.map((title,i)=>'<button data-id="'+keyNames[i]+'" aria-pressed="'+(current===i)+'" aria-controls="detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+title+'</button>').join('')
+ function show(){
+  const panels=[account,payment,notifications,appearance]
+  $('#detail').innerHTML='<article><h2>'+titles[current]+'</h2>'+(panels[current]?.()||'')+'</article>'
+  if(current===0)$('#end').onclick=()=>{
+   localStorage.setItem('aspie-demo-end',Date.now())
+   $('#logout').click()
+  }
+  if(current===3){
+   $('select').value=document.documentElement.lang
+   $('select').onchange=e=>{
+    localStorage.setItem('aspie-lang',e.target.value)
+    translate(e.target.value)
+    $('select').focus()
+   }
+  }
+ }
+ Array.from($('#categories').children).forEach((button,i)=>button.onclick=()=>{
+  $('#categories [aria-pressed=true]').setAttribute('aria-pressed','false')
+  current=i
+  button.setAttribute('aria-pressed','true')
+  button.scrollIntoView({block:'nearest',inline:'nearest'})
+  show()
+ })
+ show()
+}
+const demo=()=>'<span class="fixture">'+t('Demonstração','Demo','Demostración')+'</span>'
+function account(){
+ const later=t('Indisponível na demonstração','Unavailable in demo','No disponible en la demostración')
+ const actions=t(['Alterar senha','Dispositivos conectados','Histórico de acessos','Solicitar exclusão da conta'],['Change password','Connected devices','Login history','Request account deletion'],['Cambiar contraseña','Dispositivos conectados','Historial de accesos','Solicitar eliminación de la cuenta'])
+ return '<a id="manage" href="./perfil/">'+$('#edit').textContent+'<span>→</span></a>'+
+ actions.map(a=>'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+
+ '<button id="end" class="setting">'+t('Sair de todas as abas neste navegador','Sign out of all tabs in this browser','Cerrar sesión en todas las pestañas de este navegador')+'<span>→</span></button>'
+}
+function payment(){
+ const total=12,paid=4,cents=4990
+ const money=n=>(n*cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+ const row=(name,value)=>'<div class="line"><span>'+name+'</span><b>'+value+'</b></div>'
+ const parts=Array.from({length:total},(_,i)=>i<paid?'paid':'')
+ return demo()+'<div class="plan">'+t('Plano anual','Annual plan','Plan anual')+'<strong>'+t('Membro efetivo','Full member','Miembro efectivo')+'</strong>'+
+ t('Pagamento recorrente','Recurring payment','Pago recurrente')+' · '+total+' × '+money(1)+'</div>'+
+ '<b>'+t(paid+' de '+total+' parcelas pagas',paid+' of '+total+' installments paid',paid+' de '+total+' cuotas pagadas')+'</b>'+
+ '<div class="meter" aria-hidden="true">'+parts.map(x=>'<i class="'+x+'"></i>').join('')+'</div>'+
+ '<p>'+t('Restam '+(total-paid)+' cobranças mensais de ',(total-paid)+' monthly payments remaining at ','Quedan '+(total-paid)+' pagos mensuales de ')+money(1)+'.</p>'+
+ row(t('Total do plano','Plan total','Total del plan'),money(total))+row(t('Valor pago','Paid','Pagado'),money(paid))+row(t('Saldo restante','Balance','Saldo pendiente'),money(total-paid))+
+ '<details><summary>'+t('Ver parcelas','View installments','Ver cuotas')+'</summary><ol>'+parts.map(x=>'<li>'+money(1)+'<span>'+(x?t('Paga','Paid','Pagada'):t('A vencer','Upcoming','Pendiente'))+'</span></li>').join('')+'</ol></details>'
+}
+function notifications(){
+ const channels=[t('Plataforma','Platform','Plataforma'),'E-mail','WhatsApp']
+ const events=t(['Novas aulas','Novas revistas','Próximos eventos','Novas parcerias','Comunicados da ASPIE','Renovação da associação'],['New classes','New magazines','Upcoming events','New partnerships','ASPIE news','Membership renewal'],['Nuevas clases','Nuevas revistas','Próximos eventos','Nuevas alianzas','Noticias de ASPIE','Renovación de membresía'])
+ const defaults=['110','110','111','100','111','111']
+ return '<p>'+t('As escolhas ficam salvas neste navegador. A demonstração não envia avisos.','Preferences are saved in this browser. The demo does not send alerts.','Las preferencias se guardan en este navegador. La demostración no envía avisos.')+'</p><table><thead><tr><th></th>'+channels.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+events.map((event,i)=>'<tr><th scope="row">'+event+'</th>'+channels.map((c,j)=>{
+  const id='aspie-demo-alert-'+i+j
+  const on=(localStorage.getItem(id)??defaults[i][j])==='1'
+  return '<td data-label="'+c+'"><input type="checkbox" role="switch" data-key="'+id+'" aria-label="'+event+' · '+c+'" '+(on?'checked':'')+'></td>'
+ }).join('')+'</tr>').join('')+'</tbody></table>'
+}
+$('#detail').onchange=e=>{
+ if(e.target.dataset.key)localStorage.setItem(e.target.dataset.key,e.target.checked?'1':'0')
+}
+function appearance(){
+ const names=t(['Pequeno','Padrão','Grande','Extra'],['Small','Default','Large','Extra'],['Pequeño','Normal','Grande','Extra'])
+ return '<label class="line">'+t('Idioma','Language','Idioma')+'<select><option value="pt-BR">Português</option><option value="es">Español</option><option value="en">English</option></select></label>'+
+ '<div class="line">'+t('Tamanho dos textos','Text size','Tamaño del texto')+'</div>'+
+ '<div class="sizes">'+sizes.map((n,i)=>'<button data-size="'+n+'" aria-pressed="'+(n===(Number(localStorage.getItem(textKey))||16))+'"><span style="font-size:'+(n*2-10)+'px">Aa</span>'+names[i]+'</button>').join('')+'</div>'+
+ '<div class="sample"><strong>'+t('Sua próxima aula','Your next class','Tu próxima clase')+'</strong>'+t('Imagem e estilo na prática','Image and style in practice','Imagen y estilo en la práctica')+'</div>'
+}
+$('#detail').onclick=e=>{
+ const b=e.target.closest('[data-size]')
+ if(!b)return
+ localStorage.setItem(textKey,b.dataset.size)
+ scale()
+ for(const el of b.parentElement.children)el.setAttribute('aria-pressed',String(el===b))
+}
+window.addEventListener('aspie-language',categories)
+window.addEventListener('storage',e=>{
+ if(e.key===textKey){scale();categories()}
+ if(e.key?.startsWith('aspie-demo-alert-')&&current===2)categories()
+})
+categories()
