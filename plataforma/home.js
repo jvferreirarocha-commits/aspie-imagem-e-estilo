@@ -32,13 +32,85 @@ for(let n=0;n<22;n++){
  line.setAttribute('transform','translate('+n*3+' '+(-n*5)+') rotate('+n*.55+' 440 180)')
  q('.wave').append(line)
 }
+let weekly=false
+function goCalendar(d){
+ selected=d
+ calendar()
+ if(location.hash!=='#calendario')location.hash='calendario'
+ else q('main').scrollTop=0
+}
+function routeHome(){
+ const fullView=location.hash==='#calendario'
+ q('.dashboard').hidden=fullView
+ q('#planner').hidden=!fullView
+ q('#home').setAttribute('aria-current',fullView?'false':'page')
+ q('#calendarLink').setAttribute('aria-current',fullView?'page':'false')
+ const name=fullView?q('#calendarLink span').textContent:'Home'
+ q('main').setAttribute('aria-label',name)
+ document.title=name+' | ASPIE'
+ q('main').scrollTop=0
+}
+function brief(){
+ const now=new Date()
+ q('#briefLabel').textContent=t('Minha agenda','My calendar','Mi agenda')
+ q('.now b').textContent=fmt(now,{weekday:'long'})
+ q('.now strong').textContent=now.getDate()
+ q('.now span').textContent=fmt(now,{month:'long',year:'numeric'})
+ q('.upcoming b').textContent=t('Próximos compromissos','Upcoming events','Próximos eventos')
+ const next=q('#upcoming')
+ next.replaceChildren()
+ const list=new Map()
+ now.setHours(0,0,0,0)
+ for(const ev of events){
+  const date=fromRecord(ev)
+  if(date>=now)list.set(date.getTime(),title(ev))
+ }
+ for(let i=0;i<localStorage.length;i++){
+  const id=localStorage.key(i)
+  if(!id?.startsWith('aspie-demo-note-'))continue
+  const date=fromRecord(['',id.slice('aspie-demo-note-'.length)])
+  if(date>=now)list.set(date.getTime(),[list.get(date.getTime()),note(date)].filter(Boolean).join(' · '))
+ }
+ for(const [stamp,text] of [...list].sort((a,b)=>a[0]-b[0]).slice(0,2)){
+  const day=new Date(stamp),button=document.createElement('button')
+  button.innerHTML='<time></time><span></span>'
+  button.querySelector('time').textContent=fmt(day,{day:'2-digit',month:'2-digit'})
+  button.querySelector('span').textContent=text
+  button.title=text
+  button.onclick=()=>goCalendar(day)
+  next.append(button)
+ }
+ if(!list.size)next.textContent=t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
+ q('#quick span').textContent=note(now)?t('Editar lembrete de hoje','Edit today’s reminder','Editar recordatorio de hoy'):t('Lembrete para hoje','Reminder for today','Recordatorio para hoy')
+}
+q('#fold').onclick=()=>{
+ const open=q('#fold').getAttribute('aria-expanded')!=='true'
+ q('#fold').setAttribute('aria-expanded',String(open))
+ q('#home-links').inert=!open
+}
+q('#wallet').onclick=()=>{if(mobile.matches)sidebar(false);q('#expand').click()}
+q('#calendarLink').onclick=()=>{if(mobile.matches)sidebar(false)}
+q('#quick').onclick=()=>{selected=new Date();calendar();q('#add').click()}
+q('#monthly').onclick=()=>{weekly=false;calendar()}
+q('#weekly').onclick=()=>{weekly=true;calendar()}
+window.addEventListener('hashchange',routeHome)
+window.addEventListener('pageshow',brief)
+
 function calendar(){
+ brief()
+ q('#planner').classList.toggle('weekly',weekly)
+ q('#monthly').setAttribute('aria-pressed',String(!weekly))
+ q('#weekly').setAttribute('aria-pressed',String(weekly))
+ label('#prev',weekly?t('Semana anterior','Previous week','Semana anterior'):t('Mês anterior','Previous month','Mes anterior'))
+ label('#next',weekly?t('Próxima semana','Next week','Semana siguiente'):t('Próximo mês','Next month','Mes siguiente'))
  const y=selected.getFullYear(),m=selected.getMonth(),start=new Date(y,m,1).getDay()
  q('#month').innerHTML=fmt(selected,{month:'long'})+' <span>'+y+'</span>'
  q('#week').replaceChildren()
  q('#days').replaceChildren()
- for(let i=0;i<42;i++){
-  const day=new Date(y,m,i+1-start)
+ const first=weekly?selected.getDate()-selected.getDay():1-start
+ const count=weekly?7:Math.ceil((start+new Date(y,m+1,0).getDate())/7)*7
+ for(let i=0;i<count;i++){
+  const day=new Date(y,m,i+first)
   if(i<7){
    const item=document.createElement('span')
    item.textContent=fmt(day,{weekday:'short'}).replace('.','').slice(0,3)
@@ -46,7 +118,14 @@ function calendar(){
   }
   const b=document.createElement('button'),id=key(day)
   const event=events.find(e=>e[1]===id)
-  b.textContent=day.getDate()
+  function part(css,text){
+   const el=document.createElement('span')
+   el.className=css;el.textContent=text;b.append(el)
+  }
+  if(weekly)part('weekday',fmt(day,{weekday:'short'}))
+  part('daynum',day.getDate())
+  if(event)part('chip',title(event))
+  if(note(day))part('chip personal',note(day))
   b.setAttribute('aria-pressed',id===key(selected))
   if(id===key(new Date()))b.setAttribute('aria-current','date')
   if(day.getMonth()!==m)b.classList.add('adjacent')
@@ -92,6 +171,7 @@ function calendar(){
  }
 }
 function move(delta){
+ if(weekly){selected=new Date(selected.getFullYear(),selected.getMonth(),selected.getDate()+delta*7);calendar();return}
  const y=selected.getFullYear(),m=selected.getMonth()+delta
  selected=new Date(y,m,Math.min(selected.getDate(),new Date(y,m+1,0).getDate()))
  calendar()
@@ -118,8 +198,9 @@ modal.onclose=()=>body.replaceChildren()
 q('#expand').onclick=()=>{
  const card=q('.member').cloneNode(true)
  card.querySelector('button').remove()
- card.querySelector('.wave').remove()
- card.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'))
+ card.querySelector('#sweep').id='bigSweep'
+ card.querySelectorAll('.wave use').forEach(el=>el.setAttribute('href','#bigSweep'))
+ card.querySelectorAll('[id]:not(#bigSweep)').forEach(el=>el.removeAttribute('id'))
  body.replaceChildren(card)
  openView(q('#expand').title)
 }
@@ -131,7 +212,7 @@ function openEvent(){
  body.querySelector('p').textContent=q('#event small').textContent
  const link=body.querySelector('button')
  link.textContent=t('Ver no calendário','Show in calendar','Ver en el calendario')
- link.onclick=()=>{selected=fromRecord(ev);calendar();modal.close();q('#days [aria-pressed=true]').focus()}
+ link.onclick=()=>{modal.close();goCalendar(fromRecord(ev));routeHome();q('#days [aria-pressed=true]').focus()}
  openView(title(ev))
 }
 q('#event').onclick=openEvent
@@ -154,6 +235,15 @@ q('#add').onclick=()=>{
  input.focus()
 }
 function render(){
+ q('#wallet').textContent=t('Carteirinha digital','Digital member card','Credencial digital')
+ q('#calendarLink span').textContent=t('Calendário','Calendar','Calendario')
+ q('#monthly').textContent=t('Mês','Month','Mes')
+ q('#weekly').textContent=t('Semana','Week','Semana')
+ label('#openCalendar',t('Abrir calendário','Open calendar','Abrir calendario'))
+ q('.bulletin h2').textContent=t('Novidades da ASPIE','ASPIE news','Novedades de ASPIE')
+ q('.empty-news b').textContent=t('Ainda não há publicações.','No posts yet.','Aún no hay publicaciones.')
+ q('.empty-news p').textContent=t('Os comunicados da diretoria vão aparecer aqui.','News from the board will appear here.','Aquí aparecerán los comunicados de la dirección.')
+ routeHome()
  q('#agendaLabel').textContent=t('Minha agenda','My calendar','Mi agenda')
  q('#today').textContent=t('Hoje','Today','Hoy')
  label('#prev',t('Mês anterior','Previous month','Mes anterior'))
