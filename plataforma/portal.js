@@ -19,7 +19,7 @@ sidebar(!mobile.matches)
 mobile.addEventListener('change',e=>sidebar(!e.matches))
 $('#menu').onclick=()=>sidebar($('#sidebar').inert)
 $('main').onclick=()=>{if(mobile.matches)sidebar(false)}
-$('#sidebar a').onclick=e=>{e.preventDefault();if(mobile.matches)sidebar(false)}
+$('#home').onclick=e=>{if(!location.hash)e.preventDefault();if(mobile.matches)sidebar(false)}
 const labels={
  'pt-BR':['br','Idioma','Notificações','Nenhuma notificação no momento.','Perfil','Conta de demonstração','Sair'],
  es:['es','Idioma','Notificaciones','No hay notificaciones.','Perfil','Cuenta de demostración','Cerrar sesión'],
@@ -39,6 +39,15 @@ function translate(lang){
  $('#edit').textContent=lang==='en'?'Edit profile':'Editar perfil'
  renderProfile()
  $('#logout').textContent=logout
+ const title=lang==='en'?'Settings':lang==='es'?'Configuración':'Configurações'
+ $('#settings').title=title
+ $('#settings').setAttribute('aria-label',title)
+ $('#preferences h1').textContent=title
+ $('#manage span').textContent=$('#edit').textContent
+ $('#preferences label span').textContent=language
+ $('select').value=lang
+ $('#support span').textContent=lang==='en'?'WhatsApp support':lang==='es'?'Soporte por WhatsApp':'Suporte por WhatsApp'
+ route()
 }
 translate(localStorage.getItem('aspie-lang'))
 let active
@@ -80,6 +89,9 @@ $('#logout').onclick=()=>{
 function renderProfile(){
  const name=JSON.parse(localStorage.getItem('aspie-demo-name')||'null')?.value||'Marina Costa'
  $('#account strong').textContent=name
+ const lang=document.documentElement.lang
+ const hello=lang==='en'?'Hello':lang==='es'?'¡Hola':'Olá'
+ $('#greeting').textContent=hello+', '+name.trim().split(/\s+/)[0]+'!'
  const photo=localStorage.getItem('aspie-demo-photo')
  if(photo?.startsWith('data:image/jpeg;base64,')){
   const img=new Image()
@@ -90,3 +102,19 @@ function renderProfile(){
 }
 window.addEventListener('pageshow',renderProfile)
 window.addEventListener('storage',renderProfile)
+function route(){
+ const settings=location.hash==='#configuracoes'
+ const title=settings?$('#settings').title:'Home'
+ $('#preferences').hidden=!settings
+ $('main').setAttribute('aria-label',title)
+ document.title=title+' | ASPIE'
+ $('#home').setAttribute('aria-current',settings?'false':'page')
+ $('#settings').setAttribute('aria-current',settings?'page':'false')
+}
+window.addEventListener('hashchange',route)
+$('#settings').onclick=()=>{if(mobile.matches)sidebar(false)}
+$('select').onchange=e=>{
+ const lang=e.target.value
+ localStorage.setItem('aspie-lang',lang)
+ translate(lang)
+}
