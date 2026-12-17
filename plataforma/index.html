@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="alerts.css?v=45">
 <script defer src="alerts.js?v=45"></script>
 <script defer src="portal.js?v=45"></script>
+<link rel="stylesheet" href="home.css?v=46">
+<script defer src="home.js?v=46"></script>
 </head>
 <body hidden>
 <header>
@@ -52,5 +54,40 @@
 </a>
 </nav>
 <main aria-label="Home">
+<div class="dashboard">
+<section class="agenda">
+<div class="cal-head">
+<div><span class="eyebrow" id="agendaLabel"></span><h1 id="month" aria-live="polite"></h1></div>
+<div class="controls">
+<button id="today"></button>
+<button id="prev"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+<button id="next"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+</div>
+</div>
+<div id="week"></div><div id="days"></div>
+<div class="dayinfo">
+<div class="datebox"><span></span><strong></strong></div>
+<div id="summary" aria-live="polite"></div>
+<button id="add"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+</div>
+<div id="notes"></div>
+</section>
+<section class="member">
+<svg class="wave" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
+<defs><path id="sweep" d="M130 380C280 24 522 370 675 -30"/></defs>
+</svg>
+<div class="cardtop"><img src="../assets/aspie.webp" alt="ASPIE"><span class="demo"></span></div>
+<div><div class="eyebrow" id="kind"></div><h2>Marina Costa</h2></div>
+<div class="cardbottom"><span id="number"></span><button id="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m16 0V4h-5m0 16h5v-5M4 15v5h5"/></svg></button></div>
+</section>
+<section class="memories">
+<img alt="" id="shot">
+<div class="photo-head"><span class="eyebrow" id="moments"></span>
+<div class="controls"><button id="earlier"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+<button id="later"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div></div>
+<button id="event" aria-live="polite"><span><strong></strong><small></small></span><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
+</section>
+</div>
 </main>
+<dialog id="viewer"><button id="closeView" autofocus><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="bodyView"></div></dialog>
 </body></html>
