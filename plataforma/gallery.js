@@ -9,7 +9,7 @@ function setupGallery({q,t,events,title,fmt,fromRecord}){
  // Match the red studio and parquet backdrop to the supplied Congress group shot.
  // Keep photos without a reliable date in a separate collection.
  const extra={
-  portugal:[11],sephora:[
+  portugal:[11,'galeria/portugal/mesa'],sephora:[
    'galeria/sephora/palestra',4,'benefit5','galeria/sephora/demonstracao',
    'galeria/sephora/grupo','galeria/sephora/macarons','galeria/sephora/sacolas',
    'galeria/sephora/participantes'
