@@ -15,7 +15,7 @@ function setupGallery({q,t,events,title,fmt,fromRecord}){
    'galeria/sephora/participantes'
   ],
   congresso:[1,2,'benefit2','pequena3','benefit3','pequena4','grande2','grande3','grande4','faq','pequena1','pequena2'],
-  aluf:[5],inaugural:['planos'],
+  aluf:['galeria/aluf/grupo'],inaugural:['planos'],
   momentos:['grande1',3,6,8,9,'capa']
  }
  const moments=['momentos','','ASPIE','Palestras e bastidores','Charlas y encuentros','Talks and behind the scenes']
