@@ -1,0 +1,59 @@
+@font-face{font-family:Playfair;src:url(../../assets/PlayfairDisplay_400Regular.ttf);font-display:swap}
+@font-face{font-family:Playfair;font-style:italic;src:url(../../assets/PlayfairDisplay_400Regular_Italic.ttf);font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#102441;font:16px/1.45 Arial,sans-serif;background:radial-gradient(ellipse at 45% 87%,#e9d5b882,transparent 54%),#f8f4ed}
+main{display:grid;grid-template-columns:49% 51%;min-height:100svh;padding:clamp(12px,1.35vw,28px)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+aside{isolation:isolate;position:relative;overflow:hidden;border-radius:clamp(24px,3vw,58px);display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#123d77,#0a2955 49%,#071e41 85%);color:#f8f4ed}
+.lines{position:absolute;inset:0;width:100%;height:100%;stroke:white;opacity:.27;stroke-width:1;z-index:-1}
+aside img{width:61%;position:absolute;top:44%;transform:translateY(-50%);max-height:52%;object-fit:contain}
+aside p{position:absolute;bottom:7%;left:7%;margin:0;font:400 clamp(28px,3vw,66px)/1.12 Playfair,Georgia,serif;letter-spacing:-.035em}
+section{position:relative;display:grid;place-items:center;padding:68px 4vw 18px}
+a,button{color:#104faf;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+a{position:absolute;top:22px;left:2.5vw;color:#384f6a;font-size:15px}
+button,input{background:none;border:0;font:inherit;padding:0;min-width:0}
+button{cursor:pointer;border-radius:50%;width:44px;height:44px;flex-shrink:0;transition:background .22s,color .22s}
+button:hover{background:#104faf12}
+button:disabled{cursor:default;background:none;color:#697687}
+:focus-visible{outline:2px solid #104faf;outline-offset:3px}
+.content{width:min(100%,470px);min-width:0;text-align:center}
+h1,h2{font:400 clamp(34px,3.1vw,58px)/1.16 Playfair,Georgia,serif;letter-spacing:-.035em;margin:0 0 24px}
+#photo{position:relative;width:clamp(98px,14vh,144px);height:auto;aspect-ratio:1;background:linear-gradient(145deg,#164f94,#071e41);color:#fff;font:38px Playfair,serif;box-shadow:0 0 0 4px #fff,0 0 0 5px #104faf36}
+#photo img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#photo svg,.ready,footer #save{background:#104faf;color:white}
+#photo svg{position:absolute;right:-3px;bottom:-2px;width:38px;height:38px;padding:8px;border-radius:50%;border:2px solid #fff}
+.row{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #10244125;text-align:left;padding:16px 0;font-size:18px;gap:10px}
+.row>div{flex:1;min-width:0}
+.row>svg{margin:0 12px;color:#64758a}
+.row span,label{display:block;font:14px Arial;color:#526076;margin-bottom:5px}
+input{width:100%;color:inherit;height:32px;border-radius:4px}
+input:not(:read-only){background:#fff9;box-shadow:0 2px #104faf}
+input:focus{outline:none}
+input:read-only:focus-visible{outline:1px solid #104faf}
+#name .row{justify-content:center;border:0;padding:18px 0 8px;font:400 clamp(23px,2vw,32px) Playfair,Georgia,serif}
+#name input{field-sizing:content;max-width:calc(100% - 56px);width:auto;text-align:center;height:46px}
+#name input:not(:read-only){width:100%}
+#plan{display:inline-block;color:#104faf;background:#104faf0c;border:1px solid #104faf50;padding:6px 20px;font-size:14px;border-radius:24px;margin-bottom:26px}
+small{display:block;color:#526076;font:13px/1.5 Arial;margin:-4px 0 12px}
+#status{margin:0;min-height:22px;font-size:14px;color:#104faf}
+.ready svg{animation:appear .25s ease-out}
+@keyframes appear{from{transform:scale(.4) rotate(-30deg)}}
+dialog{width:min(440px,92vw);padding:32px;border:0;border-radius:26px;color:#102441;background:#fffcf7;box-shadow:0 16px 70px #071e4140}
+dialog::backdrop{background:#06183388;backdrop-filter:blur(4px)}
+.badge{color:#104faf;width:28px;height:28px}
+h2{font-size:32px;margin:12px 0}
+b{overflow-wrap:anywhere;color:#104faf}
+dialog p{color:#425065}
+footer{display:flex;gap:10px;margin-top:24px}
+footer button{width:auto;flex:1;border-radius:30px;border:1px solid #104faf}
+@media(max-width:760px){
+ main{display:block}
+ aside{height:clamp(134px,21svh,208px)}
+ aside img{width:42%;left:3%;top:50%;max-height:74%}
+ aside p{left:48%;right:4%;bottom:auto;font-size:clamp(17px,4.4vw,26px)}
+ section{padding:60px 4vw 12px}
+ a{top:16px}
+ .row{font-size:16px;padding:12px 0}
+ dialog{padding:22px}
+}

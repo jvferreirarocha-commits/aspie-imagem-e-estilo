@@ -36,7 +36,8 @@ function translate(lang){
  $('#notifications strong').textContent=bell
  $('#notifications p').textContent=empty
  $('#profile').setAttribute('aria-label',profile)
- $('#account strong').textContent=demo
+ $('#edit').textContent=lang==='en'?'Edit profile':'Editar perfil'
+ renderProfile()
  $('#logout').textContent=logout
 }
 translate(localStorage.getItem('aspie-lang'))
@@ -76,3 +77,16 @@ $('#logout').onclick=()=>{
  sessionStorage.removeItem('aspie-demo')
  location.replace('../login/')
 }
+function renderProfile(){
+ const name=JSON.parse(localStorage.getItem('aspie-demo-name')||'null')?.value||'Marina Costa'
+ $('#account strong').textContent=name
+ const photo=localStorage.getItem('aspie-demo-photo')
+ if(photo?.startsWith('data:image/jpeg;base64,')){
+  const img=new Image()
+  img.alt=''
+  img.src=photo
+  $('#profile').replaceChildren(img)
+ }
+}
+window.addEventListener('pageshow',renderProfile)
+window.addEventListener('storage',renderProfile)

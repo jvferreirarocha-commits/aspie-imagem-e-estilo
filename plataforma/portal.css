@@ -35,3 +35,8 @@ main{height:calc(100% - var(--bar));margin-left:var(--side);background:radial-gr
  main{border-radius:22px 22px 0 0}
 }
 @media(prefers-reduced-motion:reduce){nav,main{transition:none}}
+#edit{padding:0 14px;height:44px}
+#edit:hover{background:#104faf10;color:#104faf}
+#account strong{max-width:240px;overflow-wrap:anywhere}
+#profile img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#profile:has(img){padding:0;width:44px}
