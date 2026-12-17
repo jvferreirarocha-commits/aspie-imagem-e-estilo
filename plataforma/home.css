@@ -40,12 +40,24 @@ h1,.member h2,#event strong,#bodyView h2{font:400 clamp(1.85rem,2.9cqw,3rem)/1.1
 .member .eyebrow{color:#e9d7b2}
 .member h2{font-size:clamp(1.85rem,2.65cqw,2.7rem)}
 #number,.cardbottom>span{font-size:.85rem;letter-spacing:.12em}
-.cardbottom button,.photo-head button{border-color:#ffffff85;background:#071e412e;backdrop-filter:blur(8px)}
+.cardbottom button{border-color:#ffffff85;background:#071e412e;backdrop-filter:blur(8px)}
 .memories{min-height:clamp(222px,19cqw,320px);background:#122f51;padding:5% 6%}
-#shot,.memories:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.moment-photos,.memories:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .memories:before{content:"";background:linear-gradient(#0516277a,transparent 42%,#031020e8);z-index:-1}
 .photo-head .eyebrow{background:#05162760;backdrop-filter:blur(10px)}
-#event{height:auto;text-align:left;border-radius:8px;width:100%}
+#event{width:100%;outline:none}
+#event::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+.memories:focus-within{outline:3px solid #104faf;outline-offset:4px}
+.moment-photos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.moment-photos img+img{animation:moment-in .95s ease-in-out both}
+@keyframes moment-in{from{opacity:0}to{opacity:1}}
+.moment-captions{display:grid;min-width:0;align-items:end}
+.moment-captions>span{grid-area:1/1;opacity:0;transition:opacity .3s ease-out}
+.moment-captions>span.current{opacity:1;transition-delay:.32s}
+@media(prefers-reduced-motion:reduce){
+ .moment-photos img+img{animation:none}
+ .moment-captions>span,.moment-captions>span.current{transition:none}
+}
 #event strong{display:block;font-size:clamp(1.35rem,2cqw,2.2rem);text-wrap:balance}
 #event small{margin-top:7px;font: .88rem Arial}
 #event svg{flex:none}

@@ -45,6 +45,7 @@ function routeHome(){
  const browsing=gallery.route()
  const fullView=location.hash==='#calendario'
  q('.dashboard').hidden=fullView||browsing
+ scheduleMoment()
  q('#planner').hidden=!fullView
  q('#home').setAttribute('aria-current',fullView||browsing?'false':'page')
  q('#calendarLink').setAttribute('aria-current',fullView?'page':'false')
@@ -137,7 +138,6 @@ function calendar(){
   b.setAttribute('aria-label',b.title)
   b.onclick=()=>{
    selected=day
-   if(event){featured=events.indexOf(event);photo()}
    calendar()
    q('#days [aria-pressed=true]').focus({preventScroll:true})
   }
@@ -157,7 +157,7 @@ function calendar(){
   row.className='note'
   const link=document.createElement('button')
   link.textContent=title(ev)+' ↗'
-  link.onclick=()=>{featured=events.indexOf(ev);photo();openEvent()}
+  link.onclick=()=>openEvent(ev)
   row.append(link)
   q('#notes').append(row)
  }
@@ -182,15 +182,49 @@ function move(delta){
 q('#prev').onclick=()=>move(-1)
 q('#next').onclick=()=>move(1)
 q('#today').onclick=()=>{selected=new Date();calendar()}
-function photo(){
- const ev=events[featured]
- q('#shot').src='../assets/trajetoria/'+ev[0]+'.webp'
- q('#shot').style.objectPosition=ev[0]==='portugal'?'50% 42%':'50% 50%'
- q('#event strong').textContent=title(ev)
- q('#event small').textContent=ev[2]+' · '+fmt(fromRecord(ev),{dateStyle:'medium'})
+const momentPhotos=q('.moment-photos')
+const momentLabels=events.map(()=>{
+ const label=document.createElement('span')
+ label.innerHTML='<strong></strong><small></small>'
+ q('.moment-captions').append(label)
+ return label
+})
+const eventImage=ev=>'../assets/trajetoria/'+ev[0]+'.webp'
+const eventDate=ev=>ev[2]+' · '+fmt(fromRecord(ev),{dateStyle:'medium'})
+let momentTimer,rotation=0
+function refreshMoments(){
+ q('#event').setAttribute('aria-label',t('Momentos ASPIE · Abrir galeria','ASPIE moments · Open gallery','Momentos ASPIE · Abrir galería'))
+ events.forEach((ev,i)=>{
+  momentLabels[i].querySelector('strong').textContent=title(ev)
+  momentLabels[i].querySelector('small').textContent=eventDate(ev)
+ })
 }
-q('#earlier').onclick=()=>{featured=(featured+events.length-1)%events.length;photo()}
-q('#later').onclick=()=>{featured=(featured+1)%events.length;photo()}
+function scheduleMoment(){
+ clearTimeout(momentTimer)
+ const token=++rotation
+ if(document.hidden||q('.dashboard').hidden)return
+ // Decode before fading in, keeping the last loaded image underneath.
+ async function advance(index,remaining){
+  if(token!==rotation||!remaining)return
+  const next=new Image()
+  next.alt=''
+  next.style.objectPosition=events[index][0]==='portugal'?'50% 42%':'50% 50%'
+  next.src=eventImage(events[index])
+  try{await next.decode()}catch{
+   return advance((index+1)%events.length,remaining-1)
+  }
+  if(token!==rotation)return
+  if(momentPhotos.children.length>1)momentPhotos.firstElementChild.remove()
+  momentPhotos.append(next)
+  momentLabels[featured].classList.remove('current')
+  featured=index
+  momentLabels[featured].classList.add('current')
+  momentTimer=setTimeout(()=>advance((featured+1)%events.length,events.length),5000)
+ }
+ if(momentPhotos.childElementCount)momentTimer=setTimeout(()=>advance((featured+1)%events.length,events.length),5000)
+ else advance(featured,events.length)
+}
+document.addEventListener('visibilitychange',scheduleMoment)
 function openView(name){
  modal.setAttribute('aria-label',name)
  modal.showModal()
@@ -207,12 +241,11 @@ q('#expand').onclick=()=>{
  body.replaceChildren(card)
  openView(q('#expand').title)
 }
-function openEvent(){
- const ev=events[featured]
+function openEvent(ev){
  body.innerHTML='<img alt=""><div class="details"><h2></h2><p></p><button class="primary"></button></div>'
- body.querySelector('img').src=q('#shot').src
+ body.querySelector('img').src=eventImage(ev)
  body.querySelector('h2').textContent=title(ev)
- body.querySelector('p').textContent=q('#event small').textContent
+ body.querySelector('p').textContent=eventDate(ev)
  const link=body.querySelector('button')
  link.textContent=t('Ver no calendário','Show in calendar','Ver en el calendario')
  link.onclick=()=>{modal.close();goCalendar(fromRecord(ev));routeHome();q('#days [aria-pressed=true]').focus()}
@@ -224,7 +257,6 @@ function openEvent(){
  link.after(album)
  openView(title(ev))
 }
-q('#event').onclick=openEvent
 q('#add').onclick=()=>{
  body.innerHTML='<form class="details"><h2></h2><p></p><label for="memo"></label><input id="memo" maxlength="120" required autocomplete="off"><button class="primary"></button></form>'
  body.querySelector('h2').textContent=q('#add').title
@@ -258,15 +290,13 @@ function render(){
  label('#prev',t('Mês anterior','Previous month','Mes anterior'))
  label('#next',t('Próximo mês','Next month','Mes siguiente'))
  label('#expand',t('Ampliar carteirinha','Expand member card','Ampliar credencial'))
- label('#earlier',t('Evento anterior','Previous event','Evento anterior'))
- label('#later',t('Próximo registro','Next photo','Siguiente foto'))
  label('#closeView',t('Fechar','Close','Cerrar'))
  q('#kind').textContent=t('Membro efetivo','Full member','Miembro efectivo')
  q('.demo').textContent=t('Demonstração','Demo','Demostración')
  q('#number').textContent='ASPIE  •  000 042'
  q('#moments').textContent=t('Momentos ASPIE','ASPIE moments','Momentos ASPIE')
  calendar()
- photo()
+ refreshMoments()
 }
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 window.addEventListener('storage',e=>{if(e.key?.startsWith('aspie-demo-note-'))calendar()})
