@@ -30,13 +30,14 @@ $('form').oninput=()=>{error.textContent=''}
 $('form').onsubmit=e=>{
  e.preventDefault()
  const value=identifier.value.trim()
- if(value==='000' && password.value==='000'){
+ const demo=value==='000'||value==='001'
+ if(demo && password.value==='000'){
   password.value=''
-  sessionStorage.setItem('aspie-demo','1')
+  sessionStorage.setItem('aspie-demo',value==='001'?'overdue':'1')
   location.assign('../plataforma/')
   return
  }
- if(value!=='000' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&!/^([0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/.test(value)){
+ if(!demo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&!/^([0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/.test(value)){
   error.textContent=m[2];identifier.focus()
  }else if(!password.value){
   error.textContent=m[3];password.focus()

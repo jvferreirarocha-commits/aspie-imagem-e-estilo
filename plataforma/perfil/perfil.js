@@ -169,6 +169,7 @@ addressForm.onsubmit=e=>{
 }
 
 function start(){
+ if(sessionStorage.getItem('aspie-demo')==='overdue'){location.replace('../');return}
  if(sessionStorage.getItem('aspie-demo')!=='1'){location.replace('../../login/');return}
  Object.values(refresh).forEach(f=>f())
  avatar()

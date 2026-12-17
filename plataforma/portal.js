@@ -1,19 +1,22 @@
-if(location.hash==='#configuracoes')location.replace('./configuracoes/')
+const isOverdue=sessionStorage.getItem('aspie-demo')==='overdue'
+if(!isOverdue&&location.hash==='#configuracoes')location.replace('./configuracoes/')
 const $=s=>document.querySelector(s)
 const mobile=matchMedia('(max-width:700px)')
 function session(){
- if(sessionStorage.getItem('aspie-demo')!=='1'){
+ const state=sessionStorage.getItem('aspie-demo')
+ if((state==='overdue')!==isOverdue){location.reload();return}
+ if(!isOverdue&&state!=='1'){
   location.replace('../login/')
   return
  }
- document.body.hidden=false
+ if(!isOverdue||document.body.classList.contains('suspended'))document.body.hidden=false
 }
 session()
 window.addEventListener('pageshow',session)
 window.addEventListener('pagehide',()=>document.body.hidden=true)
 function sidebar(open){
  document.body.classList.toggle('closed',!open)
- $('#sidebar').inert=!open
+ $('#sidebar').inert=isOverdue||!open
  $('#menu').setAttribute('aria-expanded',String(open))
 }
 sidebar(!mobile.matches)
@@ -76,7 +79,7 @@ for(const event of ['click','focusin'])document.addEventListener(event,e=>{
  if(active&&!active.parentElement.contains(e.target))closePanel()
 })
 document.addEventListener('keydown',e=>{
- if(e.key!=='Escape')return
+ if(isOverdue||e.key!=='Escape')return
  if(active){active.focus();closePanel()}
  else{sidebar(false);$('#menu').focus()}
 })

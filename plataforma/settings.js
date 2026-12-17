@@ -4,6 +4,7 @@ function exitSettings(){
  location.replace('../../login/')
 }
 function session(){
+ if(sessionStorage.getItem('aspie-demo')==='overdue'){location.replace('../');return}
  if(sessionStorage.getItem('aspie-demo')!=='1'){exitSettings();return}
  document.body.hidden=false
 }
