@@ -37,6 +37,7 @@ function categories(){
  function show(){
   const panels=[account,payment,notifications,appearance]
   $('#detail').innerHTML='<article><h2>'+titles[current]+'</h2>'+(panels[current]?.()||'')+'</article>'
+  if(current===2)alertsControl.mount($('#detail h2'))
   if(current===0)$('#end').onclick=()=>{
    localStorage.setItem('aspie-demo-end',Date.now())
    exitSettings()
@@ -91,7 +92,7 @@ function notifications(){
  }).join('')+'</tr>').join('')+'</tbody></table>'
 }
 $('#detail').onchange=e=>{
- if(e.target.dataset.key)localStorage.setItem(e.target.dataset.key,e.target.checked?'1':'0')
+ if(e.target.dataset.key&&alertsControl.enabled())localStorage.setItem(e.target.dataset.key,e.target.checked?'1':'0')
 }
 function appearance(){
  const names=t(['Pequeno','Padrão','Grande','Extra'],['Small','Default','Large','Extra'],['Pequeño','Normal','Grande','Extra'])

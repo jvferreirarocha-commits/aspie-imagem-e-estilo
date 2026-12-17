@@ -35,7 +35,8 @@ function translate(lang){
  $('#language').setAttribute('aria-label',language)
  $('#bell').setAttribute('aria-label',bell)
  $('#notifications strong').textContent=bell
- $('#notifications p').textContent=empty
+ $('#notifications>p').textContent=empty
+ alertsControl.sync()
  $('#profile').setAttribute('aria-label',profile)
  $('#edit').textContent=lang==='en'?'Edit profile':'Editar perfil'
  renderProfile()
@@ -45,6 +46,7 @@ function translate(lang){
  $('#settings').setAttribute('aria-label',title)
  $('#support span').textContent=lang==='en'?'WhatsApp support':lang==='es'?'Soporte por WhatsApp':'Suporte por WhatsApp'
 }
+alertsControl.mount($('#notifications strong'))
 translate(localStorage.getItem('aspie-lang'))
 let active
 function closePanel(){
