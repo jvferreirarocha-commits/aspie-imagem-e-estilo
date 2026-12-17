@@ -14,9 +14,16 @@ function setupGallery({q,t,events,title,fmt,fromRecord}){
    'galeria/sephora/grupo','galeria/sephora/macarons','galeria/sephora/sacolas',
    'galeria/sephora/participantes'
   ],
-  congresso:[1,2,'benefit2','pequena3','benefit3','pequena4','grande2','grande3','grande4','faq','pequena1','pequena2'],
+  congresso:[
+   1,2,'benefit2','pequena3','benefit3','pequena4',8,
+   'galeria/congresso/185631','galeria/congresso/185649','galeria/congresso/185638',9,
+   'grande2','grande3','grande4','faq','pequena1','pequena2',
+   ...['184852','184910','184921','185028','185041','185055','185108','185117','185126',
+       '185147','185259','185311','185338','185441','185458','185513','185704']
+     .map(id=>'galeria/congresso/'+id)
+  ],
   aluf:['galeria/aluf/grupo'],inaugural:['planos'],
-  momentos:['grande1',3,6,8,9,'capa']
+  momentos:['grande1',3,6,'capa']
  }
  const moments=['momentos','','ASPIE','Palestras e bastidores','Charlas y encuentros','Talks and behind the scenes']
  const credit={recife:'Samara Cristine',sp:'Michel Santana',congresso:'Michel Santana'}
@@ -71,7 +78,7 @@ function setupGallery({q,t,events,title,fmt,fromRecord}){
   <h1>${a?title(a.ev):favorites()}</h1></div>
   ${urls?`<div class="g-links"><a href="https://photos.app.goo.gl/${urls[0]}" target="_blank" rel="noopener noreferrer">Google Fotos ↗</a></div>`:''}</div>
   ${urls&&credit[a.id]?'<p class="g-credit">'+t('Fotos do álbum externo','External album photos','Fotos del álbum externo')+' · '+credit[a.id]+'</p>':''}
-  <div class="g-grid">${collection.map((p,i)=>`<button data-photo="${i}" class="g-tile ${saved(p)?'liked':''}" aria-label="${title(p.ev)} · ${i+1}"><img loading="lazy" alt="" src="${p.src}">${heart}</button>`).join('')}</div>
+  <div class="g-grid">${collection.map((p,i)=>`<button ${p.path.startsWith('galeria/congresso/') && !['185631','185638','185649'].includes(p.path.split('/').pop()) ? 'style="aspect-ratio:2/3;align-self:start"' : ''} data-photo="${i}" class="g-tile ${saved(p)?'liked':''}" aria-label="${title(p.ev)} · ${i+1}"><img loading="lazy" alt="" src="${p.src}">${heart}</button>`).join('')}</div>
   ${collection.length?'':'<p>'+t('Abra uma foto e toque no coração para salvá-la neste navegador.','Open a photo and tap the heart to save it in this browser.','Abre una foto y toca el corazón para guardarla en este navegador.')+'</p>'}`
   root.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>view(+b.dataset.photo))
  }
