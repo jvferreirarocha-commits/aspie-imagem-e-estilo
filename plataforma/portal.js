@@ -85,11 +85,12 @@ $('#logout').onclick=()=>{
  location.replace('../login/')
 }
 function renderProfile(){
- const name=JSON.parse(localStorage.getItem('aspie-demo-name')||'null')?.value||'Marina Costa'
+ const nickname=JSON.parse(localStorage.getItem('aspie-demo-nickname')||'null')?.value
+ const name=nickname||'Marina Costa'
  $('#account strong').textContent=name
  const lang=document.documentElement.lang
  const hello=lang==='en'?'Hello':lang==='es'?'¡Hola':'Olá'
- $('#greeting').textContent=hello+', '+name.trim().split(/\s+/)[0]+'!'
+ $('#greeting').textContent=hello+', '+(nickname||'Marina')+'!'
  const photo=localStorage.getItem('aspie-demo-photo')
  if(photo?.startsWith('data:image/jpeg;base64,')){
   const img=new Image()

@@ -63,3 +63,5 @@ main{height:calc(100% - var(--bar));margin-left:var(--side);background:radial-gr
 }
 html{font-size:var(--text,16px)}
 body{font-size:1rem}
+#greeting,#account strong{overflow-wrap:anywhere}
+#account{max-width:min(80vw,300px)}

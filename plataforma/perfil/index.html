@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Editar perfil | ASPIE</title>
-<link rel="stylesheet" href="perfil.css?v=43">
-<script defer src="perfil.js?v=43"></script>
+<link rel="stylesheet" href="perfil.css?v=54">
+<link rel="stylesheet" href="../../endereco.css?v=54">
+<script defer src="../../endereco.js?v=54"></script>
+<script defer src="perfil.js?v=54"></script>
 </head>
 <body hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -31,19 +33,26 @@
 <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
 </button>
 <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
-<div id="name"></div>
+<div id="name">Marina Costa</div>
+<div id="nickname"></div>
 <div id="plan">Membro efetivo</div>
 <div class="row"><div><span>CPF</span>000.000.000-00</div><svg aria-hidden="true"><use href="#lock"/></svg></div>
 <div id="email"></div>
 <div id="tel"></div>
+<div class="row"><div><span id="addressLabel">Endereço</span><div id="addressText"></div></div>
+<button id="editAddress" aria-controls="addressForm" aria-expanded="false"><svg aria-hidden="true"><use href="#pen"/></svg></button></div>
+<form id="addressForm" hidden>
+<div id="profileAddress"></div>
+<footer><button type="button" id="cancelAddress"></button><button id="saveAddress" type="submit"></button></footer>
+</form>
 <p id="status" role="status"></p>
 </div>
 </section>
 </main>
-<dialog aria-labelledby="question" aria-describedby="policy card">
-<svg class="badge"><use href="#lock"/></svg>
+<dialog aria-labelledby="question" aria-describedby="card">
+<svg class="badge"><use href="#check"/></svg>
 <h2 id="question"></h2><b id="newValue"></b>
-<p id="policy"></p><p id="card"></p>
+<p id="card"></p>
 <footer><button id="discard" autofocus>Descartar</button><button id="save">Confirmar</button></footer>
 </dialog>
 </body></html>

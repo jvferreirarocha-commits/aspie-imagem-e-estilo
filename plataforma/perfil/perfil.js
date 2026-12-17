@@ -4,7 +4,7 @@ const t=(pt,en,es)=>lang==='en'?en:lang==='es'?es:pt
 document.documentElement.lang=t('pt-BR','en','es')
 const prefix='aspie-demo-'
 const fields={
- name:[t('Nome','Name','Nombre'),'Marina Costa','text'],
+ nickname:[t('Apelido','Nickname','Apodo'),'','text'],
  email:[t('E-mail','Email','Correo electrónico'),'marina@example.com','email'],
  tel:[t('Telefone','Phone','Teléfono'),'(41) 90000-0000','tel']
 }
@@ -20,12 +20,10 @@ $('#discard').textContent=t('Descartar','Discard','Descartar')
 $('#save').textContent=t('Confirmar','Confirm','Confirmar')
 const modal=$('dialog')
 const say=s=>$('#status').textContent=s
-const read=k=>JSON.parse(localStorage.getItem(prefix+k)||'null')||{value:fields[k][1],until:0}
-const date=n=>new Date(n).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'})
-const deadline=()=>{const d=new Date();return d.setDate(d.getDate()+60)}
+const read=k=>JSON.parse(localStorage.getItem(prefix+k)||'null')||{value:fields[k][1]}
 const unavailable=()=>say(t('Não foi possível salvar neste navegador.','Unable to save in this browser.','No se pudo guardar en este navegador.'))
 function avatar(){
- $('#initials').textContent=read('name').value.split(' ').slice(0,2).map(s=>s[0]).join('').toUpperCase()
+ $('#initials').textContent=$('#name').textContent.split(' ').slice(0,2).map(s=>s[0]).join('').toUpperCase()
  const data=localStorage.getItem(prefix+'photo'),img=$('#photo img')
  if(data?.startsWith('data:image/jpeg;base64,')){
   img.src=data
@@ -35,7 +33,7 @@ function avatar(){
 }
 function normalize(k,s){
  s=s.trim()
- if(k==='name')return s.replace(/\s+/g,' ')
+ if(k==='nickname')return s.replace(/\s+/g,' ')
  if(k==='tel'){
   const n=s.replace(/[^0-9]/g,'')
   if(/^[\d ()+.-]+$/.test(s)&&/^\d{10,11}$/.test(n))return '('+n.slice(0,2)+') '+n.slice(2,-4)+'-'+n.slice(-4)
@@ -43,19 +41,20 @@ function normalize(k,s){
  return s
 }
 function valid(k,v){
- if(k==='name')return /\p{L}/u.test(v)
+ if(k==='nickname')return true
  if(k==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
  return /^\+?[\d ().-]+$/.test(v)&&/^\d{10,15}$/.test(v.replace(/\D/g,''))
 }
 const refresh={}
 for(const [key,[label,initial,type]] of Object.entries(fields)){
  const box=$('#'+key)
- box.innerHTML='<div class="row"><input autocomplete="off"><button><svg aria-hidden="true"><use/></svg></button></div><small hidden></small>'
- const input=box.querySelector('input'),button=box.querySelector('button'),note=box.querySelector('small')
+ box.innerHTML='<div class="row"><input autocomplete="off"><button><svg aria-hidden="true"><use/></svg></button></div>'
+ const input=box.querySelector('input'),button=box.querySelector('button')
  input.type=type
- input.maxLength=key==='name'?80:key==='tel'?24:254
+ input.maxLength=key==='nickname'?40:key==='tel'?24:254
  input.setAttribute('aria-label',label)
- if(key!=='name'){
+ if(key==='nickname')input.placeholder=t('Como quer ser chamado?','How should we call you?','¿Cómo te llamamos?')
+ {
   const group=document.createElement('div'),caption=document.createElement('label')
   caption.textContent=label
   input.id='field-'+key
@@ -68,23 +67,18 @@ for(const [key,[label,initial,type]] of Object.entries(fields)){
  function icon(){
   const ready=changed()
   button.classList.toggle('ready',ready)
-  button.querySelector('use').setAttribute('href',button.disabled?'#lock':ready?'#check':'#pen')
-  button.setAttribute('aria-label',(button.disabled?t('Bloqueado','Locked','Bloqueado'):ready?t('Confirmar','Confirm','Confirmar'):t('Editar','Edit','Editar'))+' '+label)
+  button.querySelector('use').setAttribute('href',ready?'#check':'#pen')
+  button.setAttribute('aria-label',(ready?t('Confirmar','Confirm','Confirmar'):t('Editar','Edit','Editar'))+' '+label)
  }
  function reset(){
   saved=read(key)
   input.value=saved.value
   input.readOnly=true
-  button.disabled=saved.until>Date.now()
-  note.hidden=!button.disabled
-  note.textContent=button.disabled?t('Nova alteração disponível em ','Next change available on ','Podrás cambiarlo el ')+date(saved.until):''
   icon()
  }
  refresh[key]=reset
  reset()
  function edit(){
-  if(button.disabled&&read(key).until<=Date.now())reset()
-  if(button.disabled||!input.readOnly)return
   input.readOnly=false
   input.focus()
   input.select()
@@ -104,17 +98,14 @@ for(const [key,[label,initial,type]] of Object.entries(fields)){
    input.focus()
    return
   }
-  if(read(key).until>Date.now()){reset();return}
   $('#question').textContent=t('Confirmar alteração?','Confirm change?','¿Confirmar el cambio?')
-  $('#newValue').textContent=label+' · '+value
-  $('#policy').textContent=t('Você só poderá alterar este campo novamente em 60 dias, a partir de ','You can change this field again in 60 days, starting on ','Solo podrás cambiar este campo de nuevo en 60 días, a partir del ')+date(deadline())+'.'
-  $('#card').hidden=key!=='name'
-  $('#card').textContent=t('O novo nome aparecerá apenas na plataforma. O nome na sua carteirinha não será alterado.','Only your platform name will change. Your membership card will keep its original name.','El cambio de nombre solo se aplica a la plataforma. Tu credencial conservará el nombre original.')
+  $('#newValue').textContent=label+' · '+(value||t('Usar o primeiro nome','Use first name','Usar el primer nombre'))
+  $('#card').hidden=key!=='nickname'
+  $('#card').textContent=t('O apelido aparece na plataforma. A carteirinha mantém seu nome completo.','Your nickname appears on the platform. Your card keeps your full name.','Tu apodo aparece en la plataforma. La credencial conserva tu nombre completo.')
   modal.onclose=reset
   $('#save').onclick=()=>{
-   if(read(key).until>Date.now()){modal.close();return}
    try{
-    localStorage.setItem(prefix+key,JSON.stringify({value,until:deadline()}))
+    localStorage.setItem(prefix+key,JSON.stringify({value}))
     avatar()
     say(t('Alteração salva.','Change saved.','Cambio guardado.'))
    }catch{unavailable()}
@@ -144,6 +135,39 @@ $('#file').onchange=async e=>{
   say(t('Foto atualizada.','Photo updated.','Foto actualizada.'))
  }catch{say(t('Não foi possível salvar a foto. Use JPG, PNG ou WebP.','Unable to save photo. Use JPG, PNG or WebP.','No se pudo guardar la foto. Usa JPG, PNG o WebP.'))}
 }
+const address=addressFields($('#profileAddress'))
+const addressForm=$('#addressForm')
+const addressButton=$('#editAddress')
+$('#addressLabel').textContent=t('Endereço','Address','Dirección')
+addressButton.setAttribute('aria-label',t('Editar endereço','Edit address','Editar dirección'))
+$('#cancelAddress').textContent=t('Cancelar','Cancel','Cancelar')
+$('#saveAddress').textContent=t('Salvar endereço','Save address','Guardar dirección')
+function displayAddress(){
+ const data=JSON.parse(localStorage.getItem(prefix+'address')||'null')||{}
+ address.load(data)
+ $('#addressText').textContent=[data.street,data.number,data.complement,data.cep].filter(Boolean).join(', ')||t('Adicionar endereço','Add address','Añadir dirección')
+ addressForm.hidden=true
+ addressButton.setAttribute('aria-expanded','false')
+}
+refresh.address=displayAddress
+addressButton.onclick=()=>{
+ if(!addressForm.hidden){displayAddress();return}
+ say('')
+ addressForm.hidden=false
+ addressButton.setAttribute('aria-expanded','true')
+ $('#cep').focus()
+}
+$('#cancelAddress').onclick=()=>{displayAddress();addressButton.focus()}
+addressForm.onsubmit=e=>{
+ e.preventDefault()
+ try{
+  localStorage.setItem(prefix+'address',JSON.stringify(address.value()))
+  displayAddress()
+  addressButton.focus()
+  say(t('Endereço salvo.','Address saved.','Dirección guardada.'))
+ }catch{unavailable()}
+}
+
 function start(){
  if(sessionStorage.getItem('aspie-demo')!=='1'){location.replace('../../login/');return}
  Object.values(refresh).forEach(f=>f())

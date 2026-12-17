@@ -1,4 +1,3 @@
-window.opener=null
 const $=selector=>document.querySelector(selector)
 function exitSettings(){
  sessionStorage.removeItem('aspie-demo')
@@ -68,18 +67,28 @@ function account(){
  actions.map(a=>'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+
  '<button id="end" class="setting">'+t('Sair de todas as abas neste navegador','Sign out of all tabs in this browser','Cerrar sesión en todas las pestañas de este navegador')+'<span>→</span></button>'
 }
-function payment(){
+function payment(now=new Date()){
+ // Demonstration only. The fifth installment is due on December 20 in São Paulo.
+ const due='2026-12-20'
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(now)
+ const overdue=today>due
+ const status=overdue?t('Em atraso','Overdue','Vencida'):t('Em aberto','Open','Pendiente')
+ const charge=overdue?t('Cobrança em atraso','Overdue payment','Cobro vencido'):t('Cobrança em aberto','Open payment','Cobro pendiente')
+ const date=new Date(due+'T12:00:00Z').toLocaleDateString(document.documentElement.lang,{timeZone:'America/Sao_Paulo'})
+ const controls=[t('Trocar cartão','Change card','Cambiar tarjeta'),t('Renovação automática','Automatic renewal','Renovación automática'),t('Mudar método de pagamento','Change payment method','Cambiar método de pago')]
  const total=12,paid=4,cents=4990
  const money=n=>(n*cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
  const row=(name,value)=>'<div class="line"><span>'+name+'</span><b>'+value+'</b></div>'
  const parts=Array.from({length:total},(_,i)=>i<paid?'paid':'')
  return demo()+'<div class="plan">'+t('Plano anual','Annual plan','Plan anual')+'<strong>'+t('Membro efetivo','Full member','Miembro efectivo')+'</strong>'+
  t('Pagamento recorrente','Recurring payment','Pago recurrente')+' · '+total+' × '+money(1)+'</div>'+
+ '<div class="bill-actions">'+controls.map(label=>'<button type="button" disabled>'+label+'</button>').join('')+'</div>'+
+ '<div class="charge '+(overdue?'overdue':'')+'"><strong>'+charge+'</strong><span>'+money(1)+' · '+t('Vencimento','Due date','Vencimiento')+' <time datetime="'+due+'">'+date+'</time></span></div>'+
  '<b>'+t(paid+' de '+total+' parcelas pagas',paid+' of '+total+' installments paid',paid+' de '+total+' cuotas pagadas')+'</b>'+
  '<div class="meter" aria-hidden="true">'+parts.map(x=>'<i class="'+x+'"></i>').join('')+'</div>'+
  '<p>'+t('Restam '+(total-paid)+' cobranças mensais de ',(total-paid)+' monthly payments remaining at ','Quedan '+(total-paid)+' pagos mensuales de ')+money(1)+'.</p>'+
  row(t('Total do plano','Plan total','Total del plan'),money(total))+row(t('Valor pago','Paid','Pagado'),money(paid))+row(t('Saldo restante','Balance','Saldo pendiente'),money(total-paid))+
- '<details><summary>'+t('Ver parcelas','View installments','Ver cuotas')+'</summary><ol>'+parts.map(x=>'<li>'+money(1)+'<span>'+(x?t('Paga','Paid','Pagada'):t('A vencer','Upcoming','Pendiente'))+'</span></li>').join('')+'</ol></details>'
+ '<details><summary>'+t('Ver parcelas','View installments','Ver cuotas')+'</summary><ol>'+parts.map((x,i)=>'<li>'+money(1)+'<span>'+(x?t('Paga','Paid','Pagada'):i===paid?status:t('A vencer','Upcoming','Pendiente'))+'</span></li>').join('')+'</ol></details>'
 }
 function notifications(){
  const channels=[t('Plataforma','Platform','Plataforma'),'E-mail','WhatsApp']
