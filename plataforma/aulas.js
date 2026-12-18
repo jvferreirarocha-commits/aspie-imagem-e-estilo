@@ -30,7 +30,7 @@ function setupSchool({q,t,key,calendar}){
   parent.append(row)
  }
  const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
- const tabs=['Todas','Próximas aulas','Gravadas','Favoritas','Concluídas']
+ const tabs=['Todas','Próximas aulas','Gravadas','Favoritas','Materiais']
  const pills=(items,n)=>`<div class="ls-tabs">${items.map((s,i)=>`<button data-tab="${i}" aria-pressed="${i===n}">${s}</button>`).join('')}</div>`
  function card(c){
   const s=state(c),future=next().includes(c)
@@ -52,13 +52,35 @@ function setupSchool({q,t,key,calendar}){
   if(m<=0){route();return}
   el.innerHTML=[Math.floor(m/1440),Math.floor(m/60)%24,m%60].map((v,i)=>`<span>${String(v).padStart(2,'0')}<small>${['dias','horas','min'][i]}</small></span>`).join('')
  }
+ const hasFile=c=>c.material===true
+ function resources(c){
+  if(!hasFile(c))return '<span class="ls-pending">Sem material publicado</span>'
+  const file=[c.title,c.desc,...c.steps.map((s,i)=>`${i+1}. ${s}`),'Minhas anotações'].join('\n\n')
+  return `<details class="ls-file"><summary>${icon('M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h5')}Ver roteiro ${icon('M6 9l6 6 6-6')}</summary>
+   <div><b>Roteiro de prática · TXT</b><ol>${c.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div></details>
+   <a class="ls-download" download="ASPIE-${c.id}.txt" aria-label="Baixar roteiro de ${c.title}" title="Baixar roteiro (TXT)" href="data:text/plain;charset=utf-8,${encodeURIComponent(file)}">${icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5')}</a>`
+ }
+ function materials(arr,upcoming,controls){
+  const period=c=>upcoming.includes(c)?'Próximas':'Realizadas'
+  const available=c=>hasFile(c)?'Com material':'Sem material'
+  const items=arr.filter(c=>(!criteria.period||criteria.period===period(c))&&(!criteria.files||criteria.files===available(c)))
+  const rows=items.map(c=>`<article class="ls-material">
+   <a class="ls-info" href="#aulas/${c.id}"><img loading="lazy" alt="" src="${c.img}">
+   <div><span class="ls-meta">${upcoming.includes(c)?'Próxima aula':'Aula realizada'} · ${date(c)}</span>
+   <h3>${c.title}</h3><span>${c.name} · ${c.cat}</span></div></a>
+   ${resources(c)}</article>`).join('')
+  q('#ls-list').innerHTML=`<div class="ls-filters">${controls}</div><div class="ls-count"><h2>Materiais das aulas</h2><span role="status">${items.length} ${items.length===1?'aula':'aulas'}</span></div>
+   <div class="ls-materials">${rows||'<p>Nenhuma aula encontrada. Tente outro termo ou limpe os filtros.</p>'}</div>`
+ }
  function list(){
   const upcoming=next(),past=courses.filter(c=>!upcoming.includes(c)).sort((a,b)=>b.date-a.date)
   const compact=filter||query.trim()
-  let arr=compact?[courses,upcoming,past.filter(c=>c.video),courses.filter(c=>state(c).love),courses.filter(c=>state(c).done)][filter]:past
+  let arr=compact?[courses,upcoming,past.filter(c=>c.video),courses.filter(c=>state(c).love),courses][filter]:past
   const select=(k,name,values)=>`<select aria-label="${name}" data-filter="${k}"><option value="">${name}</option>${[...new Set(values)].map(v=>`<option ${criteria[k]===v?'selected':''}>${v}</option>`).join('')}</select>`
-  const controls='<div class="ls-select">'+select('cat','Categoria',courses.map(c=>c.cat))+select('name','Palestrante',courses.map(c=>c.name))+select('year','Ano',courses.map(c=>String(c.date.getFullYear())))+(filter===1?'':select('order','Mais recentes',['Mais antigas']))+'</div>'
+  const extra=filter===4?select('period','Todas as datas',['Próximas','Realizadas'])+select('files','Disponibilidade',['Com material','Sem material']):''
+  const controls='<div class="ls-select">'+extra+select('cat','Categoria',courses.map(c=>c.cat))+select('name','Palestrante',courses.map(c=>c.name))+select('year','Ano',courses.map(c=>String(c.date.getFullYear())))+(filter===1?'':select('order','Mais recentes',['Mais antigas']))+(filter===4?'<button data-clear>Limpar filtros</button>':'')+'</div>'
   arr=arr.filter(c=>normalize(c.title+' '+c.name+' '+c.cat).includes(normalize(query.trim()))&&['cat','name','year'].every(k=>!criteria[k]||criteria[k]===(k==='year'?String(c.date.getFullYear()):c[k]))).sort((a,b)=>((criteria.order||filter===1)?1:-1)*(a.date-b.date))
+  if(filter===4)return materials(arr,upcoming,controls)
   q('#ls-list').innerHTML=(compact?'':(upcoming.length?hero(upcoming[0]):'')+section('Continue assistindo',past.filter(c=>state(c).pos&&!state(c).done),true)+section('Próximas aulas',upcoming,true))+section(compact?query?'Resultados':tabs[filter]:'Biblioteca de aulas',arr,false,controls)
   tick()
  }
@@ -69,7 +91,7 @@ function setupSchool({q,t,key,calendar}){
   list()
  }
  function details(c){
-  root.innerHTML=`<a class="ls-back" href="#aulas">← Voltar para aulas</a><div class="ls-row"><h1>${c.title}</h1>${fav(c)}</div><p>${c.name} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.video?'30 s':'19h30'} · Demonstração</p>${pills(['Aula','Sobre a aula','Materiais'+(c.video?' (1)':''),'Minhas dúvidas'],tab)}
+  root.innerHTML=`<a class="ls-back" href="#aulas">← Voltar para aulas</a><div class="ls-row"><h1>${c.title}</h1>${fav(c)}</div><p>${c.name} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.video?'30 s':'19h30'} · Demonstração</p>${pills(['Aula','Sobre a aula','Materiais'+(hasFile(c)?' (1)':''),'Minhas dúvidas'],tab)}
   <div id="ls-watch">${c.video?`<video controls playsinline preload="metadata" poster="${c.img}" src="${c.video}"></video><div class="ls-actions"><button data-skip="-10">−10 s</button><button data-skip="10">+10 s</button><select aria-label="Velocidade" id="ls-speed">${[0.5,1,1.25,1.5,2].map(n=>`<option value="${n}" ${n===1?'selected':''}>${n}×</option>`).join('')}</select>Exercício visual sem áudio</div>`:next().includes(c)?hero(c):'<p>A gravação estará disponível em breve.</p>'}</div>
   <div id="ls-panel"></div>${section('Você também pode gostar',courses.filter(x=>x.cat===c.cat&&x!==c).slice(0,4))}`
   const video=root.querySelector('video')
@@ -93,10 +115,7 @@ function setupSchool({q,t,key,calendar}){
   if(!tab)return
   const steps=`<ol>${c.steps.map(s=>`<li>${s}</li>`).join('')}</ol>`
   if(tab===1)box.innerHTML=`<span class="eyebrow">${c.cat}</span><h2>${c.name}</h2><p>${c.desc}</p>${steps}<small>Perfil fictício · Imagens ilustrativas do acervo ASPIE.</small>`
-  if(tab===2){
-   const file=[c.title,c.desc,...c.steps.map((s,i)=>`${i+1}. ${s}`),'Minhas anotações'].join('\n\n')
-   box.innerHTML='<h2>Materiais da aula</h2>'+(c.video?`<details><summary>Roteiro de prática · TXT</summary>${steps}</details><a class="ls-back" download="ASPIE-${c.id}.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(file)}">↓ Baixar roteiro</a>`:'<p>Nenhum material disponibilizado para esta aula.</p>')
-  }
+  if(tab===2)box.innerHTML='<h2>Materiais da aula</h2><div class="ls-material ls-single">'+resources(c)+'</div>'
   if(tab===3){
    box.innerHTML=`<h2>Minhas dúvidas</h2><p>Mensagem para a diretoria · Demonstração</p><p>Abra a conversa com o suporte da ASPIE e confirme o envio no WhatsApp. Rascunhos ficam apenas neste navegador, visíveis para quem usa esta conta.</p><div id="ls-history"></div><form><textarea maxlength="2000" required placeholder="Escreva sua dúvida sobre esta aula…" aria-label="Sua dúvida"></textarea><div class="ls-actions"><button type="button" id="ls-wa" class="ls-rsvp">Abrir no WhatsApp ↗</button><button>Salvar rascunho</button></div></form>`
    const field=box.querySelector('textarea')
@@ -127,6 +146,7 @@ function setupSchool({q,t,key,calendar}){
  root.onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
+  if(b.hasAttribute('data-clear')){criteria={};query='';root.querySelector('input').value='';list();return}
   const {love,presence,step,skip,tab:n}=b.dataset
   if(love){
    const s=state(courses[love-1]);s.love=!s.love;save()

@@ -10,7 +10,8 @@ const aulasDemo = [
    "Escolha três looks que você usa com frequência.",
    "Anote o que se repete nas formas, cores e texturas.",
    "Monte uma nova combinação mantendo dois desses elementos."
-  ]
+  ],
+  "material": true
  },
  {
   "id": 2,
@@ -23,7 +24,8 @@ const aulasDemo = [
    "Escolha uma roupa neutra e observe o rosto sob luz natural.",
    "Compare dois tons de batom mantendo a mesma iluminação.",
    "Registre em qual composição o olhar vai primeiro para o rosto."
-  ]
+  ],
+  "material": false
  },
  {
   "id": 3,
@@ -36,7 +38,8 @@ const aulasDemo = [
    "Pergunte em quais situações escolher uma roupa é mais difícil.",
    "Peça um exemplo recente e escute sem sugerir soluções.",
    "Resuma o objetivo em uma frase e confirme com o cliente."
-  ]
+  ],
+  "material": false
  },
  {
   "id": 4,
@@ -49,7 +52,8 @@ const aulasDemo = [
    "Separe duas peças de cores diferentes e fotografe o conjunto.",
    "Retire a saturação da foto e compare os tons de cinza.",
    "Troque uma peça por outra mais clara e observe o novo contraste."
-  ]
+  ],
+  "material": true
  },
  {
   "id": 5,
@@ -62,7 +66,8 @@ const aulasDemo = [
    "Observe o desenho das sobrancelhas, do maxilar e dos lábios.",
    "Experimente uma armação arredondada e outra angular.",
    "Descreva o efeito de cada uma sem estabelecer regras de beleza."
-  ]
+  ],
+  "material": true
  },
  {
   "id": 6,
@@ -75,7 +80,8 @@ const aulasDemo = [
    "Liste três compromissos com diferentes graus de formalidade.",
    "Escolha uma peça que possa estar nos três momentos.",
    "Varie calçados e sobreposições e fotografe os resultados."
-  ]
+  ],
+  "material": true
  },
  {
   "id": 7,
@@ -88,7 +94,8 @@ const aulasDemo = [
    "Grave uma apresentação de trinta segundos.",
    "Veja o vídeo sem som e identifique gestos repetitivos.",
    "Grave outra vez usando uma pausa antes da ideia principal."
-  ]
+  ],
+  "material": true
  },
  {
   "id": 8,
@@ -101,7 +108,8 @@ const aulasDemo = [
    "Substitua uma pergunta de sim ou não por uma pergunta aberta.",
    "Espere a pessoa terminar antes de formular a próxima questão.",
    "Repita uma expressão usada por ela e peça um exemplo."
-  ]
+  ],
+  "material": true
  },
  {
   "id": 9,
@@ -114,7 +122,8 @@ const aulasDemo = [
    "Escolha o serviço que deve aparecer primeiro no perfil.",
    "Leia sua apresentação e destaque a frase que explica o benefício.",
    "Mostre o perfil a alguém e pergunte qual serviço ficou claro."
-  ]
+  ],
+  "material": true
  },
  {
   "id": 10,
@@ -127,6 +136,7 @@ const aulasDemo = [
    "Monte uma base simples com peças de uma única cor.",
    "Acrescente um acessório de destaque perto do rosto.",
    "Compare com a mesma base usando um ponto de cor na cintura."
-  ]
+  ],
+  "material": true
  }
 ];
