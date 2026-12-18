@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel da diretoria | ASPIE</title>
+<link rel="stylesheet" href="../plataforma/portal.css">
+<link rel="stylesheet" href="painel.css?v=72">
+<script defer src="../plataforma/catalogo.js"></script>
+<script defer src="painel.js?v=72"></script>
+</head>
+<body hidden class="closed">
+<header>
+<button id="menu" aria-label="Menu" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h12M3 19h15"/></svg></button>
+<img class="brand" src="../assets/aspie.webp" alt="ASPIE">
+<h1>Painel da diretoria</h1>
+<div class="tools"><span class="tag">Demonstração</span>
+<button id="bell" aria-label="Ver pendências"><svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 3 5 2 7H3c-1-2 2-2 2-7ZM10 20a2.4 2.4 0 0 0 4 0M12 1v2"/></svg></button>
+<div><button id="profile" aria-label="Conta da diretoria" aria-expanded="false">PI</button>
+<div class="panel" id="account" hidden><strong>Pablo Inisio</strong><button id="drafts">Meus rascunhos</button><button id="exit">Sair</button></div></div></div>
+</header>
+<nav id="sidebar"><p id="greeting">Olá, Pablo!</p>
+<a id="home" aria-current="page" href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H14v-7h-4v7H3Z"/></svg>Home</a></nav>
+<main><div id="inicio">
+<section class="priorities"><h2 class="label">Precisa de você</h2>
+<div class="split"><div id="date"></div><div id="queue"></div></div></section>
+<section class="card">
+<svg class="wave" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true"><defs><path id="sweep" d="M130 380C280 24 522 370 675 -30"/></defs></svg>
+<div class="row"><h2 class="label">Associados em dia</h2><button class="pill" id="all">Ver todos</button></div>
+<strong class="number">212</strong>
+<div class="stats"><span><b>9</b> em carência</span><span><b>31</b> vencidos</span><span><b>2</b> suspensos</span></div>
+<div class="growth"><svg viewBox="0 0 24 24"><path d="m3 17 7-7 4 4 7-8m-6 0h6v6"/></svg>14 novos no mês</div>
+</section>
+<section><h2>Cadastros parados</h2><div id="tabs"></div><div id="stalled"></div></section>
+<section class="agenda"><h2>Próximas aulas e eventos</h2><div id="events"></div><button class="link" id="calendar">Abrir calendário <span>↗</span></button></section>
+<section id="money" aria-label="Resumo financeiro"></section>
+<div id="actions" aria-label="Atalhos"></div>
+<small class="notice">Ambiente de demonstração · Dados fictícios. Lembretes, cobranças e publicações são simulados neste navegador.</small>
+</div></main>
+<dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="close" aria-label="Fechar">×</button></div><div id="content"></div></dialog>
+</body></html>

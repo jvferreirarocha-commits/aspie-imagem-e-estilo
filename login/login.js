@@ -9,8 +9,8 @@ let lang='pt-BR'
 try{const saved=localStorage.getItem('aspie-lang');if(Object.hasOwn(messages,saved))lang=saved}catch{}
 const m=messages[lang]
 const copy={
- en:['Back to the site','Sign in','Access your member area.','Email or CPF','Password','Forgot your password?','Sign in','Not a member yet?','Register and join','Image brings us together.','Together, we shape the future.','Enter your email or CPF','Enter your password'],
- es:['Volver al sitio','Iniciar sesión','Accede a tu área de miembro.','Correo electrónico o CPF','Contraseña','¿Olvidaste tu contraseña?','Entrar','¿Aún no eres miembro?','Regístrate y asóciate','La imagen nos une.','El futuro lo construimos juntos.','Ingresa tu correo o CPF','Ingresa tu contraseña']
+ en:['Back to the site','Sign in','Access your ASPIE account.','Email or CPF','Password','Forgot your password?','Sign in','Not a member yet?','Register and join','Image brings us together.','Together, we shape the future.','Enter your email or CPF','Enter your password'],
+ es:['Volver al sitio','Iniciar sesión','Accede a tu cuenta de ASPIE.','Correo electrónico o CPF','Contraseña','¿Olvidaste tu contraseña?','Entrar','¿Aún no eres miembro?','Regístrate y asóciate','La imagen nos une.','El futuro lo construimos juntos.','Ingresa tu correo o CPF','Ingresa tu contraseña']
 }[lang]
 if(copy){
  document.documentElement.lang=lang
@@ -30,11 +30,11 @@ $('form').oninput=()=>{error.textContent=''}
 $('form').onsubmit=e=>{
  e.preventDefault()
  const value=identifier.value.trim()
- const demo=value==='000'||value==='001'
+ const demo=['000','001','002'].includes(value)
  if(demo && password.value==='000'){
   password.value=''
-  sessionStorage.setItem('aspie-demo',value==='001'?'overdue':'1')
-  location.assign('../plataforma/')
+  sessionStorage.setItem('aspie-demo',value==='002'?'board':value==='001'?'overdue':'1')
+  location.assign(value==='002'?'../diretoria/':'../plataforma/')
   return
  }
  if(!demo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&!/^([0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/.test(value)){
