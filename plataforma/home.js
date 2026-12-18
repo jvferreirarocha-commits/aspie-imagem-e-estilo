@@ -43,17 +43,19 @@ function goCalendar(d){
 const gallery=setupGallery({q,t,events,title,fmt,fromRecord})
 const school=setupSchool({q,t,key,calendar})
 const benefitsRoute=setupBenefits({q,t})
+const magazineRoute=setupMagazine({q,t})
 function routeHome(){
+ const reading=magazineRoute()
  const benefits=benefitsRoute()
  const studying=school.route()
  const browsing=gallery.route()
  const fullView=location.hash==='#calendario'
- q('.dashboard').hidden=fullView||browsing||studying||benefits
+ q('.dashboard').hidden=fullView||browsing||studying||benefits||reading
  scheduleMoment()
  q('#planner').hidden=!fullView
- q('#home').setAttribute('aria-current',fullView||browsing||studying||benefits?'false':'page')
+ q('#home').setAttribute('aria-current',fullView||browsing||studying||benefits||reading?'false':'page')
  q('#calendarLink').setAttribute('aria-current',fullView?'page':'false')
- const name=benefits?q('#benefitsLink span').textContent:studying?q('#classLink span').textContent:browsing?q('#galleryLink span').textContent:fullView?q('#calendarLink span').textContent:'Home'
+ const name=reading?q('#magLink span').textContent:benefits?q('#benefitsLink span').textContent:studying?q('#classLink span').textContent:browsing?q('#galleryLink span').textContent:fullView?q('#calendarLink span').textContent:'Home'
  q('main').setAttribute('aria-label',name)
  document.title=name+' | ASPIE'
  q('main').scrollTop=0

@@ -1,0 +1,49 @@
+@font-face{font-family:MagItalic;src:url(../assets/PlayfairDisplay_400Regular_Italic.ttf);font-display:swap}
+#magLink{padding:15px 18px;gap:14px;margin-top:6px}
+#magLink[aria-current=page]{background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff20}
+#magazine{max-width:1510px;margin:auto;padding:clamp(24px,6cqw,92px);--ink:#0c284f}
+#magazine:not([hidden]){display:grid;align-content:center;min-height:100%}
+.mag-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding-block:4cqw}
+.mag-copy{padding-left:2cqw;min-width:0}
+.mag-copy .eyebrow,.mag-soon{display:flex;align-items:center;gap:15px}
+.mag-copy .eyebrow{color:#78542c;letter-spacing:.22em}
+.mag-copy .eyebrow:before{content:'';width:50px;height:1px;background:#a37d4e;flex:none}
+.mag-copy h1{font-size:clamp(2.4rem,5.6cqw,5.3rem);line-height:1.04;color:var(--ink);margin:28px 0;text-wrap:balance;overflow-wrap:anywhere}
+.mag-copy h1:has(em){font-size:min(7.6cqw,7rem);letter-spacing:-.05em}
+.mag-copy em{display:block;font:normal 1em/1.16 MagItalic,Georgia,serif;color:#224e81}
+.mag-copy p{max-width:40ch;font-size:clamp(1rem,1.35cqw,1.24rem);line-height:1.7;color:#43536b;text-wrap:pretty}
+.mag-soon{margin-top:36px;gap:12px;font-weight:600;font-size:.95rem;color:#163e6b}
+.mag-soon:before{content:'';width:8px;height:8px;border-radius:50%;background:#ac8048;box-shadow:0 0 0 5px #ae854421;margin-left:4px}
+.mag-stage{perspective:1550px;display:grid;place-items:center;position:relative}
+.mag-stage:before{content:'';position:absolute;width:110%;height:112%;background:radial-gradient(ellipse at 54% 60%,#d3b89766,transparent 68%);pointer-events:none}
+.mag-book{position:relative;display:block;width:min(31cqw,420px);aspect-ratio:5/7;border-radius:3px 6px 5px 3px;background:#122e55;transform:rotateZ(6deg) rotateY(calc(-15deg + var(--tilt,0deg))) rotateX(var(--rise,0deg));transition:transform .45s ease-out;box-shadow:1px 2px #dfd8cd,2px 3px #fffdf8,3px 4px #cac5bc,4px 5px #eeeae2,5px 6px #c2bdb4,6px 7px #fffdf6,7px 8px #102441,15px 21px 18px -9px #30241552,24px 34px 54px -8px #392a174d}
+.mag-book:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#0004,#fff2 1%,transparent 2%,#0003 3.2%,#fff1 3.6%,transparent 5%,transparent 94%,#ffffff0a);pointer-events:none}
+.mag-book>img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.mag-preview{position:absolute;inset:0;overflow:hidden;border-radius:inherit;text-align:center;background:radial-gradient(ellipse at 84% 15%,#2b598e,transparent 65%),linear-gradient(145deg,#0a2345,#0c3461 57%,#051b37);container-type:inline-size}
+.mag-preview img{width:73%;display:block;margin:4% auto 0}
+.mag-preview span{display:block;color:#f2d6aa;text-transform:uppercase;font:500 3.4cqw Arial;letter-spacing:.57em;padding-left:.57em}
+.mag-preview svg{position:absolute;inset:0;width:100%;height:100%;stroke:#ecd2a8b0;stroke-width:.85;pointer-events:none}
+.mag-open{width:fit-content;background:var(--ink);color:#fff;padding:16px 30px;margin-top:25px;border-radius:50px}
+.mag-open:hover{background:#194982}
+.mag-back{width:fit-content;padding:10px 0}
+.mag-section{border-top:1px solid #10244124;margin-top:48px;padding-top:36px}
+.mag-section h2{font:400 clamp(1.7rem,3cqw,3rem) Playfair,Georgia,serif;margin:0 0 24px}
+.mag-grid{display:grid;gap:28px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+.mag-grid a{display:flex;flex-direction:column;align-items:stretch}
+.mag-grid img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px}
+.mag-archive img{aspect-ratio:5/7;border-radius:5px}
+.mag-grid strong{font:400 1.35rem Playfair,Georgia,serif;overflow-wrap:anywhere}
+.mag-grid a:hover strong{text-decoration:underline}
+@container(max-width:720px){
+ .mag-hero{grid-template-columns:1fr;gap:42px;text-align:center;padding:20px 0}
+ .mag-copy{padding:0}
+ .mag-copy .eyebrow,.mag-soon{justify-content:center}
+ .mag-copy .eyebrow:before{display:none}
+ .mag-copy h1:has(em){font-size:clamp(2.5rem,11cqw,4rem)}
+ .mag-copy h1{margin:16px auto}
+ .mag-copy p,.mag-open{margin-inline:auto}
+ .mag-soon{margin-top:22px}
+ .mag-book{width:min(54cqw,260px)}
+}
+@media(max-width:700px){body:not(.closed) #magazine{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.mag-book{transition:none}}
