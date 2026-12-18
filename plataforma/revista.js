@@ -80,10 +80,12 @@ function setupMagazine({q,t}){
   if(url(i.embed)){
    btn(bar,'mag-close','Fechar ×',()=>reader.close())
    const frame=add(reader,'iframe','mag-embed')
-   frame.src=url(i.embed);frame.title=i.title
+   frame.title=i.title
    frame.setAttribute('allow','autoplay; clipboard-write; fullscreen')
    frame.allowFullscreen=true
    frame.loading='lazy'
+   // src por último: o navegador fixa as permissões quando o iframe começa a carregar
+   frame.src=url(i.embed)
    embedFrame=frame;embedHeight=0
    if(!reader.open)reader.showModal()
    return
