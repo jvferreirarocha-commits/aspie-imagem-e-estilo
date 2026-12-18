@@ -249,22 +249,10 @@ function openView(name){
  modal.setAttribute('aria-label',name)
  modal.showModal()
 }
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let zoom
-function closeView(){
- if(!modal.open||modal.classList.contains('returning'))return
- if(!zoom||reduced.matches)return modal.close()
- modal.classList.add('returning')
- zoom.onfinish=()=>modal.close()
- zoom.reverse()
-}
-q('#closeView').onclick=closeView
-modal.onclick=e=>{if(e.target===modal)closeView()}
-modal.oncancel=e=>{e.preventDefault();closeView()}
+q('#closeView').onclick=()=>modal.close()
+modal.onclick=e=>{if(e.target===modal)modal.close()}
 modal.onclose=()=>{
- zoom?.cancel()
- zoom=null
- modal.classList.remove('enlarged','returning')
+ modal.classList.remove('enlarged')
  body.replaceChildren()
 }
 q('#expand').onclick=()=>{
@@ -274,19 +262,8 @@ q('#expand').onclick=()=>{
  card.querySelectorAll('.wave use').forEach(el=>el.setAttribute('href','#bigSweep'))
  card.querySelectorAll('[id]:not(#bigSweep)').forEach(el=>el.removeAttribute('id'))
  body.replaceChildren(card)
- const start=q('.dashboard .member').getBoundingClientRect()
  modal.classList.add('enlarged')
  openView(q('#expand').title)
- if(reduced.matches||!modal.animate)return
- const end=modal.getBoundingClientRect()
- const dx=start.left+start.width/2-end.left-end.width/2
- const dy=start.top+start.height/2-end.top-end.height/2
- const visible=start.width&&start.bottom>0&&start.top<innerHeight
- const from=visible
-  ? 'translate('+dx+'px,'+dy+'px) scale('+start.width/end.width+','+start.height/end.height+')'
-  : 'scale(.91)'
- zoom=modal.animate([{transform:from,opacity:visible?1:0},{transform:'none',opacity:1}],
-  {duration:460,easing:'cubic-bezier(.35,0,.2,1)',fill:'both'})
 }
 function openEvent(ev){
  body.innerHTML='<img alt=""><div class="details"><h2></h2><p></p><button class="primary"></button></div>'
