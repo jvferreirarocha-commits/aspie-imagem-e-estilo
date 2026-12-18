@@ -129,3 +129,24 @@
  .ls-filters button{grid-column:1/-1;margin:auto}
  .ls-count span{white-space:nowrap}
 }
+.ls-recording,.ls-real .ls-photo,.ls-brand img{background:radial-gradient(ellipse at 90% 10%,#235589,transparent 62%),#082348}
+.ls-recording{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:clamp(26px,5cqw,78px);border-radius:26px;color:white}
+.ls-recording>div{max-width:55ch}
+.ls-recording>img{width:30%}
+#school .ls-recording .eyebrow{color:#f1d9b4}
+#school .ls-recording h2{font-size:clamp(1.9rem,3.7cqw,3.8rem);margin-top:16px}
+.ls-recording p{line-height:1.6;color:#e4edf7}
+.ls-recording a{background:#fffaf0;color:#082348;border-radius:40px;padding:14px 24px;width:fit-content;margin:24px 0 14px}
+.ls-recording small{color:#c5d9ed;line-height:1.5}
+.ls-real{grid-column:1/-1;background:#fffefa;border-radius:22px}
+.ls-card.ls-real>a{display:flex;gap:clamp(18px,3cqw,44px);padding:18px}
+.ls-real .ls-photo{width:34%;margin:0;flex:none}
+.ls-real .ls-photo img,.ls-brand img{object-fit:contain;object-position:center;padding:8%}
+.ls-real .ls-photo img{padding:8% 20% 18%}
+.ls-real .ls-photo b{top:auto;bottom:8%;width:34px;height:34px}
+.ls-real strong{display:block;color:#155194;margin-top:18px;font-weight:400}
+@container(max-width:760px){
+ .ls-recording>img{display:none}
+ .ls-card.ls-real>a{display:block;padding:12px 12px 22px}
+ .ls-real .ls-photo{width:100%;margin-bottom:14px}
+}
