@@ -9,7 +9,7 @@ function setupMagazine({q,t}){
   }catch{}
   return ''
  }
- const issues=magazineIssues.filter(i=>i?.id&&i.title&&url(i.url)&&url(i.cover))
+ const issues=magazineIssues.length?magazineIssues.filter(i=>i?.id&&i.title&&url(i.url)&&url(i.cover)):magazineSamples
  function add(parent,tag,cls,text){
   const el=document.createElement(tag)
   if(cls)el.className=cls
@@ -21,37 +21,118 @@ function setupMagazine({q,t}){
   const img=add(parent,'img')
   img.alt=alt;img.src=url(src)
  }
- function preview(book){
-  const face=add(book,'div','mag-preview')
-  face.setAttribute('aria-hidden','true')
-  image(face,'../assets/aspie.webp')
-  add(face,'span',null,'Magazine')
-  const lines=Array.from({length:64},(_,n)=>
-   `<path d="M-60 ${200+n*5} C 175 ${-50+n*8} 206 ${790-n*7} 490 ${200+n*3}"/>`).join('')
-  face.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 400 560" preserveAspectRatio="none"><g>${lines}</g></svg>`)
+ const fold=q('#magFold'),menu=q('#magMenu')
+ const paths=['#revista','#revista/edicoes','#revista/artigos','#revista/favoritos']
+ const items=paths.map(path=>{
+  const a=add(menu.firstElementChild,'a')
+  a.href=path;a.onclick=link.onclick
+  return a
+ })
+ fold.onclick=()=>{menu.inert=!menu.inert;fold.setAttribute('aria-expanded',String(!menu.inert))}
+ const key='aspie:000:revista:'+(magazineIssues.length?'real':'demo')
+ const prefs=JSON.parse(localStorage.getItem(key)||'null')||{saved:[],last:{}}
+ const save=()=>localStorage.setItem(key,JSON.stringify(prefs))
+ const reader=add(root,'dialog','mag-reader')
+ const page=add(root,'div','mag-content')
+ const byId=id=>issues.find(i=>i.id===id)
+ const href=i=>'#revista/'+encodeURIComponent(i.id)
+ const stories=i=>i.articles||[]
+ const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z"/></svg>'
+ function btn(el,cls,label,fn){
+  const b=add(el,'button',cls,label);b.onclick=fn;return b
  }
- function feature(parent,issue){
-  const hero=add(parent,'div','mag-hero')
-  const copy=add(hero,'div','mag-copy')
-  add(copy,'div','eyebrow',issue?.label||t('Revista digital','Digital magazine','Revista digital'))
-  const title=add(copy,'h1',null,issue?.title||'ASPIE')
-  if(!issue)add(title,'em',null,'Magazine')
-  add(copy,'p',null,issue?.description||t('Uma revista para quem trabalha com imagem e estilo. Artigos em linguagem simples, com ideias para levar à prática.','A magazine for image and style professionals. Clear, accessible articles with ideas to put into practice.','Una revista para profesionales de la imagen y el estilo. Artículos en lenguaje sencillo con ideas para llevar a la práctica.'))
-  if(issue){
-   const meta=[]
-   if(issue.pages>0)meta.push(issue.pages+' '+t('páginas','pages','páginas'))
-   if(issue.articles?.length)meta.push(issue.articles.length+' '+(issue.articles.length===1?t('artigo','article','artículo'):t('artigos','articles','artículos')))
-   if(meta.length)add(copy,'small',null,meta.join(' · '))
-   add(copy,'a','mag-open',t('Ler revista','Read issue','Leer revista')+' →').href=url(issue.url)
-  }else{
-   add(copy,'div','mag-soon',t('Primeira edição em breve','First issue coming soon','Primera edición próximamente'))
+ function favorite(el,id){
+  const b=btn(el,'mag-heart','',()=>{
+   prefs.saved=prefs.saved.includes(id)?prefs.saved.filter(x=>x!==id):[...prefs.saved,id]
+   save();sync()
+   if(location.hash===paths[3]&&!reader.open)render()
+  })
+  b.innerHTML=heart
+  function sync(){
+   const on=prefs.saved.includes(id)
+   b.setAttribute('aria-pressed',on)
+   b.title=on?'Remover dos favoritos':'Adicionar aos favoritos'
+   b.setAttribute('aria-label',b.title)
   }
+  sync()
+ }
+ function cover(el,i){
+  const book=add(el,'div','mag-cover')
+  image(book,i.cover)
+  if(!i.demo)return
+  book.style.setProperty('--tone',i.tone)
+  const mast=add(book,'div','mag-mast','ASPIE')
+  add(mast,'span',null,'Magazine')
+  const foot=add(book,'div','mag-foot')
+  add(foot,'small',null,'Nº '+i.id+'   /   2026')
+  add(foot,'strong',null,i.title)
+ }
+ function openControl(el,i,n,cls,label){
+  const dest=n?stories(i)[n-1]?.url:i.url
+  if(i.demo)return btn(el,cls,label,()=>read(i,n))
+  const a=add(el,'a',cls,label);a.href=url(dest)||url(i.url);return a
+ }
+ function read(i,n){
+  const a=stories(i)[n-1]
+  reader.replaceChildren()
+  reader.setAttribute('aria-label',i.title)
+  const bar=add(reader,'div','mag-bar')
+  const select=add(bar,'select')
+  select.setAttribute('aria-label','Sumário')
+  ;['Capa e sumário',...stories(i).map(s=>s.title)].forEach((s,k)=>add(select,'option',null,s).value=k)
+  select.value=n;select.onchange=()=>read(i,+select.value)
+  btn(bar,'mag-close','Fechar ×',()=>reader.close())
+  const leaf=add(reader,'div','mag-leaf')
+  if(a)image(leaf,a.image)
+  else cover(leaf,i)
+  const text=add(leaf,'div','mag-text')
+  add(text,'small','eyebrow',(a?.category||i.label)+' · Demonstração')
+  add(text,'h2',null,a?.title||'Sumário')
+  if(a){
+   prefs.last[i.id]=n;save()
+   a.paragraphs.forEach(s=>add(text,'p',null,s))
+  }else stories(i).forEach((s,k)=>btn(text,'mag-chapter',String(k+1).padStart(2,'0')+'   '+s.title,()=>read(i,k+1)))
+  const bottom=add(reader,'div','mag-bar')
+  const turn=d=>{if(n+d>=0&&n+d<=stories(i).length)read(i,n+d)}
+  btn(bottom,'','←',()=>turn(-1)).disabled=!n
+  add(bottom,'span',null,(n+1)+' / '+i.pages)
+  favorite(bottom,n?i.id+':'+n:i.id)
+  btn(bottom,'','→',()=>turn(1)).disabled=n===stories(i).length
+  reader.onkeydown=e=>{
+   if(e.target===select)return
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}
+  }
+  let start
+  leaf.ontouchstart=e=>start=e.touches[0]
+  leaf.ontouchend=e=>{
+   const end=e.changedTouches[0],dx=end.clientX-start.clientX
+   if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(end.clientY-start.clientY)*2)turn(dx<0?1:-1)
+  }
+  if(!reader.open)reader.showModal()
+  reader.scrollTop=0
+ }
+ reader.onclose=()=>{if(!root.hidden)render()}
+ function feature(i){
+  const hero=add(page,'div','mag-hero')
+  const copy=add(hero,'div','mag-copy')
+  add(copy,'div','eyebrow',i.label)
+  const title=add(copy,'h1',null,i.title)
+  if(i.demo){
+   const words=i.title.split(' ')
+   title.textContent=words.slice(0,-1).join(' ')
+   add(title,'em',null,words.at(-1))
+  }
+  add(copy,'p',null,i.description)
+  add(copy,'small',null,[stories(i).length&&stories(i).length+' artigos',i.pages&&i.pages+' páginas'].filter(Boolean).join('  ·  '))
+  const actions=add(copy,'div','mag-actions')
+  const resume=i.demo&&stories(i)[prefs.last[i.id]-1]?prefs.last[i.id]:0
+  openControl(actions,i,resume,'mag-open',resume?'Continuar leitura →':t('Ler revista →','Read issue →','Leer revista →'))
+  favorite(actions,i.id)
+  if(resume)openControl(copy,i,0,'mag-reset','Ler desde o início')
   const stage=add(hero,'div','mag-stage')
-  const book=add(stage,issue?'a':'div','mag-book')
-  if(issue){
-   book.href=url(issue.url)
-   image(book,issue.cover,issue.title)
-  }else preview(book)
+  const book=openControl(stage,i,0,'mag-book','')
+  book.setAttribute('aria-label','Abrir '+i.title)
+  cover(book,i)
   if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches){
    stage.onpointermove=e=>{
     const r=stage.getBoundingClientRect()
@@ -61,32 +142,81 @@ function setupMagazine({q,t}){
    stage.onpointerleave=()=>book.removeAttribute('style')
   }
  }
- function collection(title,items,cls){
-  if(!items.length)return
-  const section=add(root,'div','mag-section')
-  add(section,'h2',null,title)
-  const row=add(section,'div','mag-grid '+cls)
-  for(const item of items){
-   const a=add(row,'a')
-   a.href=url(item.url)
-   if(url(item.image||item.cover))image(a,item.image||item.cover)
-   add(a,'strong',null,item.title)
-   if(item.author||item.label)add(a,'small',null,item.author||item.label)
+ function grid(title,cls,rail){
+  const section=add(page,'div','mag-section')
+  const head=add(section,'div','mag-head')
+  add(head,'h2',null,title)
+  const row=add(section,'div','mag-grid '+cls+(rail?' mag-rail':''))
+  if(rail){
+   for(const d of [-1,1]){
+    const b=btn(head,'',d<0?'←':'→',()=>row.scrollBy({left:d*(row.firstElementChild.offsetWidth+22),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}))
+    b.setAttribute('aria-label',d<0?'Artigos anteriores':'Próximos artigos')
+   }
+   const sync=()=>{head.children[1].disabled=row.scrollLeft<2;head.children[2].disabled=row.scrollLeft+row.clientWidth>=row.scrollWidth-2}
+   row.onscroll=sync;requestAnimationFrame(sync)
+  }
+  return row
+ }
+ function archive(arr,title){
+  if(!arr.length)return
+  const row=grid(title,'mag-archive')
+  for(const i of arr){
+   const cell=add(row,'div','mag-cell')
+   const a=add(cell,'a')
+   a.href=href(i)
+   cover(a,i)
+   add(a,'small',null,i.label)
+   favorite(cell,i.id)
+  }
+ }
+ function articles(arr,title,rail=false){
+  if(!arr.length)return
+  const row=grid(title,'mag-articles',rail&&arr.length>1)
+  for(const {i,a,n} of arr){
+   const cell=add(row,'div','mag-cell')
+   const item=openControl(cell,i,n,'mag-story','')
+   image(item,a.image||i.cover)
+   add(item,'small',null,[a.category,a.time].filter(Boolean).join(' · '))
+   add(item,'strong',null,a.title)
+   add(item,'span',null,a.author)
+   favorite(cell,i.id+':'+n)
+  }
+ }
+ function render(){
+  page.replaceChildren()
+  const selected=issues.find(i=>href(i)===location.hash)||issues[0]
+  const view=Math.max(0,paths.indexOf(location.hash))
+  const labels=t(['Última edição','Todas as edições','Artigos','Meus favoritos'],['Latest issue','All issues','Articles','My favorites'],['Última edición','Todas las ediciones','Artículos','Mis favoritos'])
+  items.forEach((a,k)=>{a.textContent=labels[k];a.setAttribute('aria-current',view===k?'page':'false')})
+  const nav=add(page,'div','mag-top')
+  if(!magazineIssues.length)add(nav,'small',null,'ASPIE Magazine  ·  Demonstração')
+  for(const [k,label] of labels.entries()){
+   const a=add(nav,'a',null,label)
+   a.href=paths[k];a.setAttribute('aria-current',view===k?'page':'false')
+  }
+  if(!selected)return
+  const all=issues.flatMap(i=>stories(i).map((a,j)=>({i,a,n:j+1})))
+  if(!view){
+   feature(selected)
+   articles(all.filter(s=>s.i===selected),'Nesta edição',true)
+   archive(issues.filter(i=>i!==selected),selected===issues[0]?'Edições anteriores':'Outras edições')
+  }else if(view===1)archive(issues,labels[1])
+  else if(view===2)articles(all,labels[2])
+  else{
+   const saved=issues.filter(i=>prefs.saved.includes(i.id))
+   const marked=all.filter(({i,n})=>prefs.saved.includes(i.id+':'+n))
+   archive(saved,'Revistas favoritas')
+   articles(marked,'Artigos favoritos')
+   if(!saved.length&&!marked.length)add(page,'p','mag-empty','Use o coração para guardar revistas e artigos aqui.')
   }
  }
  return function route(){
+  if(reader.open)reader.close()
   const show=location.hash==='#revista'||location.hash.startsWith('#revista/')
   link.querySelector('span').textContent=t('Revista','Magazine','Revista')
   link.setAttribute('aria-current',show?'page':'false')
   root.hidden=!show
-  if(!show)return false
-  root.replaceChildren()
-  const selected=issues.find(i=>'#revista/'+encodeURIComponent(i.id)===location.hash)||issues[0]
-  if(selected&&selected!==issues[0])add(root,'a','mag-back',t('← Última edição','← Latest issue','← Última edición')).href='#revista'
-  feature(root,selected)
-  const articles=(selected?.articles||[]).filter(a=>a?.title&&url(a.url))
-  collection(t('Artigos desta edição','Inside this issue','Artículos de esta edición'),articles,'mag-articles')
-  collection(t('Outras edições','Other issues','Otras ediciones'),issues.filter(i=>i!==selected).map(i=>({...i,url:'#revista/'+encodeURIComponent(i.id)})),'mag-archive')
-  return true
+  if(show)render()
+  return show
  }
 }
