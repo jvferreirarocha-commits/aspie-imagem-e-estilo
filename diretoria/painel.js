@@ -3,8 +3,66 @@ const $=s=>document.querySelector(s)
 const access=()=>sessionStorage.getItem('aspie-demo')==='board'
 if(!access()){location.replace('../login/');return}
 document.body.hidden=false
+const lang=localStorage.getItem('aspie-lang')
+const locale=['en','es'].includes(lang)?lang:'pt-BR'
+const t=(pt,en,es)=>locale==='en'?en:locale==='es'?es:pt
+document.documentElement.lang=locale
+function preferences(){
+ const size=Number(localStorage.getItem('aspie-board-text'))
+ document.documentElement.style.setProperty('--text',([14,16,18,20].includes(size)?size:16)+'px')
+}
+preferences()
+function languages(open){
+ $('#languages').hidden=!open
+ $('#language').setAttribute('aria-expanded',open)
+}
+$('#language use').setAttribute('href','#'+t('br','us','es'))
+$('#language').onclick=()=>languages($('#languages').hidden)
+for(const option of $('#languages').children){
+ option.setAttribute('aria-pressed',String(option.lang===locale))
+ option.onclick=()=>{
+  languages(false)
+  if(option.lang!==locale){localStorage.setItem('aspie-lang',option.lang);location.reload()}
+  else $('#language').focus()
+ }
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#language'))languages(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#languages').hidden){languages(false);$('#language').focus()}})
+addEventListener('pageshow',()=>{
+ if(lang!==localStorage.getItem('aspie-lang'))location.reload()
+ preferences();render()
+})
+addEventListener('storage',e=>{
+ if(e.key==='aspie-lang')location.reload()
+ if(e.key==='aspie-board-text')preferences()
+ if(e.key==='aspie-board-notifications')render()
+})
 addEventListener('pagehide',()=>document.body.hidden=true)
 addEventListener('pageshow',()=>{if(access())document.body.hidden=false;else location.replace('../login/')})
+const labels=[
+ ['h1','Board dashboard','Panel de la dirección'],
+ ['#greeting','Hello, Pablo!','¡Hola, Pablo!'],
+ ['#drafts','My drafts','Mis borradores'],['#exit','Sign out','Salir'],
+ ['.priorities h2','Needs your attention','Requiere tu atención'],
+ ['.card h2','Members in good standing','Miembros al día'],
+ ['#all','View all','Ver todos'],['#inicio>section:nth-child(3) h2','Stalled registrations','Registros pendientes'],
+ ['.agenda h2','Upcoming classes and events','Próximas clases y eventos']
+]
+for(const [selector,en,es] of labels){
+ const el=$(selector)
+ el.textContent=t(el.textContent,en,es)
+}
+document.title=$('h1').textContent+' | ASPIE'
+$('#calendar').firstChild.textContent=t('Abrir calendário ','Open calendar ','Abrir calendario ')
+$('.growth').lastChild.textContent=t('14 novos no mês','14 new this month','14 nuevos este mes')
+document.querySelectorAll('.stats span').forEach((el,i)=>{
+ el.lastChild.textContent=t(el.lastChild.textContent,[' in grace period',' overdue',' suspended'][i],[' en período de gracia',' vencidos',' suspendidos'][i])
+})
+for(const [id,en,es] of [['language','Language','Idioma'],['settings','Settings','Configuración'],['bell','Pending tasks','Pendientes'],['profile','Board account','Cuenta de la dirección'],['close','Close','Cerrar'],['actions','Shortcuts','Atajos'],['money','Financial overview','Resumen financiero']]){
+ const el=$('#'+id)
+ el.setAttribute('aria-label',t(el.getAttribute('aria-label'),en,es))
+ if(id==='settings')el.title=el.getAttribute('aria-label')
+}
 const mobile=matchMedia('(max-width:700px)')
 function sidebar(open){
  document.body.classList.toggle('closed',!open)
@@ -57,7 +115,7 @@ function row(parent,title,detail,badge,action){
  if(badge)add(line,'span',badge,'badge')
  const info=add(line,'div');add(info,'b',title);add(info,'small',detail);return line
 }
-const now=new Date(),fmt=(date,opt)=>new Date(date).toLocaleDateString('pt-BR',opt)
+const now=new Date(),fmt=(date,opt)=>new Date(date).toLocaleDateString(locale,opt)
 const day=d=>fmt(d,{day:'2-digit',month:'2-digit'})
 const clock=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
 const shift=n=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+n,15)
@@ -65,23 +123,22 @@ const month=fmt(now,{month:'long'})
 const cap=s=>s[0].toUpperCase()+s.slice(1)
 add($('#date'),'span',cap(fmt(now,{weekday:'long'})))
 add($('#date'),'strong',now.getDate(),'number')
-add($('#date'),'span',cap(month)+' de '+now.getFullYear())
+add($('#date'),'span',cap(month)+t(' de ',' ',' de ')+now.getFullYear())
 const names=['Nara Pinto','Bia Lima','Leo Matos','Luiza Reis','Clara Rocha','Rita Dias','Iara Alves','Paula Leal','Dora Martins','Alice Souza','Raquel Castro','Lara Dias','Julia Luz','Maria Porto']
 const queues=[
- ['Solicitações para analisar',names.slice(7,13),'Solicitação de associação'],
- ['Documentos corrigidos',names.slice(3,5),'Novo comprovante para revisão'],
- ['Pedido LGPD · prazo '+day(shift(15)),[names[6]],'Solicitação de acesso aos dados pessoais'],
- ['Mensagens sem resposta',names.slice(4,9),'Dúvida sobre aulas e benefícios']
+ [t('Solicitações para analisar','Applications to review','Solicitudes por revisar'),names.slice(7,13),t('Solicitação de associação','Membership application','Solicitud de membresía')],
+ [t('Documentos corrigidos','Corrected documents','Documentos corregidos'),names.slice(3,5),t('Novo comprovante para revisão','New document for review','Nuevo documento para revisión')],
+ [t('Pedido LGPD · prazo ','LGPD request · due ','Solicitud LGPD · plazo ')+day(shift(15)),[names[6]],t('Solicitação de acesso aos dados pessoais','Personal data access request','Solicitud de acceso a datos personales')],
+ [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta'),names.slice(4,9),t('Dúvida sobre aulas e benefícios','Question about classes and benefits','Consulta sobre clases y beneficios')]
 ]
 const pending=i=>queues[i][1].filter(n=>!state.done.includes(i+n))
 function queue(i){
  show(queues[i][0])
- add(content,'small','A conclusão altera somente a fila de demonstração.')
  for(const n of pending(i)){
   const line=row(content,n,queues[i][2])
-  button(line,'Concluir',()=>{state.done.push(i+n);save();queue(i)})
+  button(line,t('Concluir','Complete','Completar'),()=>{state.done.push(i+n);save();queue(i)})
  }
- if(!pending(i).length)add(content,'p','Tudo em dia.')
+ if(!pending(i).length)add(content,'p',t('Tudo em dia.','All caught up.','Todo al día.'))
 }
 function drawQueue(target){
  target.replaceChildren()
@@ -91,77 +148,77 @@ function drawQueue(target){
   const b=button(target,'',()=>queue(i),'')
   add(b,'b',count);add(b,'span',label)
  })
- if(!target.children.length)add(target,'p','Tudo em dia.')
+ if(!target.children.length)add(target,'p',t('Tudo em dia.','All caught up.','Todo al día.'))
 }
-$('#bell').onclick=()=>{show('Pendências do dia');drawQueue(add(content,'div',null,'pending'))}
-const statuses=['Em dia','Em carência','Vencido','Suspenso']
-const members=Array.from({length:254},(_,i)=>({name:'Associado '+String(i+1).padStart(3,'0'),status:i<212?0:i<221?1:i<252?2:3}))
+$('#bell').onclick=()=>{show(t('Pendências do dia','Today’s tasks','Pendientes de hoy'));drawQueue(add(content,'div',null,'pending'))}
+const statuses=[t('Em dia','Current','Al día'),t('Em carência','Grace period','En período de gracia'),t('Vencido','Overdue','Vencido'),t('Suspenso','Suspended','Suspendido')]
+const members=Array.from({length:254},(_,i)=>({name:t('Associado ','Member ','Miembro ')+String(i+1).padStart(3,'0'),status:i<212?0:i<221?1:i<252?2:3}))
 $('#all').onclick=()=>{
- show('Associados')
- const filter=add(content,'select');filter.setAttribute('aria-label','Situação da associação')
- ;['Todos os associados',...statuses,'Novos no mês'].forEach(v=>add(filter,'option',v))
+ show(t('Associados','Members','Miembros'))
+ const filter=add(content,'select');filter.setAttribute('aria-label',t('Situação da associação','Membership status','Estado de la membresía'))
+ ;[t('Todos os associados','All members','Todos los miembros'),...statuses,t('Novos no mês','New this month','Nuevos este mes')].forEach(v=>add(filter,'option',v))
  const list=add(content,'div')
  filter.onchange=()=>{
   list.replaceChildren()
   const i=filter.selectedIndex
   const group=members.filter((m,k)=>!i||(i===5?k<14:m.status===i-1))
-  add(list,'small',group.length+' associados · Demonstração')
+  add(list,'small',group.length+t(' associados',' members',' miembros'))
   group.forEach(m=>row(list,m.name,statuses[m.status]))
  };filter.onchange()
 }
-const missing=['comprovante de matrícula','foto','endereço','certificado de formação']
+const missing=[t('comprovante de matrícula','proof of enrollment','certificado de matrícula'),t('foto','photo','foto'),t('endereço','address','dirección'),t('certificado de formação','training certificate','certificado de formación')]
 let tab=0
 function registrations(){
  $('#tabs').replaceChildren();$('#stalled').replaceChildren()
- ;['Pagou, cadastro incompleto · 4','Aprovado, não pagou · 3'].forEach((v,i)=>{
+ ;[t('Pagou, cadastro incompleto · 4','Paid, incomplete · 4','Pagó, registro incompleto · 4'),t('Aprovado, não pagou · 3','Approved, unpaid · 3','Aprobado, sin pago · 3')].forEach((v,i)=>{
   button($('#tabs'),v,()=>{tab=i;registrations()},'').setAttribute('aria-pressed',i===tab)
  })
  names.slice(tab?4:0,tab?7:4).forEach((name,i)=>{
   const date=day(shift(-10-i*2))
-  const info=tab?'Aprovação em '+date+' · Pagamento pendente':'Pagou em '+date+' · Falta '+missing[i]
+  const info=tab?t('Aprovação em ','Approved on ','Aprobación el ')+date+t(' · Pagamento pendente',' · Awaiting payment',' · Pago pendiente'):t('Pagou em ','Paid on ','Pagó el ')+date+t(' · Falta ',' · Missing ',' · Falta ')+missing[i]
   const line=row($('#stalled'),name,info,name.split(' ').map(n=>n[0]).join(''))
   line.firstChild.classList.add('avatar')
-  if(state.reminders[name])add(line.children[1],'small','Último lembrete simulado em '+state.reminders[name])
-  button(line,'Lembrar',()=>{
-   show('Lembrete de cadastro')
+  if(state.reminders[name])add(line.children[1],'small',t('Último lembrete em ','Last reminder on ','Último recordatorio el ')+state.reminders[name])
+  button(line,t('Lembrar','Remind','Recordar'),()=>{
+   show(t('Lembrete de cadastro','Registration reminder','Recordatorio de registro'))
    add(content,'p',name+' · '+info)
-   add(content,'p','Olá, '+name.split(' ')[0]+'! '+(tab?'Seu cadastro foi aprovado. Para ativar a associação, conclua o pagamento.':'Para concluir seu cadastro na ASPIE, precisamos do seguinte item — '+missing[i]+'.'))
-   add(content,'small','Simulação local. Nenhum e-mail será enviado.')
-   button(content,'Simular envio',()=>{state.reminders[name]=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});save();modal.close()},'primary')
+   add(content,'p',t('Olá, ','Hello, ','Hola, ')+name.split(' ')[0]+'! '+(tab?t('Seu cadastro foi aprovado. Para ativar a associação, conclua o pagamento.','Your application was approved. Complete payment to activate your membership.','Tu registro fue aprobado. Completa el pago para activar tu membresía.'):t('Para concluir seu cadastro na ASPIE, precisamos do seguinte item — ','To complete your ASPIE registration, please provide your ','Para completar tu registro en ASPIE, necesitamos el siguiente documento — ')+missing[i]+'.'))
+   add(content,'small',t('O registro fica neste navegador e não envia e-mail.','Saved in this browser. No email will be sent.','Se guarda en este navegador. No se enviará ningún correo.'))
+   button(content,t('Registrar lembrete','Record reminder','Registrar recordatorio'),()=>{state.reminders[name]=new Date().toLocaleString(locale,{dateStyle:'short',timeStyle:'short'});save();modal.close()},'primary')
   })
  })
 }
 function schedule(){
  const presence=read('aspie:000:aulas:1')
- const lessons=catalogoAulas.map(c=>({title:c.title,date:new Date(c.start),desc:'Aula · '+clock(c.start)+' · '+(({1:38,2:12,3:7}[c.id]||0)+Number(!!presence[c.id]?.yes))+' presenças',detail:c.name+' · '+c.desc}))
- return [...lessons,{title:'Encontro regional',date:new Date('2026-12-19T15:00:00-03:00'),desc:'Curitiba · 15h',detail:'Encontro presencial de associados · Demonstração'}].filter(c=>c.date>=now).sort((a,b)=>a.date-b.date)
+ const lessons=catalogoAulas.map(c=>({title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+clock(c.start)+' · '+(({1:38,2:12,3:7}[c.id]||0)+Number(!!presence[c.id]?.yes))+t(' presenças',' confirmed',' asistencias'),detail:c.name+' · '+c.desc}))
+ return [...lessons,{title:t('Encontro regional','Regional meeting','Encuentro regional'),date:new Date('2026-12-19T15:00:00-03:00'),desc:'Curitiba · 15h',detail:t('Encontro presencial de associados','In-person members meeting','Encuentro presencial de miembros')}].filter(c=>c.date>=now).sort((a,b)=>a.date-b.date)
 }
 function events(target,all=false){
  target.replaceChildren()
  const list=schedule()
- if(!list.length)add(target,'p','Nenhum compromisso agendado.')
+ if(!list.length)add(target,'p',t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
  list.slice(0,all?list.length:3).forEach(c=>row(target,c.title,c.desc,day(c.date),()=>{
   show(c.title);add(content,'p',fmt(c.date,{dateStyle:'full'})+' · '+c.desc);add(content,'p',c.detail)
-  button(content,'Abrir calendário',calendar)
+  button(content,t('Abrir calendário','Open calendar','Abrir calendario'),calendar)
  }))
 }
-function calendar(){show('Calendário da diretoria');events(content,true)}
+function calendar(){show(t('Calendário da diretoria','Board calendar','Calendario de la dirección'));events(content,true)}
 $('#calendar').onclick=calendar
 addEventListener('storage',()=>events($('#events')))
 const brl=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-const bills=Array.from({length:61},(_,i)=>({name:members[i].name,amount:4990,date:i<35?new Date(now.getFullYear(),now.getMonth(),1+i%now.getDate()):shift(i<53?i-34:i-61),status:i<35?'Recebido':i<53?'Em aberto':'Em atraso'}))
+const bills=Array.from({length:61},(_,i)=>({name:members[i].name,amount:4990,date:i<35?new Date(now.getFullYear(),now.getMonth(),1+i%now.getDate()):shift(i<53?i-34:i-61),status:i<35?t('Recebido','Received','Recibido'):i<53?t('Em aberto','Outstanding','Pendiente'):t('Em atraso','Overdue','En mora')}))
 function finance(){
  const box=$('#money');box.replaceChildren()
- const sums=['Recebido','Em aberto','Em atraso'].map(s=>brl(bills.filter(x=>x.status===s).reduce((a,b)=>a+b.amount,0)))
- const upcoming=bills.filter(b=>b.date>=now&&b.date<=shift(30)&&b.status==='Em aberto')
+ const sums=[t('Recebido','Received','Recibido'),t('Em aberto','Outstanding','Pendiente'),t('Em atraso','Overdue','En mora')].map(s=>brl(bills.filter(x=>x.status===s).reduce((a,b)=>a+b.amount,0)))
+ const upcoming=bills.filter(b=>b.date>=now&&b.date<=shift(30)&&b.status===t('Em aberto','Outstanding','Pendiente'))
  ;[...sums,upcoming.length].forEach((v,i)=>{
   const cell=add(box,'div');add(cell,'div',v,'amount')
-  add(cell,'small',['Recebido em '+month,'Em aberto','Em atraso','Vencem em 30 dias'][i])
+  add(cell,'small',[t('Recebido em ','Received in ','Recibido en ')+month,t('Em aberto','Outstanding','Pendiente'),t('Em atraso','Overdue','En mora'),t('Vencem em 30 dias','Due within 30 days','Vencen en 30 días')][i])
  })
- button(box,'Ver pagamentos',()=>{
-  show('Pagamentos');add(content,'p','Valores simulados · Sem conexão com o Asaas.')
-  const filter=add(content,'select');filter.setAttribute('aria-label','Filtrar pagamentos')
-  ;['Todos','Recebido','Em aberto','Em atraso','Vencem em 30 dias'].forEach(v=>add(filter,'option',v))
+ button(box,t('Ver pagamentos','View payments','Ver pagos'),()=>{
+  show(t('Pagamentos','Payments','Pagos'));add(content,'p',t('Valores de exemplo · Asaas desconectado.','Sample amounts · Asaas disconnected.','Valores de ejemplo · Asaas desconectado.'))
+  const filter=add(content,'select');filter.setAttribute('aria-label',t('Filtrar pagamentos','Filter payments','Filtrar pagos'))
+  ;[t('Todos','All','Todos'),t('Recebido','Received','Recibido'),t('Em aberto','Outstanding','Pendiente'),t('Em atraso','Overdue','En mora'),t('Vencem em 30 dias','Due within 30 days','Vencen en 30 días')].forEach(v=>add(filter,'option',v))
   const list=add(content,'div')
   filter.onchange=()=>{
    list.replaceChildren()
@@ -171,16 +228,16 @@ function finance(){
  })
 }
 const actions=[
- ['Nova novidade','Título','Texto da novidade'],
- ['Nova aula','Título da aula','Data e hora','datetime-local'],
- ['Novo evento','Nome do evento','Data e hora','datetime-local'],
- ['Nova cobrança','Associado','Valor em reais','number'],
- ['Cadastrar associado','Nome','E-mail','email']
+ [t('Nova novidade','New announcement','Nuevo anuncio'),t('Título','Title','Título'),t('Texto da novidade','Announcement text','Texto del anuncio')],
+ [t('Nova aula','New class','Nueva clase'),t('Título da aula','Class title','Título de la clase'),t('Data e hora','Date and time','Fecha y hora'),'datetime-local'],
+ [t('Novo evento','New event','Nuevo evento'),t('Nome do evento','Event name','Nombre del evento'),t('Data e hora','Date and time','Fecha y hora'),'datetime-local'],
+ [t('Nova cobrança','New charge','Nuevo cobro'),t('Associado','Member','Miembro'),t('Valor em reais','Amount in BRL','Importe en reales'),'number'],
+ [t('Cadastrar associado','Register member','Registrar miembro'),t('Nome','Name','Nombre'),'E-mail','email']
 ]
 function draft(i,old){
  const [title,label,extra,type]=actions[i]
  show(title)
- add(content,'small','Use dados fictícios. O rascunho fica salvo apenas neste navegador.')
+ add(content,'small',t('O rascunho fica salvo apenas neste navegador.','Drafts are saved only in this browser.','El borrador solo se guarda en este navegador.'))
  const form=add(content,'form')
  const field=(text,kind,value)=>{
   const input=add(add(form,'label',text),kind?'input':'textarea')
@@ -190,7 +247,7 @@ function draft(i,old){
   return input
  }
  const first=field(label,'text',old?.first),second=field(extra,type,old?.second)
- const submit=add(form,'button','Salvar rascunho','primary');submit.type='submit'
+ const submit=add(form,'button',t('Salvar rascunho','Save draft','Guardar borrador'),'primary');submit.type='submit'
  form.onsubmit=e=>{
   e.preventDefault()
   if(!first.value.trim()||!second.value.trim())return
@@ -200,13 +257,13 @@ function draft(i,old){
  }
 }
 function drafts(){
- show('Meus rascunhos')
- if(!state.drafts.length)add(content,'p','Nenhum rascunho salvo.')
+ show(t('Meus rascunhos','My drafts','Mis borradores'))
+ if(!state.drafts.length)add(content,'p',t('Nenhum rascunho salvo.','No saved drafts.','No hay borradores guardados.'))
  state.drafts.forEach(d=>row(content,d.first,actions[d.i][0],null,()=>draft(d.i,d)))
 }
 $('#drafts').onclick=drafts
 const permissions={board:[0,1,2,3,4]}
 permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>draft(i),''))
-function render(){drawQueue($('#queue'));$('#bell').classList.toggle('alert',queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
+function render(){drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
 render()
 })()

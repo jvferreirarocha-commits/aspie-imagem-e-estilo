@@ -1,3 +1,4 @@
+const board=sessionStorage.getItem('aspie-demo')==='board'
 const $=selector=>document.querySelector(selector)
 function exitSettings(){
  sessionStorage.removeItem('aspie-demo')
@@ -5,13 +6,14 @@ function exitSettings(){
 }
 function session(){
  if(sessionStorage.getItem('aspie-demo')==='overdue'){location.replace('../');return}
- if(sessionStorage.getItem('aspie-demo')!=='1'){exitSettings();return}
+ if(board!==(sessionStorage.getItem('aspie-demo')==='board')){location.reload();return}
+ if(!board&&sessionStorage.getItem('aspie-demo')!=='1'){exitSettings();return}
  document.body.hidden=false
 }
 window.addEventListener('pageshow',session)
 window.addEventListener('pagehide',()=>document.body.hidden=true)
 const sizes=[14,16,18,20]
-const textKey='aspie-demo-text'
+const textKey=board?'aspie-board-text':'aspie-demo-text'
 function scale(){
  const size=Number(localStorage.getItem(textKey))
  document.documentElement.style.setProperty('--text',(sizes.includes(size)?size:16)+'px')
@@ -27,19 +29,20 @@ const icons=[
  'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6'
 ]
 const keyNames=['conta','pagamento','notificacoes','aparencia','privacidade','aprendizagem','documentos']
-let current=0
+let current=board?3:0
 const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
 function categories(){
  const titles=t(['Conta e segurança','Pagamento','Notificações','Aparência e idioma','Privacidade','Preferências de aprendizagem','Documentos e termos'],
  ['Account and security','Payment','Notifications','Appearance and language','Privacy','Learning preferences','Documents and terms'],
  ['Cuenta y seguridad','Pago','Notificaciones','Apariencia e idioma','Privacidad','Preferencias de aprendizaje','Documentos y términos'])
- $('#categories').innerHTML=titles.map((title,i)=>'<button data-id="'+keyNames[i]+'" aria-pressed="'+(current===i)+'" aria-controls="detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+title+'</button>').join('')
+ const allowed=board?[0,2,3]:titles.map((_,i)=>i)
+ $('#categories').innerHTML=allowed.map(i=>'<button data-id="'+keyNames[i]+'" aria-pressed="'+(current===i)+'" aria-controls="detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+titles[i]+'</button>').join('')
  function show(){
   const panels=[account,payment,notifications,appearance]
   $('#detail').innerHTML='<article><h2>'+titles[current]+'</h2>'+(panels[current]?.()||'')+'</article>'
   if(current===2)alertsControl.mount($('#detail h2'))
   if(current===0)$('#end').onclick=()=>{
-   localStorage.setItem('aspie-demo-end',Date.now())
+   if(!board)localStorage.setItem('aspie-demo-end',Date.now())
    exitSettings()
   }
   if(current===3){
@@ -51,7 +54,8 @@ function categories(){
    }
   }
  }
- Array.from($('#categories').children).forEach((button,i)=>button.onclick=()=>{
+ Array.from($('#categories').children).forEach((button,index)=>button.onclick=()=>{
+  const i=allowed[index]
   $('#categories [aria-pressed=true]').setAttribute('aria-pressed','false')
   current=i
   button.setAttribute('aria-pressed','true')
@@ -62,6 +66,7 @@ function categories(){
 }
 const demo=()=>'<span class="fixture">'+t('Demonstração','Demo','Demostración')+'</span>'
 function account(){
+ if(board)return '<p>Pablo Inisio · '+t('Diretoria','Board','Dirección')+'</p><button id="end" class="setting">'+t('Sair','Sign out','Salir')+' →</button>'
  const later=t('Indisponível na demonstração','Unavailable in demo','No disponible en la demostración')
  const actions=t(['Alterar senha','Dispositivos conectados','Histórico de acessos','Solicitar exclusão da conta'],['Change password','Connected devices','Login history','Request account deletion'],['Cambiar contraseña','Dispositivos conectados','Historial de accesos','Solicitar eliminación de la cuenta'])
  return '<a id="manage" href="../perfil/">'+t('Editar perfil','Edit profile','Editar perfil')+'<span>→</span></a>'+
@@ -92,6 +97,7 @@ function payment(now=new Date()){
  '<details><summary>'+t('Ver parcelas','View installments','Ver cuotas')+'</summary><ol>'+parts.map((x,i)=>'<li>'+money(1)+'<span>'+(x?t('Paga','Paid','Pagada'):i===paid?status:t('A vencer','Upcoming','Pendiente'))+'</span></li>').join('')+'</ol></details>'
 }
 function notifications(){
+ if(board)return '<p>'+t('Mostrar o indicador de pendências no sino do painel.','Show the pending tasks indicator on the dashboard bell.','Mostrar el indicador de pendientes en la campana del panel.')+'</p>'
  const channels=[t('Plataforma','Platform','Plataforma'),'E-mail','WhatsApp']
  const events=t(['Novas aulas','Novas revistas','Próximos eventos','Novas parcerias','Comunicados da ASPIE','Renovação da associação'],['New classes','New magazines','Upcoming events','New partnerships','ASPIE news','Membership renewal'],['Nuevas clases','Nuevas revistas','Próximos eventos','Nuevas alianzas','Noticias de ASPIE','Renovación de membresía'])
  const defaults=['110','110','111','100','111','111']
@@ -128,6 +134,7 @@ function translate(lang){
  document.documentElement.lang=['pt-BR','es','en'].includes(lang)?lang:'pt-BR'
  $('h1').textContent=t('Configurações','Settings','Configuración')
  document.title=$('h1').textContent+' | ASPIE'
+ if(board)$('#back').href='../../diretoria/'
  $('#back').textContent=t('← Voltar à Home','← Back to Home','← Volver a Home')
  $('aside span').textContent=t('Sua experiência.','Your experience.','Tu experiencia.')
  $('aside em').textContent=t('Do seu jeito.','Your way.','A tu manera.')
@@ -135,7 +142,7 @@ function translate(lang){
 }
 window.addEventListener('storage',e=>{
  if(e.key==='aspie-lang')translate(e.newValue)
- if(e.key==='aspie-demo-end')exitSettings()
+ if(!board&&e.key==='aspie-demo-end')exitSettings()
 })
 translate(localStorage.getItem('aspie-lang'))
 session()

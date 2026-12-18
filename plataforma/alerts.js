@@ -1,5 +1,5 @@
 const alertsControl=(()=>{
- const key='aspie-demo-notifications'
+ const key=sessionStorage.getItem('aspie-demo')==='board'?'aspie-board-notifications':'aspie-demo-notifications'
  const enabled=()=>localStorage.getItem(key)!=='0'
  const words={
   'pt-BR':['Receber notificações','Ativadas','Desativadas','Ative as notificações para personalizar os avisos. Suas escolhas foram mantidas.'],
