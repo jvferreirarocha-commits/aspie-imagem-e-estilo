@@ -120,11 +120,14 @@ function setupMagazine({q,t}){
   frame.allowFullscreen=true
   // src por último: o navegador fixa as permissões quando o iframe começa a carregar
   frame.src=url(i.embed)
+  // foco na janela da revista, para as setas virarem as páginas; frame.focus() não basta, pois o dialog já focou o iframe vazio
+  frame.onload=()=>frame.contentWindow.focus()
   btn(full,'mag-exit','×',()=>reader.close()).setAttribute('aria-label','Fechar revista')
   if(!reader.open)reader.showModal()
   // sem tela cheia (iPhone ou recusa do navegador), a revista continua ocupando a janela
   full.requestFullscreen?.().then(()=>{
-   full.onfullscreenchange=()=>{if(!document.fullscreenElement)reader.close()}
+   // o botão de tela cheia da revista põe o iframe por cima; aqui ele também fecha
+   full.onfullscreenchange=()=>{if(document.fullscreenElement!==full)reader.close()}
   },()=>{})
  }
  reader.onclose=()=>{
