@@ -1,6 +1,6 @@
 function setupSchool({q,t,key,calendar}){
  const root=q('#school'),link=q('#classLink')
- link.onclick=()=>{if(mobile.matches)sidebar(false)}
+
  const prefix='aspie:000:aulas:1'
  const read=()=>JSON.parse(localStorage.getItem(prefix)||'null')||{}
  let data=read(),filter=0,query='',criteria={},timer,active,tab=0
@@ -32,6 +32,36 @@ function setupSchool({q,t,key,calendar}){
  }
  const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
  const tabs=['Todas','Próximas aulas','Gravadas','Favoritas','Materiais']
+ const paths=['#aulas','#aulas/proximas','#aulas/gravadas','#aulas/favoritas','#aulas/materiais']
+ const fold=q('#classFold'),menu=q('#class-links')
+ const shortcuts=paths.slice(1).map(path=>{
+  const item=document.createElement('a')
+  item.href=path
+  menu.firstElementChild.append(item)
+  return item
+ })
+ fold.onclick=()=>{
+  menu.inert=!menu.inert
+  fold.setAttribute('aria-expanded',String(!menu.inert))
+ }
+ function syncMenu(){
+  const labels=t(tabs,['All','Upcoming classes','Recordings','Favorites','Materials'],['Todas','Próximas clases','Grabadas','Favoritas','Materiales'])
+  fold.setAttribute('aria-label',t('Submenu de aulas','Class submenu','Submenú de clases'))
+  shortcuts.forEach((item,i)=>{
+   item.textContent=labels[i+1]
+   if(location.hash===paths[i+1])item.setAttribute('aria-current','page')
+   else item.removeAttribute('aria-current')
+  })
+  if(location.hash==='#aulas')link.setAttribute('aria-current','page')
+  else if(location.hash.startsWith('#aulas/'))link.setAttribute('aria-current','true')
+  else link.removeAttribute('aria-current')
+ }
+ for(const item of [link,...shortcuts])item.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
+  query='';criteria={}
+  if(mobile.matches)sidebar(false)
+  if(item.hash===location.hash){e.preventDefault();route();q('main').scrollTop=0}
+ }
  const pills=(items,n)=>`<div class="ls-tabs">${items.map((s,i)=>`<button data-tab="${i}" aria-pressed="${i===n}">${s}</button>`).join('')}</div>`
  function recording(c){
   return `<div class="ls-recording"><div><span class="eyebrow">Aula gravada · ${c.duration}</span><h2>${c.title}</h2><p>${c.desc}</p>
@@ -98,7 +128,7 @@ function setupSchool({q,t,key,calendar}){
   list()
  }
  function details(c){
-  root.innerHTML=`<a class="ls-back" href="#aulas">← Voltar para aulas</a><div class="ls-row"><h1>${c.title}</h1>${fav(c)}</div><p>${c.name} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.recording?c.duration+' · Zoom':'19h30 · Demonstração'}</p>${pills(['Aula','Sobre a aula','Materiais'+(hasFile(c)?' (1)':''),'Minhas dúvidas'],tab)}
+  root.innerHTML=`<a class="ls-back" href="${paths[filter]}">← Voltar para aulas</a><div class="ls-row"><h1>${c.title}</h1>${fav(c)}</div><p>${c.name} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.recording?c.duration+' · Zoom':'19h30 · Demonstração'}</p>${pills(['Aula','Sobre a aula','Materiais'+(hasFile(c)?' (1)':''),'Minhas dúvidas'],tab)}
   <div id="ls-watch">${c.recording?recording(c):next().includes(c)?hero(c):'<p>A gravação estará disponível em breve.</p>'}</div>
   <div id="ls-panel"></div>${section('Você também pode gostar',courses.filter(x=>x.cat===c.cat&&x!==c).slice(0,4))}`
   panel(c);tick()
@@ -157,20 +187,29 @@ function setupSchool({q,t,key,calendar}){
   if(n!==undefined){
    root.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b))
    if(active){tab=+n;panel(active)}
-   else{filter=+n;criteria={};list()}
+   else{
+    filter=+n;criteria={}
+    history.replaceState(history.state,'',paths[filter])
+    syncMenu();list()
+   }
   }
  }
  function route(){
   clearInterval(timer)
   const show=/^#aulas(\/|$)/.test(location.hash)
   link.querySelector('span').textContent=t('Aulas','Classes','Clases')
-  link.setAttribute('aria-current',show?'page':'false')
+  syncMenu()
   root.hidden=!show
   root.querySelector('video')?.pause()
   root.replaceChildren()
   if(!show)return false
   active=courses.find(c=>String(c.id)===location.hash.split('/')[1]);tab=0
-  if(active)details(active);else overview()
+  if(active)details(active)
+  else{
+   const target=Math.max(0,paths.indexOf(location.hash))
+   if(target!==filter){filter=target;criteria={};query=''}
+   overview()
+  }
   root.insertAdjacentHTML('beforeend','<div role="status" id="ls-msg"></div>')
   timer=setInterval(tick,15000)
   return true

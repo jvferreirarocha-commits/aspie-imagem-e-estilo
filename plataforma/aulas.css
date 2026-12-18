@@ -1,5 +1,20 @@
-#classLink{padding:15px 18px;gap:14px;margin-top:6px}
-#classLink[aria-current=page]{background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff20}
+.class-row{margin-top:6px;flex:none}
+#classLink{padding:15px 18px;gap:14px;flex:1}
+#classFold{margin-right:7px}
+#classFold svg{width:18px;transition:transform .23s}
+#classFold[aria-expanded=true] svg{transform:rotate(180deg)}
+#class-links{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease;flex:none}
+#class-links[inert]{grid-template-rows:0fr}
+#class-links>div{overflow:hidden;min-height:0}
+#class-links a{margin-left:28px;padding:12px 6px 12px 24px;min-height:44px;font-size:.92rem;border-radius:0 10px 10px 0;position:relative}
+#class-links a:first-child{margin-top:6px}
+#class-links a:last-child{margin-bottom:6px}
+#class-links a:before{content:"";position:absolute;left:0;top:0;width:14px;height:50%;border:solid #ffffff50;border-width:0 0 1px 1px;border-bottom-left-radius:10px}
+#class-links a:not(:last-child):after{content:"";position:absolute;inset:0 auto 0 0;border-left:1px solid #ffffff50}
+#class-links a[aria-current=page]{background:#ffffff1a;font-weight:600}
+#class-links a:focus-visible{outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){#class-links,#classFold svg{transition:none}}
+.class-row:has(#classLink[aria-current]){background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff20}
 #school{max-width:1570px;margin:auto;padding:clamp(20px,4cqw,72px);--blue:#0b2b54;--line:#142f5429;--serif:Playfair,Georgia,serif}
 #school [hidden]{display:none}
 #school h1{font-size:clamp(2.1rem,4cqw,4rem);flex:1}

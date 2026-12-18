@@ -5,6 +5,7 @@ function setupBenefits({q,t}){
  const insta=svg('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.6" r=".55" fill="currentColor"/>')
  const globe=svg('<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 9h18M3 15h18"/>')
  const wa=svg('<path d="M3.6 16.5a9.5 9.5 0 1 1 3.8 3.8L2 22z"/><path stroke="none" fill="currentColor" d="M8.2 6.8c.5 0 .9 0 1.1.5l1 2.3c.2.5-.4 1.1-1 1.7a8.2 8.2 0 0 0 3.8 3.3l1.1-1.3q.2-.3.7-.1l2.3 1.1c.6.3.3 1.5-.1 2.1-1 1.5-3.1 1.4-5.7 0C8.8 15 5 10.8 6.8 7.9q.6-1.1 1.4-1.1Z"/>')
+ const mail=svg('<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 6 9 7 9-7"/>')
  const pin=svg('<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>')
  const external=(url,label,icon)=>`<a href="${url}" aria-label="${label}" title="${label}" target="_blank" rel="noopener noreferrer">${icon}</a>`
  return function route(){
@@ -22,7 +23,7 @@ function setupBenefits({q,t}){
      <p>${about}</p><p>${more}</p>
      <div class="voucher-footer">
       <address>${pin}<span>Rua Ouro Branco, 160 e 168<br>Jardim Paulista, São Paulo – SP</span></address>
-      <div class="voucher-links">${external('https://www.instagram.com/studioimmagine.br/','Instagram · @studioimmagine.br',insta)}${external('https://studioimmagine.com.br/',t('Site','Website','Sitio web')+' · Studio Immagine',globe)}${external('https://wa.me/5511915931584','WhatsApp · +55 11 91593-1584',wa)}</div>
+      <div class="voucher-links">${external('https://www.instagram.com/studioimmagine.br/','Instagram · @studioimmagine.br',insta)}${external('https://studioimmagine.com.br/',t('Site','Website','Sitio web')+' · Studio Immagine',globe)}${external('https://wa.me/5511915931584','WhatsApp · +55 11 91593-1584',wa)}<a href="mailto:falecom@studioimmagine.com.br" title="falecom@studioimmagine.com.br" aria-label="E-mail · falecom@studioimmagine.com.br">${mail}</a></div>
      </div>
     </div>
     <div class="voucher-stub">
