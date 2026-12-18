@@ -14,7 +14,7 @@ $('h1').textContent=title
 $('a span').textContent=t('Voltar à Home','Back to Home','Volver a Home')
 $('aside span').textContent=t('Seu perfil.','Your profile.','Tu perfil.')
 $('aside em').textContent=t('Sua identidade na ASPIE.','Your identity at ASPIE.','Tu identidad en ASPIE.')
-$('#plan').textContent=t('Membro efetivo','Full member','Miembro efectivo')
+$('#plan').textContent=t(['Membro efetivo','Membro estudante','Membro afiliado','Membro honorário'],['Full member','Student member','Affiliate member','Honorary member'],['Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario'])[Number(localStorage.getItem('aspie-demo-member-type'))||0]
 $('#photo').setAttribute('aria-label',t('Alterar foto','Change photo','Cambiar foto'))
 $('#discard').textContent=t('Descartar','Discard','Descartar')
 $('#save').textContent=t('Confirmar','Confirm','Confirmar')

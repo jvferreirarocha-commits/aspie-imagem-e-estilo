@@ -312,7 +312,7 @@ function render(){
  label('#next',t('Próximo mês','Next month','Mes siguiente'))
  label('#expand',t('Ampliar carteirinha','Expand member card','Ampliar credencial'))
  label('#closeView',t('Fechar','Close','Cerrar'))
- q('#kind').textContent=t('Membro efetivo','Full member','Miembro efectivo')
+ q('#kind').textContent=t(['Membro efetivo','Membro estudante','Membro afiliado','Membro honorário'],['Full member','Student member','Affiliate member','Honorary member'],['Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario'])[Number(localStorage.getItem('aspie-demo-member-type'))||0]
  q('.demo').textContent=t('Demonstração','Demo','Demostración')
  q('#number').textContent='ASPIE  •  000 042'
  q('#moments').textContent=t('Momentos ASPIE','ASPIE moments','Momentos ASPIE')

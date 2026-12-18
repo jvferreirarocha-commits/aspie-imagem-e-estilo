@@ -131,8 +131,9 @@ const queues=[
  [t('Pedido LGPD · prazo ','LGPD request · due ','Solicitud LGPD · plazo ')+day(shift(15)),[names[6]],t('Solicitação de acesso aos dados pessoais','Personal data access request','Solicitud de acceso a datos personales')],
  [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta'),names.slice(4,9),t('Dúvida sobre aulas e benefícios','Question about classes and benefits','Consulta sobre clases y beneficios')]
 ]
-const pending=i=>queues[i][1].filter(n=>!state.done.includes(i+n))
+const pending=i=>i<2?directory.pending(i):queues[i][1].filter(n=>!state.done.includes(i+n))
 function queue(i){
+ if(i<2){modal.close();directory.requests(i);return}
  show(queues[i][0])
  for(const n of pending(i)){
   const line=row(content,n,queues[i][2])
@@ -152,20 +153,9 @@ function drawQueue(target){
 }
 $('#bell').onclick=()=>{show(t('Pendências do dia','Today’s tasks','Pendientes de hoy'));drawQueue(add(content,'div',null,'pending'))}
 const statuses=[t('Em dia','Current','Al día'),t('Em carência','Grace period','En período de gracia'),t('Vencido','Overdue','Vencido'),t('Suspenso','Suspended','Suspendido')]
-const members=Array.from({length:254},(_,i)=>({name:t('Associado ','Member ','Miembro ')+String(i+1).padStart(3,'0'),status:i<212?0:i<221?1:i<252?2:3}))
-$('#all').onclick=()=>{
- show(t('Associados','Members','Miembros'))
- const filter=add(content,'select');filter.setAttribute('aria-label',t('Situação da associação','Membership status','Estado de la membresía'))
- ;[t('Todos os associados','All members','Todos los miembros'),...statuses,t('Novos no mês','New this month','Nuevos este mes')].forEach(v=>add(filter,'option',v))
- const list=add(content,'div')
- filter.onchange=()=>{
-  list.replaceChildren()
-  const i=filter.selectedIndex
-  const group=members.filter((m,k)=>!i||(i===5?k<14:m.status===i-1))
-  add(list,'small',group.length+t(' associados',' members',' miembros'))
-  group.forEach(m=>row(list,m.name,statuses[m.status]))
- };filter.onchange()
-}
+const directory=setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,render,now,shift,brl:amount=>(amount/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})})
+const members=directory.members
+$('#all').onclick=directory.list
 const missing=[t('comprovante de matrícula','proof of enrollment','certificado de matrícula'),t('foto','photo','foto'),t('endereço','address','dirección'),t('certificado de formação','training certificate','certificado de formación')]
 let tab=0
 function registrations(){
@@ -263,7 +253,7 @@ function drafts(){
 }
 $('#drafts').onclick=drafts
 const permissions={board:[0,1,2,3,4]}
-permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>draft(i),''))
-function render(){drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
+permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===4?directory.create():draft(i),''))
+function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
 render()
 })()
