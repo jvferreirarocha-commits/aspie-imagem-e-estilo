@@ -1,6 +1,4 @@
 @font-face{font-family:MagItalic;src:url(../assets/PlayfairDisplay_400Regular_Italic.ttf);font-display:swap}
-#magLink{padding:15px 18px;gap:14px;margin-top:6px}
-#magLink[aria-current=page]{background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff20}
 #magazine{max-width:1510px;margin:auto;padding:clamp(20px,4cqw,60px);--ink:#0c284f}
 #magazine:not([hidden]){display:grid;align-content:start;grid-template-columns:minmax(0,1fr);min-height:100%}
 .mag-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding-block:4cqw}
