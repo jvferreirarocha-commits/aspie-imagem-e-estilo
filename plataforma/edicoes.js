@@ -26,7 +26,7 @@ const magazineSamples = [
  ['Estilo','Referências fora da moda','eventos/11','Uma fachada, uma mesa posta ou a capa de um livro podem oferecer ideias para se vestir. Procure uma imagem que chame sua atenção e observe as proporções.','Traduza apenas um detalhe para o seu próximo conjunto. Pode ser a cor de uma porta, o brilho discreto de um metal ou a combinação de duas texturas.'],
  ['Cores','A primeira paleta pessoal','galeria/sephora/sacolas','Escolha cinco peças que você realmente usou no último mês. Coloque-as lado a lado e observe quais cores ocupam mais espaço.','Essa paleta é um registro do uso atual. Se quiser experimentar uma cor nova, procure duas formas de combiná-la com as peças que já aparecem nesse registro.']]]
 ].map(([id,month,title,portrait,tone,description,articles])=>({
- id, title, tone, description, demo:true,label:'Edição '+id+' · '+month+' 2026',
+ id, title, tone, description, demo:true,embed:id==='05'?'https://revista.rftecnologia.ia.br/embed/cardapio-inga-revista':'',label:'Edição '+id+' · '+month+' 2026',
  cover:'../assets/time/'+portrait+'.webp',pages:articles.length+1,
  articles:articles.map(([category,title,img,...paragraphs])=>({category,title,paragraphs,image:'../assets/'+img+'.webp',author:'Redação fictícia',time:'1 min'}))
 }))

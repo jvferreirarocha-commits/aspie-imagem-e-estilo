@@ -77,6 +77,15 @@ function setupMagazine({q,t}){
   reader.replaceChildren()
   reader.setAttribute('aria-label',i.title)
   const bar=add(reader,'div','mag-bar')
+  if(url(i.embed)){
+   btn(bar,'mag-close','Fechar ×',()=>reader.close())
+   const frame=add(reader,'iframe','mag-embed')
+   frame.src=url(i.embed);frame.title=i.title
+   frame.setAttribute('allow','autoplay; clipboard-write; fullscreen')
+   frame.allowFullscreen=true
+   if(!reader.open)reader.showModal()
+   return
+  }
   const select=add(bar,'select')
   select.setAttribute('aria-label','Sumário')
   ;['Capa e sumário',...stories(i).map(s=>s.title)].forEach((s,k)=>add(select,'option',null,s).value=k)
