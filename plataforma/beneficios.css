@@ -1,0 +1,44 @@
+#benefitsLink{padding:15px 18px;gap:14px;margin-top:6px}
+#benefitsLink[aria-current=page]{background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff20}
+#benefits:not([hidden]){min-height:100%;display:grid;align-items:center;padding:clamp(16px,5cqw,80px);filter:drop-shadow(0 18px 28px #412d1812)}
+.voucher{display:grid;grid-template-columns:64% 36%;margin:auto;width:min(100%,1260px);background:#fffefa;border-radius:clamp(20px,2.5cqw,36px);overflow:hidden;mask:radial-gradient(circle at 64% 0,transparent 16px,#000 17px) top/100% 51% no-repeat,radial-gradient(circle at 64% 100%,transparent 16px,#000 17px) bottom/100% 51% no-repeat}
+.voucher-body{padding:clamp(30px,4cqw,68px);align-self:center}
+.voucher-brand,.voucher-footer,.voucher-links,.voucher address{display:flex;align-items:center}
+.voucher-brand{gap:clamp(16px,2cqw,32px);margin-bottom:30px}
+.voucher-brand img{width:clamp(80px,8cqw,120px);border-radius:50%;box-shadow:0 5px 18px #18427e12}
+.voucher .eyebrow{color:#285287;font-size:.69rem;line-height:1.5}
+.voucher h1{font-size:clamp(2rem,3.55cqw,3.65rem);margin:5px 0 0;line-height:1.1}
+.voucher p{color:#354760;font-size:clamp(1rem,1.18cqw,1.16rem);line-height:1.65;margin:0 0 14px;text-wrap:pretty}
+.voucher-footer{justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:24px;margin-top:32px;border-top:1px solid #162e4f24}
+.voucher address{font:normal .91rem/1.55 Arial;gap:10px}
+.voucher address svg{flex:none;color:#265397}
+.voucher-links{gap:9px}
+.voucher a{justify-content:center;transition:transform .22s,background .22s,color .22s}
+.voucher-links a{width:46px;height:46px;border:1px solid #10244133;border-radius:50%}
+.voucher-links a:hover{color:white;background:#0c2c53}
+.voucher-stub{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:46px 20px;background:radial-gradient(ellipse at 100% 0,#27568c,transparent 67%),#092548;color:#fffaf2}
+.voucher-stub:before{content:"";position:absolute;inset:19px auto 19px 0;width:2px;background:repeating-linear-gradient(#fffefa9c 0 7px,transparent 7px 14px)}
+.voucher-stub .eyebrow{color:#efd5ab}
+.voucher-art{position:absolute;inset:0;width:100%;height:100%;stroke:#d6e9ff30;stroke-width:.8;z-index:-1}
+.voucher-value{font:400 clamp(1.7rem,2.5cqw,2.6rem)/1.25 Playfair,Georgia,serif;letter-spacing:-.035em;margin:24px 0}
+.voucher-value strong{display:block;font-weight:400;font-size:clamp(6rem,10cqw,9.7rem);letter-spacing:-.065em;line-height:1.15;margin:0 0 10px}
+.voucher-value strong span{font-size:.59em;vertical-align:super;margin-left:.07em;color:#efd5ab}
+.voucher-terms{display:flex;align-items:center;justify-content:center;gap:9px;font-size:.92rem;color:#e9edf6;flex-wrap:wrap}
+.voucher-stub a{margin-top:38px;padding:15px 23px;background:#fffaf2;color:#092548;border-radius:50px;font-size:.96rem;font-weight:600}
+.voucher-stub a svg{flex:none}
+.voucher-stub a:focus-visible{outline-color:white}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.voucher a:hover{transform:translateY(-3px)}}
+@container(max-width:850px){
+ .voucher{display:flex;flex-direction:column;max-width:610px;mask:none;background:transparent}
+ .voucher-body{width:100%;background:#fffefa;mask:radial-gradient(circle at 0 100%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,transparent 13px,#000 14px) right/51% 100% no-repeat}
+ .voucher-stub{padding:32px 18px;mask:radial-gradient(circle at 0 0,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,transparent 13px,#000 14px) right/51% 100% no-repeat}
+ .voucher-stub:before{inset:0 15px auto;height:2px;width:auto;background:repeating-linear-gradient(90deg,#fffefa9c 0 7px,transparent 7px 14px)}
+ .voucher-value{margin:12px 0 20px}.voucher-stub a{margin-top:24px}
+}
+@container(max-width:520px){
+ .voucher-body{padding:26px 21px}.voucher-brand img{width:68px}.voucher-brand{gap:14px;margin-bottom:20px}
+ .voucher h1{font-size:clamp(1.55rem,6cqw,1.95rem)}.voucher p{font-size:.96rem;line-height:1.52}
+ .voucher-footer{margin-top:18px;padding-top:16px;gap:14px}.voucher address,.voucher-terms{font-size:.85rem}
+ .voucher-stub .eyebrow{font-size:.62rem}.voucher-stub a{padding:14px 18px;font-size:.89rem}
+}
+@media(max-width:700px){body:not(.closed) #benefits{visibility:hidden}}
