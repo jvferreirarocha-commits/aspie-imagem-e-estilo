@@ -83,6 +83,8 @@ function setupMagazine({q,t}){
    frame.src=url(i.embed);frame.title=i.title
    frame.setAttribute('allow','autoplay; clipboard-write; fullscreen')
    frame.allowFullscreen=true
+   frame.loading='lazy'
+   embedFrame=frame;embedHeight=0
    if(!reader.open)reader.showModal()
    return
   }
@@ -120,7 +122,16 @@ function setupMagazine({q,t}){
   if(!reader.open)reader.showModal()
   reader.scrollTop=0
  }
- reader.onclose=()=>{if(!root.hidden)render()}
+ let embedFrame,embedHeight=0
+ const fitEmbed=()=>{if(embedFrame&&embedHeight)embedFrame.style.height=Math.max(200,Math.min(embedHeight,innerHeight))+'px'}
+ addEventListener('message',e=>{
+  const d=e.data
+  if(e.origin!=='https://revista.rftecnologia.ia.br'||!d||d.type!=='revista-animada:size'||!embedFrame||e.source!==embedFrame.contentWindow)return
+  const h=Number(d.height)
+  if(h>0){embedHeight=h;fitEmbed()}
+ })
+ addEventListener('resize',fitEmbed)
+ reader.onclose=()=>{embedFrame=null;if(!root.hidden)render()}
  function feature(i){
   const hero=add(page,'div','mag-hero')
   const copy=add(hero,'div','mag-copy')
