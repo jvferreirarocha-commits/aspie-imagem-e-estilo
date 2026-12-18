@@ -167,7 +167,7 @@ function calendar(){
  const lesson=school.day(selected)
  if(lesson){
   q('#summary span').textContent=school.label(lesson)
-  school.calendarRow(lesson,q('#notes'))
+  for(const course of school.days(selected))school.calendarRow(course,q('#notes'))
  }
  if(ev){
   const row=document.createElement('div')

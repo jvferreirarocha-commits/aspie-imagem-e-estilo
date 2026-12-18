@@ -180,7 +180,7 @@ function registrations(){
 }
 function schedule(){
  const presence=read('aspie:000:aulas:1')
- const lessons=catalogoAulas.map(c=>({title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+clock(c.start)+' · '+(({1:38,2:12,3:7}[c.id]||0)+Number(!!presence[c.id]?.yes))+t(' presenças',' confirmed',' asistencias'),detail:c.name+' · '+c.desc}))
+ const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c)+' · '+(({1:38,2:12,3:7}[c.id]||0)+Number(!!presence[c.id]?.yes))+t(' presenças',' confirmed',' asistencias'),detail:c.name+' · '+c.desc}))
  return [...lessons,{title:t('Encontro regional','Regional meeting','Encuentro regional'),date:new Date('2026-12-19T15:00:00-03:00'),desc:'Curitiba · 15h',detail:t('Encontro presencial de associados','In-person members meeting','Encuentro presencial de miembros')}].filter(c=>c.date>=now).sort((a,b)=>a.date-b.date)
 }
 function events(target,all=false){
@@ -189,6 +189,7 @@ function events(target,all=false){
  if(!list.length)add(target,'p',t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
  list.slice(0,all?list.length:3).forEach(c=>row(target,c.title,c.desc,day(c.date),()=>{
   show(c.title);add(content,'p',fmt(c.date,{dateStyle:'full'})+' · '+c.desc);add(content,'p',c.detail)
+  if(c.id)button(content,'Editar aula',()=>{modal.close();location.hash='aulas/'+c.id})
   button(content,t('Abrir calendário','Open calendar','Abrir calendario'),calendar)
  }))
 }
@@ -253,7 +254,8 @@ function drafts(){
 }
 $('#drafts').onclick=drafts
 const permissions={board:[0,1,2,3,4]}
-permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===4?directory.create():draft(i),''))
+permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===4?directory.create():i===1?location.hash="aulas/nova":draft(i),''))
 function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
+setupLessons({$,add,button,modal,show,content,render,read,t,members})
 render()
 })()

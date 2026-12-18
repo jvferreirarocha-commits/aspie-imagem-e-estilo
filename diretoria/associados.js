@@ -99,8 +99,8 @@ function setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,ren
  let filters={},page=0,sort='',dir=1,section=0,selected,stage=0,corrected=false,query=''
  function route(){
   const hash=location.hash.slice(1),isReq=hash==='solicitacoes',isList=hash==='associados'||hash.startsWith('associados/')
-  root.hidden=!(isList||isReq);$('#inicio').hidden=!root.hidden
-  for(const [id,on] of [['home',root.hidden],['peopleLink',isList],['peopleSub',isReq]]){
+  root.hidden=!(isList||isReq);$('#inicio').hidden=!root.hidden||/^aulas(\/|$)/.test(hash)
+  for(const [id,on] of [['home',!$('#inicio').hidden],['peopleLink',isList],['peopleSub',isReq]]){
    const a=$('#'+id);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
   }
   if(!root.hidden)fold(true)

@@ -1,0 +1,76 @@
+#lessonsLink{margin-top:6px;padding:15px 18px;gap:14px;border:1px solid transparent}
+#lessonsLink[aria-current]{background:#ffffff18;border-color:#ffffff20}
+#lessons{padding:clamp(20px,3.5cqw,56px);max-width:1600px;margin:auto}
+#lessons .label{margin-bottom:8px}
+#lessons .headline{font-size:clamp(36px,4.2cqw,62px);line-height:1.12;letter-spacing:-.045em;overflow-wrap:anywhere}
+#lessons .solid,#lessons [aria-pressed=true].pill{background:#0a2b56;color:white;border:1px solid transparent;border-radius:28px;padding:0 18px;font-size:.9rem}
+#lessons .solid:hover,#lessons .pill[aria-pressed=true]:hover{background:#104faf}
+#lessons .pill:not([aria-pressed=true]){background:#fffefa99}
+#lessons .pill:not([aria-pressed=true]):hover,.more:hover,.stepBtn:hover{background:#e8eff8}
+#lessons .search{min-width:275px;height:44px}
+.courseFilters{border-top:1px solid #142c4a20;display:flex;align-items:center;gap:10px;padding:20px 0;flex-wrap:wrap}
+.courseFilters select{width:auto;border-radius:28px;padding:10px 15px;font-size:.88rem;background:#fffefa;border-color:#10244124}
+.courseFilters small{margin-left:auto}
+.courseFilters .link{align-self:center}
+.lessonRows,.lessonStack,.lessonChoices{display:grid;gap:16px;min-width:0;align-content:start}
+.lessonRow{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(175px,30%) auto;gap:18px;background:#fffefa;border-radius:24px;box-shadow:0 8px 26px #52432508;padding:clamp(13px,1.35cqw,22px);border:1px solid #10244106;transition:box-shadow .2s,border-color .2s}
+.lessonRow:hover{box-shadow:0 9px 26px #113b6e10;border-color:#11488c20}
+.lessonMain{justify-content:flex-start;text-align:left;gap:clamp(14px,1.8cqw,28px);height:auto;padding:0;min-width:0}
+.lessonMain img{width:clamp(132px,14cqw,216px);aspect-ratio:1.65;object-fit:cover;flex:none;border-radius:15px;background:#102c54}
+.lessonMain .logoCover{object-fit:contain;padding:14px;background:radial-gradient(ellipse at 80% 12%,#1d518d,#071e41)}
+.lessonMain h3{font:400 clamp(22px,1.85cqw,31px)/1.15 Playfair,Georgia;letter-spacing:-.033em;margin:6px 0;overflow-wrap:anywhere}
+.lessonMain:hover h3{color:#104faf}
+.lessonMain small:first-child{color:#114780;margin:0;font-size:.8rem}
+.lessonMain small{overflow-wrap:anywhere}
+.courseTags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.more{letter-spacing:.12em;color:#1c395d}
+.editHead{margin:12px 0 24px;align-items:flex-start;flex-wrap:nowrap}
+#lessons .editHead h2{font-size:clamp(30px,3.3cqw,54px)}
+.workbench{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(310px,1fr);gap:clamp(16px,2cqw,32px);align-items:start}
+.workbench section{padding:clamp(20px,2.1cqw,34px)}
+.workbench h2,.coursePreview h2{font-size:clamp(24px,2cqw,34px);margin-bottom:17px}
+.workbench .row h2{margin:0}
+.workbench h3{font:600 15px Arial;margin:24px 0 14px}
+.workbench label{margin:12px 0;min-width:0}
+.workbench label:first-child{margin-top:0}
+.workbench input,.workbench select,.workbench textarea{min-width:0;background:#fffefa;padding:13px;border-color:#10244127}
+.workbench textarea{resize:vertical;min-height:130px;line-height:1.5}
+.twoFields,.timeFields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.timeFields{grid-template-columns:1.28fr 1fr 1fr}
+.workbench :is(.twoFields,.timeFields) label{margin:6px 0}
+.side{position:sticky;top:20px}
+.coursePreview{position:relative;isolation:isolate;overflow:hidden;color:white;border-radius:24px;padding:clamp(23px,2.3cqw,36px);background:radial-gradient(ellipse at 90% 0,#2766ad,transparent 70%),linear-gradient(120deg,#0b3467,#051a39);font-size:.9rem;line-height:1.6;overflow-wrap:anywhere}
+.coursePreview:after{content:'';position:absolute;width:170%;height:130%;border:1px solid #ffffff35;border-radius:50%;top:30%;left:22%;transform:rotate(-24deg);box-shadow:0 -9px 0 -8px #ffffff35,0 -18px 0 -16px #ffffff35;z-index:-1}
+.coursePreview .label{color:#f4dfb7}
+.coursePreview h2{font-size:clamp(27px,2.4cqw,38px);margin:12px 0 17px}
+.sampleCTA{display:block;width:fit-content;margin-top:20px;background:#fffefa;color:#102d58;font-size:.83rem;padding:10px 17px;border-radius:26px}
+.switchRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.workbench .switchRow input{appearance:none;width:40px;flex:none;height:23px;border:0;border-radius:26px;background:#c4cdd6;padding:3px;cursor:pointer}
+.switchRow input:checked{background:#1455a7}
+.switchRow input:before{content:'';display:block;width:17px;height:17px;background:white;border-radius:50%;box-shadow:0 1px 4px #0002}
+.switchRow input:checked:before{transform:translateX(17px)}
+.stepRow{display:flex;gap:4px;align-items:center;margin:12px 0}
+.stepRow span{cursor:grab;font-size:21px}
+.stepRow textarea{min-height:60px;font-size:.88rem}
+.stepBtn{padding:0;min-width:28px;height:34px}
+.stepBtn:disabled{opacity:.3}
+.saveRow{margin-top:18px}
+.saveRow button{flex:auto;min-height:44px}
+.attachment{margin-top:18px;background:#edf3fb;padding:15px;border-radius:14px;overflow-wrap:anywhere}
+.attachment label{margin:0}
+video{display:block;width:100%;max-height:360px;background:#091f40;border-radius:14px;margin:14px 0}
+.covers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.coverChoice{height:auto;padding:3px;border:2px solid transparent}
+.coverChoice[aria-pressed=true]{border-color:#1653a0}
+.coverChoice img{width:100%;aspect-ratio:1.65;object-fit:cover;border-radius:9px;background:#0a2b56}
+@container(max-width:1050px){
+ .lessonRow{grid-template-columns:1fr auto;gap:10px}.lessonMain{grid-column:1/-1}.courseTags{justify-content:flex-start}.lessonRow .bar{gap:3px}
+}
+@container(max-width:895px){.workbench{grid-template-columns:1fr}.side{position:static}.lessonRow{border-radius:18px}}
+@container(max-width:605px){
+ #lessons{padding:18px 14px}#lessons .search{width:100%;min-width:0;flex-basis:100%}
+ #lessons .headbar>.bar{width:100%}.lessonRow{grid-template-columns:1fr}.lessonMain img{width:30%;aspect-ratio:1;object-fit:cover}.lessonMain .logoCover{object-fit:contain;padding:5px}
+ .lessonMain h3{font-size:21px}.lessonRow .bar{justify-content:space-between}.courseFilters{display:grid;grid-template-columns:1fr 1fr}.courseFilters select{width:100%;min-width:0}
+ .editHead{flex-wrap:wrap}.timeFields,.twoFields{grid-template-columns:1fr}.lessonStack .item{flex-wrap:wrap}
+ #lessons .pill,#lessons .pill[aria-pressed=true]{padding:0 12px;font-size:.82rem}.stepRow textarea{min-height:100px}.stepBtn{min-width:23px}.stepRow span{display:none}
+}

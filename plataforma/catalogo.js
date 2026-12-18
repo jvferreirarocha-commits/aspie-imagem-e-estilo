@@ -65,3 +65,47 @@ const catalogoAulas = [
   ]
  }
 ];
+
+// Catálogo compartilhado entre a diretoria e o associado neste navegador.
+const lessonKey='aspie:board:lessons:1'
+const lessonTime=c=>c.start.slice(11,16).replace(':','h')
+const lessonEnd=c=>Date.parse(c.start)+(Number(c.minutes)||60)*60000
+const lessonDefaults={minutes:60,steps:[],desc:'',name:'',cat:'Consultoria',img:'../assets/benefit2.webp',audience:2,alerts:[true,false,false]}
+let lessonsDB
+try{lessonsDB=JSON.parse(localStorage.getItem(lessonKey))}catch{}
+if(!Array.isArray(lessonsDB))lessonsDB=[
+ ...catalogoAulas.map(c=>({...lessonDefaults,...c,published:true,minutes:c.id===11?78:60})),
+ {...lessonDefaults,id:12,title:'Precificação de consultoria',cat:'Carreira',img:'../assets/benefit3.webp',published:false}
+]
+function syncLessons(){
+ catalogoAulas.splice(0,catalogoAulas.length,...lessonsDB.filter(c=>c.published&&c.start))
+}
+syncLessons()
+function lessonAsset(id,file){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('aspie-lesson-media',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('files')
+  req.onerror=()=>reject(req.error)
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('files',file?'readwrite':'readonly'),store=tx.objectStore('files')
+   const op=file?store.put(file,id):file===null?store.delete(id):store.get(id)
+   tx.oncomplete=()=>{db.close();resolve(op.result)}
+   tx.onabort=()=>{db.close();reject(tx.error)}
+  }
+ })
+}
+async function openLessonFile(asset,player){
+ try{
+  const file=await lessonAsset(asset.id)
+  if(!file)throw Error()
+  const url=URL.createObjectURL(file)
+  if(player){
+   player.src=url
+   player.onloadedmetadata=()=>URL.revokeObjectURL(url)
+  }else{
+   const a=document.createElement('a');a.href=url;a.download=asset.name;a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),15000)
+  }
+ }catch{alert('Arquivo indisponível neste navegador.')}
+}
+addEventListener('storage',e=>{if(e.key===lessonKey&&!location.pathname.includes('/diretoria/'))location.reload()})
