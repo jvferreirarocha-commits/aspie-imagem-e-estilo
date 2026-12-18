@@ -95,8 +95,10 @@
 .mag-reader{width:min(1080px,95vw);max-width:96vw;max-height:94dvh;background:#fcf9f3;color:#102441;border:0;padding:clamp(15px,3vw,34px);overflow:auto}
 .mag-reader::backdrop{background:#051833d9;backdrop-filter:blur(9px)}
 .mag-bar{justify-content:space-between}
-.mag-reader[open]:has(.mag-embed){display:flex;flex-direction:column;overflow:hidden}
-.mag-embed{display:block;flex:0 1 auto;border:0;width:100%;max-width:100%;height:auto;aspect-ratio:1000/597;min-height:min(483px,calc(94dvh - 150px));margin-top:18px}
+.mag-reader:has(.mag-full){width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;border-radius:0;overflow:hidden}
+.mag-full{position:relative;width:100%;height:100%;background:#112b33}
+.mag-full iframe{display:block;border:0;width:100%;height:100%}
+.mag-exit{position:absolute;top:12px;left:12px;width:44px;height:44px;border:1px solid #ffffff55;background:#051833cc;color:#fff;font-size:1.5rem;line-height:1}
 .mag-bar select{min-width:0;max-width:70%;padding:11px;border:1px solid #10244133;background:transparent;border-radius:14px;font:inherit;color:inherit}
 .mag-bar .mag-close{width:auto;padding:0 14px;border-radius:30px}
 .mag-leaf{display:grid;grid-template-columns:40% 1fr;align-items:center;margin:18px 0;gap:4%;padding-right:2%;animation:mag-in .38s ease-out}

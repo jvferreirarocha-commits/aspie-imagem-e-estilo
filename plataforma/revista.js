@@ -76,20 +76,8 @@ function setupMagazine({q,t}){
   const a=stories(i)[n-1]
   reader.replaceChildren()
   reader.setAttribute('aria-label',i.title)
+  if(url(i.embed))return readEmbed(i)
   const bar=add(reader,'div','mag-bar')
-  if(url(i.embed)){
-   btn(bar,'mag-close','Fechar ×',()=>reader.close())
-   const frame=add(reader,'iframe','mag-embed')
-   frame.title=i.title
-   frame.setAttribute('allow','autoplay; clipboard-write; fullscreen')
-   frame.allowFullscreen=true
-   frame.loading='lazy'
-   // src por último: o navegador fixa as permissões quando o iframe começa a carregar
-   frame.src=url(i.embed)
-   embedFrame=frame;embedHeight=0
-   if(!reader.open)reader.showModal()
-   return
-  }
   const select=add(bar,'select')
   select.setAttribute('aria-label','Sumário')
   ;['Capa e sumário',...stories(i).map(s=>s.title)].forEach((s,k)=>add(select,'option',null,s).value=k)
@@ -124,16 +112,25 @@ function setupMagazine({q,t}){
   if(!reader.open)reader.showModal()
   reader.scrollTop=0
  }
- let embedFrame,embedHeight=0
- const fitEmbed=()=>{if(embedFrame&&embedHeight)embedFrame.style.height=Math.max(200,Math.min(embedHeight,innerHeight))+'px'}
- addEventListener('message',e=>{
-  const d=e.data
-  if(e.origin!=='https://revista.rftecnologia.ia.br'||!d||d.type!=='revista-animada:size'||!embedFrame||e.source!==embedFrame.contentWindow)return
-  const h=Number(d.height)
-  if(h>0){embedHeight=h;fitEmbed()}
- })
- addEventListener('resize',fitEmbed)
- reader.onclose=()=>{embedFrame=null;if(!root.hidden)render()}
+ function readEmbed(i){
+  const full=add(reader,'div','mag-full')
+  const frame=add(full,'iframe')
+  frame.title=i.title
+  frame.setAttribute('allow','autoplay; clipboard-write; fullscreen')
+  frame.allowFullscreen=true
+  // src por último: o navegador fixa as permissões quando o iframe começa a carregar
+  frame.src=url(i.embed)
+  btn(full,'mag-exit','×',()=>reader.close()).setAttribute('aria-label','Fechar revista')
+  if(!reader.open)reader.showModal()
+  // sem tela cheia (iPhone ou recusa do navegador), a revista continua ocupando a janela
+  full.requestFullscreen?.().then(()=>{
+   full.onfullscreenchange=()=>{if(!document.fullscreenElement)reader.close()}
+  },()=>{})
+ }
+ reader.onclose=()=>{
+  reader.replaceChildren()
+  if(!root.hidden)render()
+ }
  function feature(i){
   const hero=add(page,'div','mag-hero')
   const copy=add(hero,'div','mag-copy')
