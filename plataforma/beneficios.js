@@ -14,7 +14,6 @@ function setupBenefits({q,t}){
   link.setAttribute('aria-current',on?'page':'false')
   root.hidden=!on
   if(!on)return false
-  const message=t('Olá, Studio Immagine! Faço parte da ASPIE. Como posso usar o desconto de 10%?', 'Hello, Studio Immagine! I am an ASPIE member. How can I use my 10% discount?', '¡Hola, Studio Immagine! Soy miembro de ASPIE. ¿Cómo puedo usar mi descuento del 10 %?')
   const about=t('Fundada em 2009 por Luciana Ulrich, a Studio Immagine é pioneira no Brasil em consultoria de imagem com foco em coloração pessoal.', 'Founded in 2009 by Luciana Ulrich, Studio Immagine pioneered image consulting with a focus on personal color analysis in Brazil.', 'Fundada en 2009 por Luciana Ulrich, Studio Immagine es pionera en Brasil en asesoría de imagen con enfoque en colorimetría personal.')
   const more=t('A escola já formou mais de 6 mil profissionais no Brasil e no exterior. Também oferece consultorias, mentorias e palestras, cria materiais de coloração e conecta consultoras pelo mapa de indicações do aplicativo Colormais.', 'The school has trained over 6,000 professionals in Brazil and abroad. It also offers consultations, mentoring and talks, develops color analysis tools and connects consultants through the Colormais app’s referral map.', 'La escuela ha formado a más de 6.000 profesionales en Brasil y en el extranjero. También ofrece consultorías, mentorías y conferencias, crea materiales de colorimetría y conecta a consultoras mediante el mapa de recomendaciones de la aplicación Colormais.')
   root.innerHTML=`<article class="voucher" aria-labelledby="voucher-name">
@@ -31,7 +30,6 @@ function setupBenefits({q,t}){
      <span class="eyebrow">${t('Exclusivo para associados','Members only','Exclusivo para socios')}</span>
      <div class="voucher-value"><strong>10<span>%</span></strong>${t('de desconto','off','de descuento')}</div>
      <div class="voucher-terms">${t('Uso ilimitado','Unlimited use','Uso ilimitado')} <span>·</span> ${t('Sem vencimento','No expiration','Sin vencimiento')}</div>
-     ${external('https://wa.me/5511915931584?text='+encodeURIComponent(message),t('Consultar desconto pelo WhatsApp','Ask about the discount on WhatsApp','Consultar descuento por WhatsApp'),wa+t('Consultar desconto','Ask about discount','Consultar descuento'))}
     </div>
    </article>`
   return true

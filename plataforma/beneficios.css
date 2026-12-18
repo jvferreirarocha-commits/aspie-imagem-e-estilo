@@ -24,21 +24,21 @@
 .voucher-value strong{display:block;font-weight:400;font-size:clamp(6rem,10cqw,9.7rem);letter-spacing:-.065em;line-height:1.15;margin:0 0 10px}
 .voucher-value strong span{font-size:.59em;vertical-align:super;margin-left:.07em;color:#efd5ab}
 .voucher-terms{display:flex;align-items:center;justify-content:center;gap:9px;font-size:.92rem;color:#e9edf6;flex-wrap:wrap}
-.voucher-stub a{margin-top:38px;padding:15px 23px;background:#fffaf2;color:#092548;border-radius:50px;font-size:.96rem;font-weight:600}
-.voucher-stub a svg{flex:none}
-.voucher-stub a:focus-visible{outline-color:white}
+
+
+
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.voucher a:hover{transform:translateY(-3px)}}
 @container(max-width:850px){
  .voucher{display:flex;flex-direction:column;max-width:610px;mask:none;background:transparent}
  .voucher-body{width:100%;background:#fffefa;mask:radial-gradient(circle at 0 100%,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 100%,transparent 13px,#000 14px) right/51% 100% no-repeat}
  .voucher-stub{padding:32px 18px;mask:radial-gradient(circle at 0 0,transparent 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 0,transparent 13px,#000 14px) right/51% 100% no-repeat}
  .voucher-stub:before{inset:0 15px auto;height:2px;width:auto;background:repeating-linear-gradient(90deg,#fffefa9c 0 7px,transparent 7px 14px)}
- .voucher-value{margin:12px 0 20px}.voucher-stub a{margin-top:24px}
+ .voucher-value{margin:12px 0 20px}
 }
 @container(max-width:520px){
  .voucher-body{padding:26px 21px}.voucher-brand img{width:68px}.voucher-brand{gap:14px;margin-bottom:20px}
  .voucher h1{font-size:clamp(1.55rem,6cqw,1.95rem)}.voucher p{font-size:.96rem;line-height:1.52}
  .voucher-footer{margin-top:18px;padding-top:16px;gap:14px}.voucher address,.voucher-terms{font-size:.85rem}
- .voucher-stub .eyebrow{font-size:.62rem}.voucher-stub a{padding:14px 18px;font-size:.89rem}
+ .voucher-stub .eyebrow{font-size:.62rem}
 }
 @media(max-width:700px){body:not(.closed) #benefits{visibility:hidden}}
