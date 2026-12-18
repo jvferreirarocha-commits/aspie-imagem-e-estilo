@@ -186,11 +186,9 @@ h1,.member h2,#event strong,#bodyView h2{font:400 clamp(1.85rem,2.9cqw,3rem)/1.1
 #viewer.enlarged{width:min(92vw,900px,154dvh);max-width:96vw;background:transparent}
 #viewer.enlarged .member{aspect-ratio:600/320;min-height:280px;width:100%;padding:5% 6%}
 #viewer.enlarged h2{font-size:clamp(1.85rem,4vw,3.65rem)}
-.wave .pulse{display:none}
 @media(prefers-reduced-motion:no-preference){
  #bell:is(:hover,:focus-visible,:active) svg{transform-origin:50% 9%;animation:ring-bell .85s ease-in-out}
  #settings:is(:hover,:focus-visible,:active) svg{transform-origin:50% 52%;animation:turn-gear .74s cubic-bezier(.3,0,.18,1)}
- .wave .pulse{display:inline;stroke:#e5f6ff;stroke-width:1.35;stroke-dasharray:125 1000;animation:wave-pass 5.4s linear infinite}
  #expand{transition:background .25s,border-color .25s}
  #expand:is(:hover,:focus-visible,:active){background:#ffffff24;border-color:white;animation:expand-ring .85s ease-out}
  #expand:is(:hover,:focus-visible,:active) svg{animation:expand-corners .68s ease-out forwards}
@@ -202,10 +200,5 @@ h1,.member h2,#event strong,#bodyView h2{font:400 clamp(1.85rem,2.9cqw,3rem)/1.1
  77%{transform:rotate(5deg)}90%{transform:rotate(-2deg)}
 }
 @keyframes turn-gear{70%{transform:rotate(98deg)}100%{transform:rotate(90deg)}}
-@keyframes wave-pass{
- 0%{stroke-dashoffset:125;opacity:0}
- 18%{opacity:.52}43%{opacity:.86}65%{opacity:.55}
- 82%,100%{stroke-dashoffset:-840;opacity:0}
-}
 @keyframes expand-ring{from{box-shadow:0 0 0 0 #d6edff80}to{box-shadow:0 0 0 10px transparent}}
 @keyframes expand-corners{45%{transform:scale(1.34)}75%{transform:scale(1.1)}100%{transform:scale(1.2)}}

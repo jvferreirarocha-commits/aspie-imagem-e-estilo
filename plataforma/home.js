@@ -31,10 +31,7 @@ for(let n=0;n<22;n++){
  const line=document.createElementNS('http://www.w3.org/2000/svg','use')
  line.setAttribute('href','#sweep')
  line.setAttribute('transform','translate('+n*3+' '+(-n*5)+') rotate('+n*.55+' 440 180)')
- const pulse=line.cloneNode()
- pulse.classList.add('pulse')
- pulse.style.animationDelay=(n*.036-1.15)+'s'
- q('.wave').append(line,pulse)
+ q('.wave').append(line)
 }
 let weekly=false
 function goCalendar(d){
