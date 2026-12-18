@@ -41,15 +41,17 @@ function goCalendar(d){
  else q('main').scrollTop=0
 }
 const gallery=setupGallery({q,t,events,title,fmt,fromRecord})
+const school=setupSchool({q,t,key,calendar})
 function routeHome(){
+ const studying=school.route()
  const browsing=gallery.route()
  const fullView=location.hash==='#calendario'
- q('.dashboard').hidden=fullView||browsing
+ q('.dashboard').hidden=fullView||browsing||studying
  scheduleMoment()
  q('#planner').hidden=!fullView
- q('#home').setAttribute('aria-current',fullView||browsing?'false':'page')
+ q('#home').setAttribute('aria-current',fullView||browsing||studying?'false':'page')
  q('#calendarLink').setAttribute('aria-current',fullView?'page':'false')
- const name=browsing?q('#galleryLink span').textContent:fullView?q('#calendarLink span').textContent:'Home'
+ const name=studying?q('#classLink span').textContent:browsing?q('#galleryLink span').textContent:fullView?q('#calendarLink span').textContent:'Home'
  q('main').setAttribute('aria-label',name)
  document.title=name+' | ASPIE'
  q('main').scrollTop=0
@@ -68,6 +70,10 @@ function brief(){
  for(const ev of events){
   const date=fromRecord(ev)
   if(date>=now)list.set(date.getTime(),title(ev))
+ }
+ for(const c of school.next()){
+  const stamp=new Date(c.date).setHours(0,0,0,0)
+  list.set(stamp,[list.get(stamp),school.label(c)].filter(Boolean).join(' · '))
  }
  for(let i=0;i<localStorage.length;i++){
   const id=localStorage.key(i)
@@ -128,13 +134,15 @@ function calendar(){
   }
   if(weekly)part('weekday',fmt(day,{weekday:'short'}))
   part('daynum',day.getDate())
+  const lesson=school.day(day)
+  if(lesson)part('chip',school.label(lesson))
   if(event)part('chip',title(event))
   if(note(day))part('chip personal',note(day))
   b.setAttribute('aria-pressed',id===key(selected))
   if(id===key(new Date()))b.setAttribute('aria-current','date')
   if(day.getMonth()!==m)b.classList.add('adjacent')
-  if(event||note(day))b.classList.add('marked')
-  b.title=full(day)+(event?' · '+title(event):'')+(note(day)?' · '+note(day):'')
+  if(event||lesson||note(day))b.classList.add('marked')
+  b.title=full(day)+(lesson?' · '+school.label(lesson):'')+(event?' · '+title(event):'')+(note(day)?' · '+note(day):'')
   b.setAttribute('aria-label',b.title)
   b.onclick=()=>{
    selected=day
@@ -152,6 +160,11 @@ function calendar(){
  label('#add',text?t('Editar lembrete','Edit reminder','Editar recordatorio'):t('Adicionar lembrete','Add reminder','Añadir recordatorio'))
  q('#add path').setAttribute('d',text?'m3 21 1-5L17 3l4 4L8 20zM14 6l4 4':'M5 12h14M12 5v14')
  q('#notes').replaceChildren()
+ const lesson=school.day(selected)
+ if(lesson){
+  q('#summary span').textContent=school.label(lesson)
+  school.calendarRow(lesson,q('#notes'))
+ }
  if(ev){
   const row=document.createElement('div')
   row.className='note'
