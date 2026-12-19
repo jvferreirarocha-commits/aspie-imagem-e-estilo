@@ -26,9 +26,9 @@ const magazineSamples = [
  ['Estilo','Referências fora da moda','eventos/11','Uma fachada, uma mesa posta ou a capa de um livro podem oferecer ideias para se vestir. Procure uma imagem que chame sua atenção e observe as proporções.','Traduza apenas um detalhe para o seu próximo conjunto. Pode ser a cor de uma porta, o brilho discreto de um metal ou a combinação de duas texturas.'],
  ['Cores','A primeira paleta pessoal','galeria/sephora/sacolas','Escolha cinco peças que você realmente usou no último mês. Coloque-as lado a lado e observe quais cores ocupam mais espaço.','Essa paleta é um registro do uso atual. Se quiser experimentar uma cor nova, procure duas formas de combiná-la com as peças que já aparecem nesse registro.']]]
 ].map(([id,month,title,portrait,tone,description,articles])=>({
- id, title, tone, description, demo:true,label:'Edição '+id+' · '+month+' 2026',
+ id,number:+id,month:'2026-'+String(+id*2+2).padStart(2,'0'), title, tone, description, demo:true,label:'Edição '+id+' · '+month+' 2026',
  cover:'../assets/time/'+portrait+'.webp',pages:articles.length+1,
- articles:articles.map(([category,title,img,...paragraphs])=>({category,title,paragraphs,image:'../assets/'+img+'.webp',author:'Redação fictícia',time:'1 min'}))
+ articles:articles.map(([category,title,img,...paragraphs],k)=>({id:String(k+1),page:k+2,category,title,paragraphs,image:'../assets/'+img+'.webp',author:'Redação fictícia',time:'1 min'}))
 }))
 
 function magazineReader(reader,remember=()=>{},favorite=()=>{}){
@@ -63,7 +63,7 @@ function magazineReader(reader,remember=()=>{},favorite=()=>{}){
   const mast=add(book,'div','mag-mast','ASPIE')
   add(mast,'span',null,'Magazine')
   const foot=add(book,'div','mag-foot')
-  add(foot,'small',null,'Nº '+i.id+'   /   2026')
+  add(foot,'small',null,'Nº '+String(i.number).padStart(2,'0')+'   /   '+i.month.slice(0,4))
   add(foot,'strong',null,i.title)
  }
  function read(i,n){
@@ -71,7 +71,7 @@ function magazineReader(reader,remember=()=>{},favorite=()=>{}){
   reader.replaceChildren()
   reader.setAttribute('aria-label',i.title)
   reader.onkeydown=null
-  if(i.embed||i.url)return readEmbed(i,a)
+  if(i.embed||i.url||a?.url)return readEmbed(i,a)
   const bar=add(reader,'div','mag-bar')
   const select=add(bar,'select')
   select.setAttribute('aria-label','Sumário')
@@ -92,7 +92,7 @@ function magazineReader(reader,remember=()=>{},favorite=()=>{}){
   const turn=d=>{if(n+d>=0&&n+d<=stories(i).length)read(i,n+d)}
   btn(bottom,'','←',()=>turn(-1)).disabled=!n
   add(bottom,'span',null,(n+1)+' / '+i.pages)
-  favorite(bottom,n?i.id+':'+n:i.id)
+  favorite(bottom,n?i.id+':'+(a.id||n):i.id)
   btn(bottom,'','→',()=>turn(1)).disabled=n===stories(i).length
   reader.onkeydown=e=>{
    if(e.target===select)return
@@ -133,7 +133,7 @@ const aspiePress=(()=>{
  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('aspie-press'):null
  const fallback=()=>({revision:0,started:!!magazineIssues.length,rows:magazineIssues.map(live=>({id:live.id,live}))})
  const sort=(a,b)=>(b.month||'').localeCompare(a.month||'')||Number(b.number)-Number(a.number)
- const visible=db=>db.started?db.rows.map(r=>r.live).filter(Boolean).sort(sort):magazineSamples
+ const visible=db=>db.started?db.rows.map(r=>r.live).filter(Boolean).sort(sort):[...(db.samples??magazineSamples)].sort(sort)
  function connect(){
   return new Promise((resolve,reject)=>{
    const r=indexedDB.open('aspie-magazine',1)

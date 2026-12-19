@@ -6,7 +6,7 @@ function setupMagazine({q,t}){
  const reader=document.createElement('dialog')
  reader.className='mag-reader'
  root.append(reader)
- const {add,btn,image,cover,read}=magazineReader(reader,(i,n)=>{prefs.last[i.id]=n;save()},favorite)
+ const {add,btn,image,cover,read}=magazineReader(reader,(i,n)=>{prefs.last[i.id]=i.articles[n-1].id||n;save()},favorite)
  const fold=q('#magFold'),menu=q('#magMenu')
  const paths=['#revista','#revista/edicoes','#revista/artigos','#revista/favoritos']
  const items=paths.map(path=>{
@@ -58,7 +58,7 @@ function setupMagazine({q,t}){
   add(copy,'p',null,i.description)
   add(copy,'small',null,[stories(i).length&&stories(i).length+' artigos',i.pages&&i.pages+' páginas'].filter(Boolean).join('  ·  '))
   const actions=add(copy,'div','mag-actions')
-  const resume=i.demo&&stories(i)[prefs.last[i.id]-1]?prefs.last[i.id]:0
+  const resume=i.demo?stories(i).findIndex((a,j)=>String(a.id||j+1)===String(prefs.last[i.id]))+1:0
   openControl(actions,i,resume,'mag-open',resume?'Continuar leitura →':t('Ler revista →','Read issue →','Leer revista →'))
   favorite(actions,i.id)
   if(resume)openControl(copy,i,0,'mag-reset','Ler desde o início')

@@ -59,3 +59,15 @@
 #prStatus{color:#156351}
 @container(max-width:930px){.prLayout{grid-template-columns:1fr}.prList{position:relative;top:auto;display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:9px}.prList button{flex:0 0 250px;scroll-snap-align:start}}
 @container(max-width:560px){.prInfo{grid-template-columns:1fr}.prCover{width:136px;margin:auto}.prUrl{grid-template-columns:1fr}.prStory{flex-wrap:wrap}.prStory>div{margin-left:auto}#press .prBtn{padding:10px 13px}.prHead h2{font-size:36px}.prPair{gap:8px;grid-template-columns:1fr 1.8fr}.prLayout section{padding:18px}.prActions>div{width:100%}}
+#press .prStory{flex-wrap:wrap;gap:8px 16px}
+#press .prStoryOpen{flex:1 1 250px;justify-content:flex-start}
+#press .prTools{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px}
+#press .prTools button{font-size:.8rem;padding:0 8px;min-width:28px}
+#press .prTools button:nth-child(-n+2){font-size:1rem}
+#press .prTools button:nth-child(4){background:#edf3fb;color:#124879}
+#press .prTools button:nth-child(4):hover{background:#dce9fb}
+#press .prTools .danger{color:#943528}
+#press .danger:hover{background:#ffefeb}
+#press .prTip{margin-top:18px}
+#press .prUpload:focus-within{outline:2px solid #1052a7}
+@container(max-width:430px){#press .prTools button{padding:0 6px;font-size:.76rem}#press .prTools{margin:0;justify-content:flex-start}}
