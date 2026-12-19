@@ -7,7 +7,7 @@
 .voucher-brand{gap:clamp(16px,2cqw,32px);margin-bottom:30px}
 .voucher-brand img{width:clamp(80px,8cqw,120px);border-radius:50%;box-shadow:0 5px 18px #18427e12}
 .voucher .eyebrow{color:#285287;font-size:.69rem;line-height:1.5}
-.voucher h1{font-size:clamp(2rem,3.55cqw,3.65rem);margin:5px 0 0;line-height:1.1}
+.voucher .voucher-name{font-size:clamp(2rem,3.55cqw,3.65rem);margin:5px 0 0;line-height:1.1}
 .voucher p{color:#354760;font-size:clamp(1rem,1.18cqw,1.16rem);line-height:1.65;margin:0 0 14px;text-wrap:pretty}
 .voucher-footer{justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:24px;margin-top:32px;border-top:1px solid #162e4f24}
 .voucher address{font:normal .91rem/1.55 Arial;gap:10px}
@@ -37,8 +37,19 @@
 }
 @container(max-width:520px){
  .voucher-body{padding:26px 21px}.voucher-brand img{width:68px}.voucher-brand{gap:14px;margin-bottom:20px}
- .voucher h1{font-size:clamp(1.55rem,6cqw,1.95rem)}.voucher p{font-size:.96rem;line-height:1.52}
+ .voucher .voucher-name{font-size:clamp(1.55rem,6cqw,1.95rem)}.voucher p{font-size:.96rem;line-height:1.52}
  .voucher-footer{margin-top:18px;padding-top:16px;gap:14px}.voucher address,.voucher-terms{font-size:.85rem}
  .voucher-stub .eyebrow{font-size:.62rem}
 }
 @media(max-width:700px){body:not(.closed) #benefits{visibility:hidden}}
+#benefits:not([hidden]){gap:32px;grid-template-columns:minmax(0,1fr)}
+.voucher .voucher-name{font-family:Playfair,Georgia,serif;font-weight:400;letter-spacing:-.04em}
+.voucher-brand img,.voucher-initial{flex:none;aspect-ratio:1;object-fit:contain}
+.voucher-initial{width:clamp(62px,7cqw,95px);display:grid;place-items:center;background:#e6eff9;color:#123c71;border-radius:50%;font:32px Playfair,Georgia}
+.voucher .eyebrow{letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.voucher-body,.voucher-brand>div,.voucher-stub{min-width:0;overflow-wrap:anywhere}
+.voucher address span{white-space:pre-line}
+.voucher-links{flex-wrap:wrap}
+.voucher .voucher-copy{max-width:100%;height:auto;padding:10px 16px;border:1px dashed #ffffff87;background:#ffffff10;margin-top:20px;flex-wrap:wrap;font-size:.9rem}
+.voucher-copy span{color:#efd5ab}
+#notifications a[data-partner]{padding:10px 0;color:#104faf;overflow-wrap:anywhere}

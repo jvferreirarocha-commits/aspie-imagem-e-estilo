@@ -1,0 +1,57 @@
+#clubLink{padding:15px 18px;gap:14px;margin-top:6px;border:1px solid transparent}
+#clubLink[aria-current]{background:#ffffff18;border-color:#ffffff20}
+#club{padding:clamp(16px,3.5cqw,56px);max-width:1530px;margin:auto;--space:clamp(16px,1.7cqw,28px);font-size:.93rem}
+.clubRow,#clubTabs,.clubOrder,.clubButtons,#clubLang,.clubLogo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.clubRow{justify-content:space-between}
+#club>.clubRow h2{font-size:clamp(36px,4.2cqw,62px);margin-top:6px}
+.clubNav{margin:22px 0}
+#club .clubBtn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:.88rem;min-height:42px;height:auto;border-radius:30px;padding:9px 17px;background:#fffefa93;border:1px solid #10244124;cursor:pointer;color:#112c53;transition:background .18s;overflow-wrap:anywhere;max-width:100%}
+#club .clubBtn:hover,.clubOrder button:hover{background:#e7effb}
+#club .clubBtn.navy,#club .clubBtn[aria-pressed=true]{background:linear-gradient(115deg,#10396a,#072447);color:white;border-color:transparent}
+#club .clubBtn.navy:hover{background:#134984}
+#clubTabs{min-width:0;flex:1}
+#clubTabs button[draggable=true]{cursor:grab}
+.clubOrder{gap:3px}
+.clubOrder button{border:1px solid #13284923;border-radius:50%;width:36px;height:36px;min-width:36px}
+.clubOrder button:disabled{opacity:.35}
+#clubPreview{filter:drop-shadow(0 10px 20px #4934180d);margin-bottom:var(--space)}
+#clubPreview .voucher{width:100%}
+#clubPreview .voucher-body{padding:clamp(23px,2.6cqw,42px)}
+#clubPreview .voucher-brand{margin-bottom:16px}
+#clubPreview .voucher-brand img{width:clamp(66px,7cqw,97px)}
+#clubPreview .voucher-name{font-size:clamp(27px,3.3cqw,52px)}
+#clubPreview .voucher p{font-size:.94rem;line-height:1.48;margin-bottom:7px}
+#clubPreview .voucher-footer{margin-top:18px;padding-top:16px}
+#clubPreview .voucher-links a{height:40px;width:40px}
+#clubPreview .voucher-links svg{width:19px}
+#clubPreview .voucher-value{margin:14px 0}
+#clubPreview .voucher-value strong{font-size:clamp(72px,8.6cqw,130px)}
+.clubGrid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(305px,1fr);align-items:start;gap:var(--space)}
+#club .clubGrid section{padding:clamp(19px,2.15cqw,34px)}
+#clubLang{gap:4px}
+#club #clubLang button{min-height:33px;padding:7px 12px;font-size:.79rem}
+.clubFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:21px}
+.clubFields label:not(.clubBtn){display:grid;gap:8px;font-size:.85rem;min-width:0}
+.clubFull{grid-column:1/-1}
+.clubLogo{align-items:end}
+.clubLogo label:first-child{flex:1}
+.clubLogo .clubBtn{position:relative;overflow:hidden}
+.clubLogo .clubBtn:focus-within{outline:2px solid #1556a6}
+.clubLogo input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.clubFields :is(input,textarea,select){padding:12px 13px;border-radius:12px;border:1px solid #10244129;color:inherit;background:white;font:inherit;font-size:.92rem;width:100%;min-width:0;line-height:1.42;resize:vertical}
+.clubGrid h3{font:400 1.48rem Playfair,Georgia;letter-spacing:-.035em;margin:24px 0 0;padding-top:22px;border-top:1px solid #1024411a}
+#clubState{background:#fff0d5;color:#7b450a;border-radius:30px;padding:6px 12px;font-size:.78rem}
+#clubState.active{color:#135943;background:#dff5ea}
+.clubPublish{position:sticky;top:16px}
+.clubPublish p,.clubPublish small{display:block;font-size:.83rem;line-height:1.55;color:#506079;margin:6px 0 0}
+.clubInfo{padding:17px;background:#eef4fb;border-radius:16px;margin:20px 0;font-size:.9rem}
+.clubPublish [role=switch]{appearance:none;width:40px;height:23px;background:#78869a;border-radius:16px;cursor:pointer;padding:3px;margin:0}
+.clubPublish [role=switch]:checked{background:#1556a6}
+.clubPublish [role=switch]:before{content:'';display:block;width:17px;height:17px;border-radius:50%;background:white;transition:transform .2s}
+.clubPublish [role=switch]:checked:before{transform:translateX(17px)}
+.clubButtons{margin:22px 0 8px;gap:7px}
+#club .clubButtons button{flex:1;font-size:.83rem;padding:10px}
+#club .quiet{background:none;border:0;color:#944534;font-size:.8rem;min-height:34px;padding:5px 0;margin-right:16px}
+#club :focus-visible{outline:2px solid #397ac0;outline-offset:2px}
+@container(max-width:850px){.clubGrid{grid-template-columns:minmax(0,1fr)}.clubPublish{position:static}}
+@container(max-width:550px){.clubFields{grid-template-columns:minmax(0,1fr)}.clubLogo label:first-child{flex-basis:100%}#club .clubBtn{font-size:.8rem;padding:8px 12px}#clubLang{gap:3px}#club #clubLang button{padding:6px 9px}}
