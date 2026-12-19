@@ -1,41 +1,15 @@
 (()=>{
  const section=$('#beneficios'),track=$('.panels'),description=$('.benefit-bottom p');
- const translations={
-  'pt-BR':[
-   ['Benefícios de ser associado','Mais conexões.','Mais possibilidades.','Benefício anterior','Próximo benefício'],
-   ['Networking','profissional','Conheça colegas de todo o Brasil e troque indicações para novos projetos.'],
-   ['Eventos e','congressos','Encontre especialistas e debata tendências de imagem, moda e beleza.'],
-   ['Capacitação','contínua','Aprenda novas técnicas em oficinas e leve a prática para seus atendimentos.'],
-   ['Visibilidade','profissional','Apresente seu trabalho a outros profissionais nos encontros da ASPIE.'],
-   ['Parcerias','exclusivas','Conheça marcas parceiras e descubra oportunidades para associados.'],
-   ['Fortalecimento','da categoria','Some sua voz à de quem trabalha pelo reconhecimento da profissão.']
-  ],
-  es:[
-   ['Beneficios de ser socio','Más conexiones.','Más posibilidades.','Beneficio anterior','Siguiente beneficio'],
-   ['Networking','profesional','Conoce a colegas de todo Brasil e intercambia contactos para nuevos proyectos.'],
-   ['Eventos y','congresos','Conoce a especialistas y debate tendencias de imagen, moda y belleza.'],
-   ['Formación','continua','Aprende técnicas en talleres y aplícalas en tus consultas.'],
-   ['Visibilidad','profesional','Presenta tu trabajo a otros profesionales en los encuentros de ASPIE.'],
-   ['Alianzas','exclusivas','Conoce a marcas colaboradoras y descubre oportunidades para socios.'],
-   ['Fortalecer','el sector','Suma tu voz a quienes trabajan por el reconocimiento de la profesión.']
-  ],
-  en:[
-   ['Membership benefits','More connections.','More possibilities.','Previous benefit','Next benefit'],
-   ['Professional','networking','Meet peers across Brazil and exchange referrals for new projects.'],
-   ['Events and','conferences','Meet experts and discuss trends in image, fashion and beauty.'],
-   ['Continuing','education','Learn new techniques in workshops and use them in client consultations.'],
-   ['Professional','visibility','Showcase your work to fellow professionals at ASPIE events.'],
-   ['Exclusive','partnerships','Meet partner brands and discover opportunities for members.'],
-   ['A stronger','profession','Join fellow members in advocating for recognition of your profession.']
-  ]
- };
+ const translations=structuredClone(siteOriginal.translations)
+ const collection=siteContent.items('beneficios')
+ for(const [lang,rows] of Object.entries(translations))translations[lang]=[rows[0],...collection.map(x=>lang!=='pt-BR'&&rows[x.ref]||[x.title,x.extra,x.text])]
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let active=false,index=0,delay,busy=false,pending=0,items,labels;
- const cards=Array.from({length:6},(_,i)=>{
+ const cards=Array.from({length:collection.length},(_,i)=>{
   const card=document.createElement('div');
   card.className='panel';
-  card.innerHTML='<img alt="" draggable="false" src="assets/benefit'+(i+1)+'.webp"><h3><span></span><span></span></h3>';
-  track.append(card);
+  card.innerHTML='<img alt="" draggable="false"><h3><span></span><span></span></h3>';
+  siteContent.image(card.firstChild,collection[i].photo);track.append(card);
   return {card,title:card.lastElementChild};
  });
  function fit(){
@@ -62,7 +36,7 @@
   $('.announcement').textContent=items[index].slice(0,2).join(' ');
   fit();autoslide();
  }
- const position=i=>(i-index+9)%6-3;
+ const position=i=>(i-index+collection.length+Math.floor(collection.length/2))%collection.length-Math.floor(collection.length/2);
  const transform=d=>'translate3d(calc(var(--offset) * '+d+'),0,0) scale('+(d ? .68 : 1)+')';
  function settle(){
   cards.forEach(({card,title},i)=>{
@@ -93,7 +67,7 @@
     {opacity:0,offset:.16},{opacity:1,offset:.46,transform:'translateX('+step*4+'%)'},
     {opacity:1,transform:'translateX(0)'}],1250);
   });
-  index=(index+step+6)%6;
+  index=(index+step+collection.length)%collection.length;
   const prev=description.cloneNode(true);
   prev.style.cssText='position:absolute;left:0;width:'+description.offsetWidth+'px';
   prev.setAttribute('aria-hidden','true');

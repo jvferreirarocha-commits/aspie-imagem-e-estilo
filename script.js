@@ -21,7 +21,7 @@ function localizeGallery(){
  $('#previous').setAttribute('aria-label',values[9]);
 }
 function advance(step=1){
- slide=(slide+step+4)%4;
+ const total=gallery.querySelector(".grande").children.length;slide=(slide+step+total)%total;
  for(const frame of gallery.querySelectorAll('.frame')){
   frame.querySelector('.current').classList.remove('current');
   frame.children[slide].classList.add('current');

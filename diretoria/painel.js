@@ -251,5 +251,6 @@ function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
 ledger.start()
 setupAdmin({$,render,show,modal,content,brl})
+setupSiteEditor({$,show,modal,content})
 render()
 })()

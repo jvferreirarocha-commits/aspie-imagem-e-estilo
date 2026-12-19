@@ -1,16 +1,5 @@
 (()=>{
- const records=[
-  ['inaugural','28.03.2025','São Paulo','Evento inaugural ASPIE','Evento inaugural ASPIE','ASPIE inaugural event'],
-  ['curitiba','24.05.2025','Curitiba','Experiência ASPIE','Experiencia ASPIE','ASPIE Experience'],
-  ['sp','07.06.2025','São Paulo','Jornada ASPIE','Jornada ASPIE','ASPIE Day'],
-  ['recife','12.08.2025','Recife','Jornada ASPIE','Jornada ASPIE','ASPIE Day'],
-  ['online','24.02.2026','Online','Jornada ASPIE · Gestão financeira','Jornada ASPIE · Gestión financiera','ASPIE Day · Financial management'],
-  ['cinema','30.04.2026','Curitiba','Pré-estreia de O Diabo Veste Prada 2','Preestreno de El diablo viste de Prada 2','The Devil Wears Prada 2 preview'],
-  ['aluf','15.05.2026','São Paulo','Pré-congresso ASPIE na ALUF','Precongreso ASPIE en ALUF','ASPIE pre-congress at ALUF'],
-  ['congresso','16.05.2026','São Paulo','I Congresso ASPIE','I Congreso ASPIE','First ASPIE Congress'],
-  ['sephora','02.06.2026','Curitiba','Experiência ASPIE com Lancôme e Sephora','Experiencia ASPIE con Lancôme y Sephora','ASPIE Experience with Lancôme and Sephora'],
-  ['portugal','18.09.2026','Portugal','Encontro ASPIE','Encuentro ASPIE','ASPIE gathering']
- ];
+ const records=siteContent.items('trajetoria').map(x=>[x.photo,x.date.split('-').reverse().join('.'),x.place,x.title,x.es||x.title,x.en||x.title])
  const section=$('#trajetoria'),stack=$('.history-stack'),caption=$('.history-caption');
  const prev=$('.history-nav button'),next=$('.history-nav button:last-child');
  const fields=['.history-label','#history-title span','#history-title em','#trajetoria>p','.history-caption .join-link'].map($);
@@ -23,7 +12,7 @@
  let current=0,lang,timer,visible=false,start,swiped=false;
  const cards=records.map(([file],i)=>{
   const frame=document.createElement('div'),img=new Image();
-  frame.className='frame';img.src='assets/trajetoria/'+file+'.webp?v=38';img.alt='';img.draggable=false;
+  frame.className='frame';siteContent.image(img,file);img.alt='';img.draggable=false;
   frame.append(img);stack.prepend(frame);
   frame.onclick=()=>{if(!swiped&&current!==i)show(i,true)};
   return frame;
@@ -36,7 +25,7 @@
  const timing={duration:720,easing:'cubic-bezier(.42,0,.22,1)'};
  let moving=false,pending=null;
  const mod=i=>(i%cards.length+cards.length)%cards.length;
- const offset=(a,b)=>mod(a-b+4)-4;
+ const offset=(a,b)=>mod(a-b+Math.floor(cards.length/2))-Math.floor(cards.length/2);
  function position(slot){
   const scale=1-Math.abs(slot)*.085;
   return 'translateX(calc('+slot/4+' * var(--spread) + '+Math.sign(slot)*(1-scale)*50+'%)) scale('+scale+')';

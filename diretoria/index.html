@@ -20,7 +20,10 @@
 <link rel="stylesheet" href="admin.css?v=77">
 <script defer src="../associacao.js?v=77"></script>
 <script defer src="admin.js?v=77"></script>
-<script defer src="painel.js?v=77"></script>
+<link rel="stylesheet" href="pagina.css?v=78">
+<script defer src="../conteudo.js?v=78"></script>
+<script defer src="pagina.js?v=78"></script>
+<script defer src="painel.js?v=78"></script>
 </head>
 <body hidden class="closed">
 <header>
@@ -54,6 +57,7 @@
 <div id="payNav"><a href="#pagamentos" id="payLink"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M2 10h20M6 15h4"/></svg>Pagamentos</a>
 <button id="payFold" aria-controls="paySub" aria-expanded="false" aria-label="Submenu de pagamentos"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
 <div id="paySub" hidden><a href="#cobrancas">Cobranças avulsas</a><a href="#cupons">Cupons</a></div>
+<a href="#pagina" id="siteNav"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.2M9 6.5h.2M8 9v11"/></svg>Página do site</a>
 <div id="adminNav"><a href="#administracao"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6"/></svg>Administração</a>
 <button id="adminFold" aria-expanded="false" aria-controls="adminSub" aria-label="Submenu de administração"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
 <div id="adminSub" hidden><a href="#administracao">Configurações</a><a href="#cargos">Cargos e permissões</a><a href="#registro">Registro de ações</a><a href="#lgpd">Pedidos LGPD <b></b></a></div></nav>
@@ -72,6 +76,6 @@
 <section id="money" aria-label="Resumo financeiro"></section>
 <div id="actions" aria-label="Atalhos"></div>
 
-</div><div id="directory" hidden></div><div id="lessons" hidden></div><div id="financeiro" hidden></div><div id="admin" hidden></div></main>
+</div><div id="directory" hidden></div><div id="lessons" hidden></div><div id="financeiro" hidden></div><div id="admin" hidden></div><div id="siteEditor" hidden></div></main>
 <dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="close" aria-label="Fechar">×</button></div><div id="content"></div></dialog>
 </body></html>
