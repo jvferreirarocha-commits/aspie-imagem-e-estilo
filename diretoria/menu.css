@@ -1,0 +1,64 @@
+/* A seção e o botão de expansão têm alvos independentes. */
+.boardLinks{container-type:inline-size}
+#sidebar .boardLinks .boardRow{border:0;background:transparent;gap:4px}
+#sidebar .boardRow>a{min-width:0;padding:15px 2px 15px 19px;gap:14px;font-size:1rem;line-height:1.25;overflow-wrap:anywhere}
+#sidebar .boardRow>button{flex:0 0 44px;min-width:44px;height:44px;margin:0 5px 0 0;padding:0}
+#sidebar .boardRow>button svg{width:18px}
+#sidebar .boardRow>button:is(:hover,:focus-visible),#sidebar .boardRow>a:is(:hover,:focus-visible){background:#ffffff18}
+#sidebar .boardRow>button[aria-expanded=true]:not(:hover,:focus-visible){background:transparent}
+#sidebar .boardRow>a[aria-current],#sidebar #adminNav.here>a{background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff20}
+#sidebar .boardRow>a:is(:hover,:focus-visible){background:#ffffff26}
+#sidebar :is(#paySub,#adminSub){margin:6px 0 0;padding:0;border:0}
+#sidebar :is(#peopleSub,#paySub a,#adminSub a){position:relative;margin:0 0 0 28px;min-height:44px;padding:12px 6px 12px 24px;font-size:.92rem;line-height:1.25;border-radius:0 10px 10px 0;justify-content:space-between;outline-offset:-2px;overflow-wrap:anywhere}
+#sidebar #peopleSub{margin-top:6px}
+#sidebar :is(#peopleSub,#paySub a,#adminSub a)::before{content:'';position:absolute;top:0;left:0;width:14px;height:50%;border:solid #ffffff50;border-width:0 0 1px 1px;border-bottom-left-radius:10px;pointer-events:none}
+#sidebar :is(#paySub,#adminSub) a:not(:last-child)::after{content:'';position:absolute;inset:0 auto 0 0;border-left:1px solid #ffffff50;pointer-events:none}
+#sidebar :is(#peopleSub,#paySub a,#adminSub a)[aria-current]{background:#ffffff1a;font-weight:600}
+@container(max-width:222px){
+ #sidebar .boardRow>a{gap:9px;font-size:.91rem;padding-left:12px}
+ #sidebar .boardRow>button{margin-right:0}
+ #sidebar .boardLinks>a:not(#peopleSub){padding-left:11px;gap:9px}
+ #sidebar :is(#peopleSub,#paySub a,#adminSub a){margin-left:23px}
+}
+@container(max-width:195px){
+ #sidebar .boardRow>a{padding-left:7px;gap:6px;font-size:.85rem}
+ #sidebar .boardRow>button{flex-basis:36px;min-width:36px}
+ #sidebar .boardLinks>a:not(#peopleSub){padding-left:6px;gap:6px}
+ #sidebar :is(#peopleSub,#paySub a,#adminSub a){margin-left:18px;padding-left:19px;font-size:.84rem}
+}
+#sidebar :is(.paidTick,.siteLines){opacity:0}
+#viewMember svg:first-child{transform-origin:center;flex:none}
+@media(prefers-reduced-motion:no-preference){
+ #home:is(:hover,:focus-visible) svg{animation:house-rise .78s ease}
+ #home:is(:hover,:focus-visible) .door{animation:door-open .88s ease}
+ #newsLink:is(:hover,:focus-visible) .newsLines path{transform-origin:8px center;animation:write-line .65s ease}
+ #newsLink .newsLines path:nth-child(2){animation-delay:.1s}
+ #newsLink .newsLines path:nth-child(3){animation-delay:.2s}
+ #agendaLink:is(:hover,:focus-visible) .date-sheet{animation:sheet-flip .56s ease-in-out}
+ #agendaLink:is(:hover,:focus-visible) .dates{animation:swap-out 1.18s ease}
+ #agendaLink:is(:hover,:focus-visible) .date-check{animation:check-in 1.18s ease}
+ #peopleLink:is(:hover,:focus-visible) .mainPerson{animation:house-rise .72s ease}
+ #peopleLink:is(:hover,:focus-visible) .otherPerson{animation:join-team .84s ease}
+ #lessonsLink:is(:hover,:focus-visible) .play{animation:swap-out 1.08s ease}
+ #lessonsLink:is(:hover,:focus-visible) .pause{animation:pause-in 1.08s ease}
+ #clubLink:is(:hover,:focus-visible) .ticket{animation:ticket-tear .94s ease}
+ #clubLink:is(:hover,:focus-visible) svg{animation:ticket-tip .94s ease}
+ #photosLink:is(:hover,:focus-visible) .photos{animation:photo-slide 1.3s ease-in-out}
+ #pressLink:is(:hover,:focus-visible) .leaf{animation:turn-leaf .74s ease-in-out}
+ #pressLink:is(:hover,:focus-visible) .leaf.second{animation-delay:.24s}
+ #payLink:is(:hover,:focus-visible) svg{animation:card-tap .95s ease}
+ #payLink:is(:hover,:focus-visible) .paidTick{animation:check-in 1.15s ease}
+ #siteNav:is(:hover,:focus-visible) .siteDivider{animation:site-split .9s ease}
+ #siteNav:is(:hover,:focus-visible) .siteLines{animation:check-in 1.1s ease}
+ #adminLink:is(:hover,:focus-visible) .shieldTick{animation:shield-draw .9s ease}
+ #adminLink:is(:hover,:focus-visible) svg{animation:house-rise .8s ease}
+ #sidebar .boardRow>button:is(:hover,:focus-visible) path{animation:hint-down .58s ease}
+ #viewMember:is(:hover,:focus-visible) svg:first-child{animation:eye-blink .82s ease}
+}
+@media(prefers-reduced-motion:reduce){#sidebar .boardRow>button svg{transition:none}}
+@keyframes write-line{30%{transform:scaleX(.08);opacity:.25}85%{transform:scaleX(1)}}
+@keyframes join-team{28%{opacity:.15;transform:translate(3px,1px)}65%{transform:translate(-1px,-2px)}}
+@keyframes card-tap{32%{transform:translateY(-2px) rotate(-9deg)}60%{transform:translateY(1px) rotate(2deg)}}
+@keyframes site-split{28%{transform:translateX(6px)}64%{transform:translateX(-1px)}}
+@keyframes shield-draw{0%,100%{stroke-dasharray:12 12}24%{stroke-dasharray:0 12}78%{stroke-dasharray:12 12}}
+@keyframes eye-blink{24%,56%{transform:scaleY(1)}38%{transform:scaleY(.09)}}
