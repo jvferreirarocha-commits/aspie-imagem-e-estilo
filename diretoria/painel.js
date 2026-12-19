@@ -197,27 +197,17 @@ function calendar(){show(t('Calendário da diretoria','Board calendar','Calendar
 $('#calendar').onclick=calendar
 addEventListener('storage',()=>events($('#events')))
 const brl=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-const bills=Array.from({length:61},(_,i)=>({name:members[i].name,amount:4990,date:i<35?new Date(now.getFullYear(),now.getMonth(),1+i%now.getDate()):shift(i<53?i-34:i-61),status:i<35?t('Recebido','Received','Recibido'):i<53?t('Em aberto','Outstanding','Pendiente'):t('Em atraso','Overdue','En mora')}))
+const ledger=setupFinance({$,members,brl,shift,now,t})
 function finance(){
  const box=$('#money');box.replaceChildren()
- const sums=[t('Recebido','Received','Recibido'),t('Em aberto','Outstanding','Pendiente'),t('Em atraso','Overdue','En mora')].map(s=>brl(bills.filter(x=>x.status===s).reduce((a,b)=>a+b.amount,0)))
- const upcoming=bills.filter(b=>b.date>=now&&b.date<=shift(30)&&b.status===t('Em aberto','Outstanding','Pendiente'))
- ;[...sums,upcoming.length].forEach((v,i)=>{
+ const {sums,upcoming}=ledger.summary()
+ ;[...sums.map(brl),upcoming].forEach((v,i)=>{
   const cell=add(box,'div');add(cell,'div',v,'amount')
-  add(cell,'small',[t('Recebido em ','Received in ','Recibido en ')+month,t('Em aberto','Outstanding','Pendiente'),t('Em atraso','Overdue','En mora'),t('Vencem em 30 dias','Due within 30 days','Vencen en 30 días')][i])
+  add(cell,'small',[t('Recebido em ','Received in ','Recibido en ')+month,t('Em aberto no mês','Open this month','Pendiente del mes'),t('Em atraso no mês','Overdue this month','En mora del mes'),t('Vencem em 30 dias','Due within 30 days','Vencen en 30 días')][i])
  })
- button(box,t('Ver pagamentos','View payments','Ver pagos'),()=>{
-  show(t('Pagamentos','Payments','Pagos'));add(content,'p',t('Valores de exemplo · Asaas desconectado.','Sample amounts · Asaas disconnected.','Valores de ejemplo · Asaas desconectado.'))
-  const filter=add(content,'select');filter.setAttribute('aria-label',t('Filtrar pagamentos','Filter payments','Filtrar pagos'))
-  ;[t('Todos','All','Todos'),t('Recebido','Received','Recibido'),t('Em aberto','Outstanding','Pendiente'),t('Em atraso','Overdue','En mora'),t('Vencem em 30 dias','Due within 30 days','Vencen en 30 días')].forEach(v=>add(filter,'option',v))
-  const list=add(content,'div')
-  filter.onchange=()=>{
-   list.replaceChildren()
-   const group=filter.selectedIndex===4?upcoming:bills.filter(b=>!filter.selectedIndex||b.status===filter.value)
-   group.forEach(b=>row(list,b.name,b.status+' · '+day(b.date),brl(b.amount)))
-  };filter.onchange()
- })
+ button(box,t('Ver pagamentos','View payments','Ver pagos'),()=>location.hash='pagamentos','pill')
 }
+addEventListener('financechange',finance)
 const actions=[
  [t('Nova novidade','New announcement','Nuevo anuncio'),t('Título','Title','Título'),t('Texto da novidade','Announcement text','Texto del anuncio')],
  [t('Nova aula','New class','Nueva clase'),t('Título da aula','Class title','Título de la clase'),t('Data e hora','Date and time','Fecha y hora'),'datetime-local'],
@@ -254,8 +244,9 @@ function drafts(){
 }
 $('#drafts').onclick=drafts
 const permissions={board:[0,1,2,3,4]}
-permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===4?directory.create():i===1?location.hash="aulas/nova":draft(i),''))
+permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":draft(i),''))
 function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
+ledger.start()
 render()
 })()

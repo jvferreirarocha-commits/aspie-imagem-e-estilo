@@ -14,7 +14,10 @@
 <script defer src="associados.js?v=75"></script>
 <link rel="stylesheet" href="aulas.css?v=75">
 <script defer src="aulas.js?v=75"></script>
-<script defer src="painel.js?v=75"></script>
+<link rel="stylesheet" href="financeiro.css?v=76">
+<script defer src="../cupons.js?v=76"></script>
+<script defer src="financeiro.js?v=76"></script>
+<script defer src="painel.js?v=76"></script>
 </head>
 <body hidden class="closed">
 <header>
@@ -44,7 +47,10 @@
 <a id="home" aria-current="page" href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H14v-7h-4v7H3Z"/></svg>Home</a>
 <div id="peopleNav"><a href="#associados" id="peopleLink"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2c0-6 14-6 14 0v2M16 4q7 4 0 8m2 3q4 1 4 6"/></svg><span>Associados</span></a>
 <button id="peopleFold" aria-controls="peopleSub" aria-expanded="false" aria-label="Submenu de associados"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
-<a href="#solicitacoes" id="peopleSub" hidden><span>Solicitações</span><b></b></a><a id="lessonsLink" href="#aulas"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg><span>Aulas</span></a></nav>
+<a href="#solicitacoes" id="peopleSub" hidden><span>Solicitações</span><b></b></a><a id="lessonsLink" href="#aulas"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg><span>Aulas</span></a>
+<div id="payNav"><a href="#pagamentos" id="payLink"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M2 10h20M6 15h4"/></svg>Pagamentos</a>
+<button id="payFold" aria-controls="paySub" aria-expanded="false" aria-label="Submenu de pagamentos"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div id="paySub" hidden><a href="#cobrancas">Cobranças avulsas</a><a href="#cupons">Cupons</a></div></nav>
 <main><div id="inicio">
 <section class="priorities"><h2 class="label">Precisa de você</h2>
 <div class="split"><div id="date"></div><div id="queue"></div></div></section>
@@ -60,6 +66,6 @@
 <section id="money" aria-label="Resumo financeiro"></section>
 <div id="actions" aria-label="Atalhos"></div>
 
-</div><div id="directory" hidden></div><div id="lessons" hidden></div></main>
+</div><div id="directory" hidden></div><div id="lessons" hidden></div><div id="financeiro" hidden></div></main>
 <dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="close" aria-label="Fechar">×</button></div><div id="content"></div></dialog>
 </body></html>
