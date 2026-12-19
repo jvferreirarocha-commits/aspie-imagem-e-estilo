@@ -38,8 +38,17 @@ function categories(){
  const allowed=board?[0,2,3]:titles.map((_,i)=>i)
  $('#categories').innerHTML=allowed.map(i=>'<button data-id="'+keyNames[i]+'" aria-pressed="'+(current===i)+'" aria-controls="detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+titles[i]+'</button>').join('')
  function show(){
-  const panels=[account,payment,notifications,appearance]
+  const panels=[account,payment,notifications,appearance,privacy]
   $('#detail').innerHTML='<article><h2>'+titles[current]+'</h2>'+(panels[current]?.()||'')+'</article>'
+  if(!board)for(const btn of document.querySelectorAll('[data-request]'))btn.onclick=()=>{aspieAdmin.request(btn.dataset.request);show()}
+  if(!board)for(const btn of document.querySelectorAll('[data-request]')){
+   const entry=aspieAdmin.requests().find(r=>r.name==='Marina Costa'&&r.type===btn.dataset.request)
+   if(entry?.result){
+    const msg=document.createElement('p')
+    msg.textContent='Última análise · '+entry.result+(entry.reason?' · '+entry.reason:'')
+    btn.after(msg)
+   }
+  }
   if(current===2)alertsControl.mount($('#detail h2'))
   if(current===0)$('#end').onclick=()=>{
    if(!board)localStorage.setItem('aspie-demo-end',Date.now())
@@ -65,12 +74,19 @@ function categories(){
  show()
 }
 const demo=()=>'<span class="fixture">'+t('Demonstração','Demo','Demostración')+'</span>'
+function requestButton(type,label){
+ const x=aspieAdmin.requests().find(r=>r.name==='Marina Costa'&&r.type===type)
+ return '<button class="setting" data-request="'+type+'" '+(x&&!x.result?'disabled':'')+'>'+label+'<small>'+(x?(x.result?'Análise concluída':'Em análise'):'→')+'</small></button>'
+}
+function privacy(){
+ return requestButton('Cópia de dados','Solicitar cópia dos meus dados')+'<p>Os pedidos ficam neste navegador. A entrega de arquivos depende da conexão com o servidor.</p>'
+}
 function account(){
  if(board)return '<p>Pablo Inisio · '+t('Diretoria','Board','Dirección')+'</p><button id="end" class="setting">'+t('Sair','Sign out','Salir')+' →</button>'
  const later=t('Indisponível na demonstração','Unavailable in demo','No disponible en la demostración')
  const actions=t(['Alterar senha','Dispositivos conectados','Histórico de acessos','Solicitar exclusão da conta'],['Change password','Connected devices','Login history','Request account deletion'],['Cambiar contraseña','Dispositivos conectados','Historial de accesos','Solicitar eliminación de la cuenta'])
  return '<a id="manage" href="../perfil/">'+t('Editar perfil','Edit profile','Editar perfil')+'<span>→</span></a>'+
- actions.map(a=>'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+
+ actions.map((a,i)=>i===3?requestButton('Exclusão de conta',a):'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+
  '<button id="end" class="setting">'+t('Sair de todas as abas neste navegador','Sign out of all tabs in this browser','Cerrar sesión en todas las pestañas de este navegador')+'<span>→</span></button>'
 }
 function payment(now=new Date()){
@@ -126,6 +142,7 @@ $('#detail').onclick=e=>{
 }
 
 window.addEventListener('storage',e=>{
+ if(e.key==='aspie:admin:requests'&&!board)categories()
  if(e.key===textKey){scale();categories()}
  if(e.key?.startsWith('aspie-demo-alert-')&&current===2)categories()
 })

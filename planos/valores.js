@@ -2,7 +2,7 @@
  const section=document.querySelector('#valores')
  const controls=section.querySelectorAll('.billing button')
  const cards=section.querySelectorAll('.price-card')
- const prices=[{annual:39990,monthly:3990},{annual:49990,monthly:4990}]
+ const prices=aspieAdmin.config().prices
  const translations={
   'pt-BR':{
    heading:['Planos e valores','Invista no seu','crescimento profissional.'],

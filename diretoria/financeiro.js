@@ -21,6 +21,8 @@ function setupFinance({$,members,brl,shift,now,t}){
  function save(next){
   try{if(next.coupons!==db.coupons)localStorage.setItem("aspie:coupons:v1",JSON.stringify(next.coupons));else localStorage.setItem(key,JSON.stringify({items:next.items}))}
   catch{alert('Não foi possível salvar neste navegador.');return false}
+  if(next.coupons!==db.coupons)aspieAdmin.log('Financeiro','Salvou cupom')
+  else if(next.items.length>db.items.length)aspieAdmin.log('Financeiro','Registrou cobrança avulsa',brl(next.items[0].amount))
   db=next;dispatchEvent(new Event('financechange'));return true
  }
  if(!load())save(db)

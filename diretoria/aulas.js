@@ -10,7 +10,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
  const date=c=>c.start?c.start.slice(0,10).split('-').reverse().join('/')+' · '+lessonTime(c):'Sem data'
  const material=c=>Number(!!c.material)+Number(!!c.pdf)
  const count=c=>({1:38,2:12,3:7}[c.id]||0)+Number(!!read('aspie:000:aulas:1')[c.id]?.yes)
- const categories=['Consultoria','Estilo','Beleza','Carreira','Coloração pessoal','Marketing','Negócios','Visagismo']
+ const categories=()=>aspieAdmin.config().topics
  const newId=()=>Math.max(Date.now(),...lessonsDB.map(c=>c.id))+1
  const path=id=>'aulas'+(id?'/'+id:'')
  let filter=0,criteria={},query='',draft,tab=0,dirty=false,busy=false,previous=location.hash
@@ -120,6 +120,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
      else if(action==='Excluir')next.splice(i,1)
      else next[i].published=false
      if(!persist(next))return
+     aspieAdmin.log('Aulas',action+' aula',c.title)
      modal.close();filter=action==='Excluir'?0:4;query='';criteria={};list()
     },'primary')
    },action==='Excluir'?'pill danger':'pill')
@@ -212,7 +213,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    field(general,'Título','title','text','Nome da aula')
    const people=box(general,'twoFields')
    field(people,'Palestrante','name')
-   select(add(people,'label','Categoria'),'Categoria',unique([...categories,c.cat]),c.cat,v=>{c.cat=v;refresh()})
+   select(add(people,'label','Categoria'),'Categoria',unique([...categories(),c.cat]),c.cat,v=>{c.cat=v;refresh()})
    const dates=box(general,'timeFields')
    const d=add(add(dates,'label','Data'),'input'),h=add(add(dates,'label','Início (Brasília)'),'input')
    d.type='date';h.type='time'
@@ -307,6 +308,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
     if(published&&!c.published)item.announced=Date.now()
     const next=lessonsDB.filter(x=>x.id!==item.id).concat(item)
     if(!persist(next))throw Error()
+    aspieAdmin.log('Aulas',published?'Salvou aula publicada':'Salvou rascunho',item.title)
     dirty=false;filter=published?0:4;criteria={};query='';location.hash=path()
    }catch{
     created.forEach(id=>lessonAsset(id,null).catch(()=>{}))

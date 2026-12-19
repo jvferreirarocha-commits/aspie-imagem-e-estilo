@@ -32,6 +32,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,ren
  function record(text,m,reason=''){
   const entry={text,reason,time:stamp()}
   log.unshift(entry)
+  aspieAdmin.log('Associados',text.split(' · ')[0],m?.name||'Cadastro da associação')
   if(m)(m.history??=[]).unshift(entry)
  }
  function save(){

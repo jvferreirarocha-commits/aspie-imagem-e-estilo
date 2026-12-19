@@ -1,0 +1,77 @@
+#adminNav{display:flex;margin-top:6px;align-items:center;border:1px solid transparent;border-radius:12px}
+#adminNav.here,#adminSub a[aria-current]{background:#ffffff19;border-color:#ffffff24}
+#adminNav a{flex:1;gap:12px;padding:15px clamp(9px,1.25vw,18px);font-size:clamp(14px,1.2vw,16px)}
+#adminFold{min-width:34px;margin-right:4px}
+#adminFold svg{width:17px;transition:transform .2s}
+#adminFold[aria-expanded=true] svg{transform:rotate(180deg)}
+#adminSub{margin:6px 0 0 25px;border-left:1px solid #ffffff30;padding-left:8px}
+#adminSub a{font-size:.9rem;padding:12px;justify-content:space-between}
+#adminSub b,.adtag{font-size:.78rem;border-radius:30px;background:#e7f0fb;color:#12467e;padding:5px 10px}
+#admin{max-width:1570px;margin:auto;padding:clamp(20px,3.5cqw,56px);--rule:1px solid #10244119;--gap:clamp(16px,2cqw,32px);font-size:.93rem;overflow-wrap:anywhere}
+.adtop,.adfoot,.adrow,.adfilters{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+#admin>.adtop h2{font-size:clamp(36px,4.2cqw,62px);margin:6px 0}
+#admin>.adtop{margin-bottom:var(--gap)}
+#admin section{padding:clamp(20px,2.25cqw,36px);border:1px solid #53341309}
+#admin section h2{font-size:clamp(25px,2.25cqw,36px)}
+#admin section .label{margin-bottom:8px}
+.adsplit{display:grid;grid-template-columns:clamp(220px,23cqw,310px) minmax(0,1fr);gap:var(--gap);align-items:start}
+.admenu,#adpanel,#adrequests,.adform,#adbody{display:grid;gap:var(--gap,20px);grid-template-columns:minmax(0,1fr)}
+.admenu{gap:5px}
+.admenu button{min-height:50px;height:auto;padding:13px 15px;justify-content:start;text-align:left;gap:13px;font-size:.91rem}
+.admenu button svg{width:20px;flex-shrink:0}
+.admenu button:hover,.adbtn:hover,#admin button.adline:hover{background:#e8eff8}
+.adbtn{height:41px;border-radius:30px;border:1px solid #122d5026;padding:0 18px;font-size:.87rem;background:#fffefaaf;transition:background .18s}
+.adbtn.edit{border:0;background:transparent;color:#16549a;padding:0 8px}
+.adbtn.edit:hover{text-decoration:underline}
+.adbtn:disabled{opacity:.5}
+.admenu button[aria-pressed=true],.adbtn.dark,#content .adbtn.dark{background:linear-gradient(116deg,#123e75,#08254b);color:white;box-shadow:0 5px 14px #0a2b5612}
+.adbtn.dark:hover{background:#16549a}
+#admin .adform{margin-top:23px;gap:18px}
+.adform label:not(.adrow){display:grid;gap:8px;font-size:.88rem;min-width:0}
+.adform :is(input:not([type=checkbox],[type=radio]),textarea),.adfilters :is(input,select){width:100%;min-width:0;font:inherit;background:#fff;border:1px solid #10244129;padding:12px;color:#102441;border-radius:12px}
+.adform textarea{line-height:1.65;resize:vertical}
+.adform .adrow{padding:12px 0}
+.adrow{padding:16px 0;border-bottom:1px solid #10244118}
+.adform [role=switch]{appearance:none;flex:none;width:40px;height:23px;margin:0;background:#75869b;border-radius:30px;padding:3px;cursor:pointer}
+.adform [role=switch]:before{content:'';display:block;border-radius:50%;background:white;width:17px;height:17px;transition:transform .2s}
+.adform [role=switch]:checked{background:#1556a6}
+.adform [role=switch]:checked:before{transform:translateX(17px)}
+.adpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.adfoot{justify-content:flex-end;margin-top:5px}
+#admin p,.adhint{font-size:.88rem;color:#4b5e77;line-height:1.6}
+#admin p.adhint,.adhint{background:#edf3fa;padding:15px 18px;border-radius:14px;margin:0;color:#22456f}
+#adrequests .adfoot{margin-top:18px}
+.adprice,.adperm,#admin .adline{display:grid;grid-template-columns:1.05fr 1fr 1.26fr 1.45fr 53px;gap:10px;align-items:center;padding:13px 0;border-bottom:var(--rule);font-size:clamp(13px,1.14cqw,16px);min-height:53px}
+.adhead,#admin .adline.adhead{font-size:.8rem;color:#51627b;font-weight:600}
+.adprice.adhead{grid-template-columns:1.05fr 1fr 1.26fr 1.45fr 53px}
+.adperm{grid-template-columns:1fr repeat(3,19%);text-align:center;min-height:45px;padding:0}
+.adperm>span:first-child{text-align:left}
+.adperm label{place-items:center;height:44px;cursor:pointer}
+.adperm input{accent-color:#1556a6;width:17px;height:17px}
+.adfilters{justify-content:start;gap:8px}
+.adfilters :is(input,select){width:auto;max-width:100%;border-radius:30px;font-size:.85rem;flex:1 0 115px;background:#fffefa}
+.adfilters input{flex-basis:190px}
+#admin .adline{grid-template-columns:1fr 1fr 1fr 1.3fr 1.4fr;width:100%;height:auto;text-align:left;justify-content:start;padding:15px 8px;border-radius:0}
+#admin .adline[aria-pressed=true]{background:#edf4fc}
+#adcompare .adpair p:first-child{background:#fbede8;color:#833d25}
+#adnotice:not(:empty){position:fixed;bottom:22px;right:24px;max-width:80vw;border-radius:16px;z-index:4;background:#092b56;color:white;padding:16px 24px;box-shadow:0 8px 35px #10244125}
+#admin :focus-visible{outline:2px solid #3379c3}
+@container(max-width:960px){
+.adsplit{grid-template-columns:minmax(0,1fr)}
+.admenu{display:flex;overflow:auto;padding-bottom:6px}
+.admenu button{flex:none;min-height:41px;padding:11px 14px;font-size:.86rem}
+}
+@container(max-width:690px){
+#admin{padding:20px 14px}
+.adprice,.adprice.adhead,#admin .adline{grid-template-columns:1fr 1fr;gap:8px}
+.adprice b,.adprice button,#admin .adline>:last-child{grid-column:1/-1}
+.adprice button{justify-self:start;border:1px solid #122d5026;padding:0 15px;height:34px}
+.adprice span:nth-child(2):before{content:'Anual · '}
+.adprice span:nth-child(3):before{content:'Recorrente · '}
+.adprice span:nth-child(4){grid-column:1/-1}
+.adpair{grid-template-columns:1fr}
+.adprice.adhead,#admin .adline.adhead{display:none}
+.adperm{gap:3px;grid-template-columns:1fr repeat(3,18%);font-size:.79rem}
+.adform .adrow{flex-wrap:nowrap}
+.adbtn{padding:0 12px}
+}

@@ -131,8 +131,9 @@ const queues=[
  [t('Pedido LGPD · prazo ','LGPD request · due ','Solicitud LGPD · plazo ')+day(shift(15)),[names[6]],t('Solicitação de acesso aos dados pessoais','Personal data access request','Solicitud de acceso a datos personales')],
  [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta'),names.slice(4,9),t('Dúvida sobre aulas e benefícios','Question about classes and benefits','Consulta sobre clases y beneficios')]
 ]
-const pending=i=>i<2?directory.pending(i):queues[i][1].filter(n=>!state.done.includes(i+n))
+const pending=i=>i<2?directory.pending(i):i===2?aspieAdmin.open():queues[i][1].filter(n=>!state.done.includes(i+n))
 function queue(i){
+ if(i===2){modal.close();location.hash='lgpd';return}
  if(i<2){modal.close();directory.requests(i);return}
  show(queues[i][0])
  for(const n of pending(i)){
@@ -145,6 +146,7 @@ function drawQueue(target){
  target.replaceChildren()
  queues.forEach(([label],i)=>{
   const count=pending(i).length
+  if(i===2&&count)label='Pedidos LGPD · meta '+aspieAdmin.deadline(pending(i).at(-1))
   if(!count)return
   const b=button(target,'',()=>queue(i),'')
   add(b,'b',count);add(b,'span',label)
@@ -248,5 +250,6 @@ permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'
 function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
 ledger.start()
+setupAdmin({$,render,show,modal,content,brl})
 render()
 })()
