@@ -1,17 +1,6 @@
 (()=>{
 if(isOverdue)return
-const events=[
-  ['inaugural','28.03.2025','São Paulo','Evento inaugural ASPIE','Evento inaugural ASPIE','ASPIE inaugural event'],
-  ['curitiba','24.05.2025','Curitiba','Experiência ASPIE','Experiencia ASPIE','ASPIE Experience'],
-  ['sp','07.06.2025','São Paulo','Jornada ASPIE','Jornada ASPIE','ASPIE Day'],
-  ['recife','12.08.2025','Recife','Jornada ASPIE','Jornada ASPIE','ASPIE Day'],
-  ['online','24.02.2026','Online','Jornada ASPIE · Gestão financeira','Jornada ASPIE · Gestión financiera','ASPIE Day · Financial management'],
-  ['cinema','30.04.2026','Curitiba','Pré-estreia de O Diabo Veste Prada 2','Preestreno de El diablo viste de Prada 2','The Devil Wears Prada 2 preview'],
-  ['aluf','15.05.2026','São Paulo','Pré-congresso ASPIE na ALUF','Precongreso ASPIE en ALUF','ASPIE pre-congress at ALUF'],
-  ['congresso','16.05.2026','São Paulo','I Congresso ASPIE','I Congreso ASPIE','First ASPIE Congress'],
-  ['sephora','02.06.2026','Curitiba','Experiência ASPIE com Lancôme e Sephora','Experiencia ASPIE con Lancôme y Sephora','ASPIE Experience with Lancôme and Sephora'],
-  ['portugal','18.09.2026','Portugal','Encontro ASPIE','Encuentro ASPIE','ASPIE gathering']
- ];
+const events=aspieAlbums.events
 const q=s=>document.querySelector(s)
 const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
 const fmt=(d,opts)=>d.toLocaleDateString(document.documentElement.lang,opts)
@@ -21,7 +10,7 @@ const fromRecord=e=>{const [day,month,year]=e[1].split('.');return new Date(+yea
 const noteKey=d=>'aspie-demo-note-'+key(d)
 const note=d=>localStorage.getItem(noteKey(d))||''
 const full=d=>fmt(d,{dateStyle:'full'})
-let selected=new Date(),featured=7
+let selected=new Date(),featured=0
 const modal=q('#viewer'),body=q('#bodyView')
 function label(id,text){
  q(id).setAttribute('aria-label',text)
@@ -40,7 +29,7 @@ function goCalendar(d){
  if(location.hash!=='#calendario')location.hash='calendario'
  else q('main').scrollTop=0
 }
-const gallery=setupGallery({q,t,events,title,fmt,fromRecord})
+const gallery=setupGallery({q,t,title,fmt,fromRecord})
 const school=setupSchool({q,t,key,calendar})
 const benefitsRoute=setupBenefits({q,t})
 const magazineRoute=setupMagazine({q,t})
@@ -200,35 +189,51 @@ q('#prev').onclick=()=>move(-1)
 q('#next').onclick=()=>move(1)
 q('#today').onclick=()=>{selected=new Date();calendar()}
 const momentPhotos=q('.moment-photos')
-const momentLabels=events.map(()=>{
+let momentLabels=[],slides=[],rows=[],revision=-1
+async function syncAlbums(){
+ const data=await aspieAlbums.load()
+ if(data.revision<=revision)return
+ revision=data.revision
+ aspieAlbums.release(rows)
+ rows=data.rows
+ gallery.update(rows)
+ slides=rows.filter(a=>a.rotate).sort((a,b)=>Number(b.featured)-Number(a.featured))
+ featured=0
+ momentPhotos.replaceChildren()
+ q('.moment-captions').replaceChildren()
+ q('.memories').hidden=!slides.length
+ momentLabels=slides.map(()=>{
  const label=document.createElement('span')
  label.innerHTML='<strong></strong><small></small>'
  q('.moment-captions').append(label)
  return label
 })
-const eventImage=ev=>'../assets/trajetoria/'+ev[0]+'.webp'
+ refreshMoments()
+ scheduleMoment()
+}
+const eventImage=ev=>rows.find(a=>a.id===ev[0])?.photos[0].src||'../assets/trajetoria/'+ev[0]+'.webp'
 const eventDate=ev=>ev[2]+' · '+fmt(fromRecord(ev),{dateStyle:'medium'})
 let momentTimer,rotation=0
 function refreshMoments(){
  q('#event').setAttribute('aria-label',t('Momentos ASPIE · Abrir galeria','ASPIE moments · Open gallery','Momentos ASPIE · Abrir galería'))
- events.forEach((ev,i)=>{
+ slides.forEach(({ev},i)=>{
   momentLabels[i].querySelector('strong').textContent=title(ev)
-  momentLabels[i].querySelector('small').textContent=eventDate(ev)
+  momentLabels[i].querySelector('small').textContent=ev[1]?eventDate(ev):ev[2]
  })
 }
 function scheduleMoment(){
  clearTimeout(momentTimer)
  const token=++rotation
- if(document.hidden||q('.dashboard').hidden)return
+ if(slides.length===0||document.hidden||q('.dashboard').hidden)return
  // Decode before fading in, keeping the last loaded image underneath.
  async function advance(index,remaining){
   if(token!==rotation||!remaining)return
   const next=new Image()
   next.alt=''
-  next.style.objectPosition=events[index][0]==='portugal'?'50% 42%':'50% 50%'
-  next.src=eventImage(events[index])
+  next.style.objectPosition=slides[index].id==='portugal'?'50% 42%':'50% 50%'
+  next.src=slides[index].photos[0].src
   try{await next.decode()}catch{
-   return advance((index+1)%events.length,remaining-1)
+   return advance((index+1)%slides.length,remaining-1)
   }
   if(token!==rotation)return
   if(momentPhotos.children.length>1)momentPhotos.firstElementChild.remove()
@@ -236,10 +241,10 @@ function scheduleMoment(){
   momentLabels[featured].classList.remove('current')
   featured=index
   momentLabels[featured].classList.add('current')
-  momentTimer=setTimeout(()=>advance((featured+1)%events.length,events.length),5000)
+  if(slides.length>1)momentTimer=setTimeout(()=>advance((featured+1)%slides.length,slides.length),5000)
  }
- if(momentPhotos.childElementCount)momentTimer=setTimeout(()=>advance((featured+1)%events.length,events.length),5000)
- else advance(featured,events.length)
+ if(momentPhotos.childElementCount)momentTimer=setTimeout(()=>advance((featured+1)%slides.length,slides.length),5000)
+ else advance(featured,slides.length)
 }
 document.addEventListener('visibilitychange',scheduleMoment)
 function openView(name){
@@ -275,7 +280,7 @@ function openEvent(ev){
  album.className='seeAlbum'
  album.textContent=t('Ver álbum','View album','Ver álbum')+' →'
  album.onclick=()=>modal.close()
- link.after(album)
+ if(rows.some(a=>a.id===ev[0]))link.after(album)
  openView(title(ev))
 }
 q('#add').onclick=()=>{
@@ -322,4 +327,7 @@ function render(){
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 window.addEventListener('storage',e=>{if(e.key?.startsWith('aspie-demo-note-'))calendar()})
 render()
+syncAlbums()
+aspieAlbums.listen(syncAlbums)
+addEventListener('pageshow',e=>{if(e.persisted)syncAlbums()})
 })()
