@@ -44,9 +44,12 @@ function setupPhotos({$}){
   back(action==='Excluiu álbum'?'Álbum excluído.':'Álbum salvo na galeria.')
   aspieAdmin.log('Galeria',action,name)
  }
- function edit(original){
+ function edit(original,meeting){
   current=original?{...original,photos:[...original.photos]}:{id:crypto.randomUUID(),ev:['','','','','',''],photos:[],rotate:true}
   const a=current,e=a.ev
+  if(meeting){
+   e.splice(0,e.length,a.id,meeting.date.split('-').reverse().join('.'),meeting.city||meeting.format,meeting.names[0],meeting.names[1]||meeting.names[0],meeting.names[2]||meeting.names[0])
+  }
   $('main').scrollTop=0
   const field=(key,label,value='',type='text',extra='')=>`<label>${label}<input name="${key}" type="${type}" value="${E(value||'')}" maxlength="${type==="url"?1000:100}" ${extra}></label>`
   const toggle=(key,label)=>`<label class="phToggle">${label}<input name="${key}" type="checkbox" ${a[key]?'checked':''}></label>`
@@ -163,16 +166,24 @@ function setupPhotos({$}){
   drop.ondrop=ev=>{ev.preventDefault();drop.classList.remove('over');upload([...ev.dataTransfer.files])}
  }
  async function route(){
-  root.hidden=location.hash!=='#galeria'
+  const eventId=location.hash.split('#galeria/evento/')[1]
+  root.hidden=location.hash!=='#galeria'&&!eventId
   if(root.hidden){nav.removeAttribute('aria-current');return}
   $('#inicio').hidden=true;$('#home').removeAttribute('aria-current');nav.setAttribute('aria-current','page')
   document.title='Galeria | ASPIE'
+  if(eventId){
+   history.replaceState(null,'','#galeria')
+   if(current&&(busy||dirty&&!confirm('Descartar o álbum em edição?')))return
+   if(current){dirty=false;back()}
+  }
   if(current)return
   const data=await A.load()
   if(current)return
   A.release(rows||[]);rows=data.rows;revision=data.revision
   if(data.failed){root.textContent='Ative o armazenamento do navegador para editar a galeria.';return}
-  library()
+  const meeting=eventId&&aspieAgenda.rows().find(r=>r.id===eventId)?.live
+  if(meeting&&['members','all'].includes(meeting.audience))edit(null,meeting)
+  else library()
  }
  addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=true}})
  A.listen(route);addEventListener('hashchange',route);route()

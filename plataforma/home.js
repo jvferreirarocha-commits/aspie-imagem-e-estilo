@@ -1,6 +1,9 @@
 (()=>{
 if(isOverdue)return
 const events=aspieAlbums.events
+const A=aspieAgenda
+let meetings=A.visible(A.member)
+const meetingLabel=e=>e.time+' · '+A.title(e)
 const q=s=>document.querySelector(s)
 const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
 const fmt=(d,opts)=>d.toLocaleDateString(document.documentElement.lang,opts)
@@ -63,6 +66,11 @@ function brief(){
  for(const ev of events){
   const date=fromRecord(ev)
   if(date>=now)list.set(date.getTime(),title(ev))
+ }
+ for(const e of meetings){
+  if(A.stamp(e)<new Date())continue
+  const stamp=new Date(e.date+'T00:00:00').getTime()
+  list.set(stamp,[list.get(stamp),meetingLabel(e)].filter(Boolean).join(' · '))
  }
  for(const c of school.next()){
   const stamp=new Date(c.date).setHours(0,0,0,0)
@@ -130,12 +138,14 @@ function calendar(){
   const lesson=school.day(day)
   if(lesson)part('chip',school.label(lesson))
   if(event)part('chip',title(event))
+  const entries=meetings.filter(e=>e.date===A.iso(day))
+  for(const e of entries)part('chip meeting',meetingLabel(e))
   if(note(day))part('chip personal',note(day))
   b.setAttribute('aria-pressed',id===key(selected))
   if(id===key(new Date()))b.setAttribute('aria-current','date')
   if(day.getMonth()!==m)b.classList.add('adjacent')
-  if(event||lesson||note(day))b.classList.add('marked')
-  b.title=full(day)+(lesson?' · '+school.label(lesson):'')+(event?' · '+title(event):'')+(note(day)?' · '+note(day):'')
+  if(event||lesson||entries.length||note(day))b.classList.add('marked')
+  b.title=full(day)+entries.map(e=>' · '+meetingLabel(e)).join('')+(lesson?' · '+school.label(lesson):'')+(event?' · '+title(event):'')+(note(day)?' · '+note(day):'')
   b.setAttribute('aria-label',b.title)
   b.onclick=()=>{
    selected=day
@@ -157,6 +167,22 @@ function calendar(){
  if(lesson){
   q('#summary span').textContent=school.label(lesson)
   for(const course of school.days(selected))school.calendarRow(course,q('#notes'))
+ }
+ for(const e of meetings.filter(e=>e.date===A.iso(selected))){
+  if(!ev&&!lesson)q('#summary span').textContent=A.title(e)
+  const entry=document.createElement('div')
+  entry.className='meetingEntry'
+  const head=document.createElement('strong')
+  head.textContent=meetingLabel(e)
+  entry.append(head)
+  const details=document.createElement('small')
+  details.textContent=[e.format,e.city,e.format!=='Online'&&e.place,e.about].filter(Boolean).join(' · ')
+  entry.append(details)
+  for(const [dest,caption] of [[e.online,t('Entrar no evento','Join event','Entrar al evento')],[e.signup,t('Inscrição','Register','Inscripción')]]){
+   if(!A.safeLink(dest))continue
+   const a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';a.href=dest;a.textContent=caption+' ↗';entry.append(a)
+  }
+  q('#notes').append(entry)
  }
  if(ev){
   const row=document.createElement('div')
@@ -325,7 +351,21 @@ function render(){
  refreshMoments()
 }
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
-window.addEventListener('storage',e=>{if(e.key?.startsWith('aspie-demo-note-'))calendar()})
+function reloadAgenda(){meetings=A.visible(A.member);calendar()}
+window.addEventListener('storage',e=>{if(e.key===A.key||e.key===null||e.key?.startsWith('aspie-demo-note-'))reloadAgenda()})
+addEventListener('pageshow',reloadAgenda)
+q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
+ if(!alertsControl.enabled()||localStorage.getItem('aspie-demo-alert-20')==='0')return
+ const list=q('#notifications>p')
+ list.querySelectorAll('[data-meeting]').forEach(a=>a.remove())
+ for(const e of meetings.filter(e=>e.notify&&A.stamp(e)>=new Date()).slice(0,3).reverse()){
+  if(!list.querySelector('a'))list.replaceChildren()
+  const a=document.createElement('a');a.dataset.meeting=e.id;a.href='#calendario'
+  a.textContent=e.date.slice(5).split('-').reverse().join('/')+' · '+meetingLabel(e)
+  a.onclick=()=>{closePanel();goCalendar(new Date(e.date+'T12:00:00'))}
+  list.prepend(a)
+ }
+}))
 render()
 syncAlbums()
 aspieAlbums.listen(syncAlbums)

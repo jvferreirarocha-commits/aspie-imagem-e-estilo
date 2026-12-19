@@ -29,12 +29,15 @@
 <script defer src="beneficios.js?v=79"></script>
 <link rel="stylesheet" href="galeria.css?v=80">
 <script defer src="../plataforma/albuns.js?v=80"></script>
-<script defer src="galeria.js?v=80"></script>
+<script defer src="galeria.js?v=82"></script>
 <link rel="stylesheet" href="../plataforma/revista.css?v=81">
 <link rel="stylesheet" href="revista.css?v=81">
 <script defer src="../plataforma/edicoes.js?v=81"></script>
 <script defer src="revista.js?v=81"></script>
-<script defer src="painel.js?v=81"></script>
+<link rel="stylesheet" href="calendario.css?v=82">
+<script defer src="../plataforma/agenda.js?v=82"></script>
+<script defer src="calendario.js?v=82"></script>
+<script defer src="painel.js?v=82"></script>
 </head>
 <body hidden class="closed">
 <header>
@@ -62,6 +65,7 @@
 </header>
 <nav id="sidebar"><p id="greeting">Olá, Pablo!</p>
 <a id="home" aria-current="page" href="#inicio"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H14v-7h-4v7H3Z"/></svg>Home</a>
+<a id="agendaLink" href="#calendario"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 15h2m4 0h2"/></svg>Calendário</a>
 <div id="peopleNav"><a href="#associados" id="peopleLink"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2c0-6 14-6 14 0v2M16 4q7 4 0 8m2 3q4 1 4 6"/></svg><span>Associados</span></a>
 <button id="peopleFold" aria-controls="peopleSub" aria-expanded="false" aria-label="Submenu de associados"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
 <a href="#solicitacoes" id="peopleSub" hidden><span>Solicitações</span><b></b></a><a id="lessonsLink" href="#aulas"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg><span>Aulas</span></a>
@@ -90,6 +94,6 @@
 <section id="money" aria-label="Resumo financeiro"></section>
 <div id="actions" aria-label="Atalhos"></div>
 
-</div><div id="directory" hidden></div><div id="lessons" hidden></div><div id="financeiro" hidden></div><div id="admin" hidden></div><div id="siteEditor" hidden></div><div id="club" hidden></div><div id="photosBoard" hidden></div><div id="press" hidden></div></main>
+</div><div id="directory" hidden></div><div id="lessons" hidden></div><div id="financeiro" hidden></div><div id="admin" hidden></div><div id="siteEditor" hidden></div><div id="club" hidden></div><div id="photosBoard" hidden></div><div id="press" hidden></div><div id="boardCalendar" hidden></div></main>
 <dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button id="close" aria-label="Fechar">×</button></div><div id="content"></div></dialog>
 </body></html>
