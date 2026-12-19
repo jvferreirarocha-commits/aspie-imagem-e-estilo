@@ -1,0 +1,189 @@
+function setupNewsBoard({$,state,save}){
+ const root=$('#newsBoard'),nav=$('#newsLink'),N=aspieNews,reader=N.reader()
+ const q=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
+ const kinds=['Comunicados','Artigos','Materiais e atas','Rascunhos']
+ const blank=()=>({title:'',body:''})
+ const fresh=()=>({id:crypto.randomUUID(),pt:blank(),es:blank(),en:blank(),kind:tab===3?0:tab,files:[],photo:'',video:'',notify:true,pin:false,paid:false})
+ const btn=(id,label,style='')=>`<button class="nbBtn ${style}" type="button" data-nb="${id}">${label}</button>`
+ const on=(id,fn)=>{const b=q('[data-nb="'+id+'"]');if(b)b.onclick=fn}
+ const status=r=>r?.live?r.draft?'Em edição':'Publicado':'Rascunho'
+ let data,x,tab=0,term='',lang='pt',dirty=false,busy=false,token=0,legacy
+ function leave(){return !busy&&(!dirty||confirm('Descartar as alterações ainda não salvas?'))}
+ function mark(){dirty=true;q('#nbStatus').textContent='Alterações não salvas';preview()}
+ function preview(){
+  const panel=q('#nbSample')
+  panel.replaceChildren()
+  N.card(panel,x,lang,()=>reader.show(x,lang))
+ }
+ function filtered(){
+  return data.rows.filter(r=>tab===3?r.draft:(r.draft||r.live).kind===tab)
+   .filter(r=>{const p=r.draft||r.live;return N.normalize(['pt','es','en'].flatMap(l=>[p[l].title,p[l].body]).join(' ')).includes(N.normalize(term))})
+   .sort((a,b)=>b.updated-a.updated)
+ }
+ function list(){
+  const box=q('#nbList')
+  box.replaceChildren()
+  for(const r of filtered()){
+   const p=r.draft||r.live
+   const b=N.el(box,'button')
+   b.setAttribute('aria-pressed',r.id===x.id)
+   N.el(b,'strong','',p.pt.title||'Sem título')
+   N.el(b,'small','',N.labels.pt[p.kind]+' · '+N.date({published:r.updated},'pt'))
+   N.el(b,'span',r.live?'nbPublished':'',status(r)+(r.live?.pin?' · Fixado':''))
+   b.onclick=()=>select(r)
+  }
+  if(!box.children.length)N.el(box,'p','',term?'Nenhum resultado.':tab===3?'Nenhum rascunho.':'Ainda não há publicações nesta categoria.')
+ }
+ async function persist(next,action){
+  if(busy)return
+  const rows=data.rows.filter(r=>r.id!==x.id).map(r=>({...r}))
+  if(next?.live?.pin&&action==='Publicou novidade')for(const r of rows)if(r.live?.pin)r.live={...r.live,pin:false}
+  if(next)rows.unshift({...next,updated:Date.now()})
+  busy=true;root.inert=true
+  try{data=await N.store(rows,data.revision)}
+  catch(err){alert(err?.message?.startsWith('Outra aba')?err.message:'Não foi possível salvar. Confira o espaço disponível no navegador.');return}
+  finally{busy=false;root.inert=false}
+  if(legacy){state.drafts=state.drafts.filter(d=>d!==legacy);save();legacy=null}
+  dirty=false;term=''
+  aspieAdmin.log('Novidades',action,x.pt.title||'Sem título')
+  tab=next?.draft?3:x.kind
+  select(next||filtered()[0],action==='Publicou novidade'?'Publicado na Home.':action==='Salvou rascunho'?'Rascunho salvo.':action==='Despublicou novidade'?'Retirado da Home.':'Rascunho excluído.')
+ }
+ function files(){
+  const box=q('#nbFiles');box.replaceChildren()
+  if(x.photo){
+   const line=N.el(box,'div','nbLine')
+   N.el(line,'img').src=x.photo
+   const b=N.el(line,'button','nbBtn danger','Remover imagem')
+   b.type='button';b.onclick=()=>{x.photo='';files();mark()}
+  }
+  x.files.forEach((file,i)=>{
+   const line=N.el(box,'div','nbLine')
+   N.el(line,'span','',file.name+' · '+N.size(file))
+   const b=N.el(line,'button','nbBtn danger','Remover')
+   b.type='button';b.onclick=()=>{x.files.splice(i,1);files();mark()}
+  })
+ }
+ function select(r,msg='',old){
+  if(!leave())return
+  dirty=false;lang='pt';legacy=old
+  x=structuredClone(r?.draft||r?.live||fresh())
+  if(old){x.pt={title:old.first,body:old.second};dirty=true}
+  root.innerHTML=`<div class="nbLine nbHead"><div><span class="label">Comunicados da diretoria</span><h2>Novidades</h2></div>${btn('new','＋ Nova novidade','navy')}</div>
+   <div class="nbLine nbFilters"><div class="nbTools">${kinds.map((k,i)=>btn('tab'+i,k+(i===3?' · '+data.rows.filter(v=>v.draft).length:''))).join('')}</div>
+   <input type="search" aria-label="Buscar novidades" placeholder="Buscar novidades"></div>
+   <div class="nbLayout"><div class="nbLeft"><div id="nbList"></div>
+   <section class="nbPreview"><span class="label">Prévia da Home</span><h2>Novidades da ASPIE</h2><div id="nbSample"></div>${btn('preview','Pré-visualizar leitura ↗')}</section></div>
+   <div class="nbRight"><section><div class="nbLine"><div class="nbTools nbLang">${btn('pt','Português')}${btn('es','Español')}${btn('en','English')}</div><span class="nbStatus">${status(r)}</span></div>
+   <form id="nbForm"><label>Categoria<select name="kind">${N.labels.pt.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select></label>
+   <label>Título<input name="headline" maxlength="150" placeholder="Título da novidade"></label>
+   <div class="nbEdit"><div class="nbTools nbToolbar">${btn('bold','<b>B</b>')}${btn('italic','<i>I</i>')}${btn('head','Subtítulo')}${btn('list','• Lista')}${btn('link','Link ↗')}</div>
+   <textarea name="body" aria-label="Conteúdo" rows="8" maxlength="30000" placeholder="Escreva a mensagem aos associados…"></textarea></div>
+   <div class="nbTools"><label class="nbBtn nbUpload">＋ Imagem de destaque<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+   <label class="nbBtn nbUpload">＋ Anexar arquivos<input type="file" multiple name="docs" accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.webp"></label>${btn('video','Vídeo ↗')}</div>
+   <div id="nbFiles"></div><label id="nbVideo">Link do vídeo<input name="video" type="url" placeholder="https://…"></label></form></section>
+   <section><h2>Publicação</h2>
+   <div class="nbSettings"><label>Quem vê na Home<select id="nbAudience"><option>Todos os associados</option><option>Associados em dia</option></select></label>
+   <div><label>Fixar no topo<input id="nbPin" type="checkbox" role="switch"></label>
+   <label>Avisar no sino<input id="nbNotify" type="checkbox" role="switch"></label></div></div>
+   <small id="nbStatus" role="status"></small>
+   <div class="nbLine nbActions"><div>${r?.live?btn('hide','Despublicar','danger'):r?btn('delete','Excluir rascunho','danger'):''}</div><div class="nbTools">${btn('draft','Salvar rascunho')}${btn('publish',r?.live?'Publicar alterações':'Publicar','navy')}</div></div></section></div></div>`
+  const form=q('#nbForm'),f=form.elements,search=q('[type=search]'),body=f.body
+  form.onsubmit=e=>e.preventDefault()
+  search.value=term;search.oninput=()=>{term=search.value;list()}
+  q('#nbStatus').textContent=msg
+  all('.nbFilters button').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',i===tab)
+   b.onclick=()=>{if(!leave())return;dirty=false;tab=i;term='';select(filtered()[0])}
+  })
+  on('new',()=>{select();if(!dirty)q('[name=headline]').focus()})
+  function translate(l){
+   lang=l;f.headline.value=x[l].title;body.value=x[l].body
+   f.headline.placeholder=l==='pt'?'Título da novidade':'Opcional · usa o título em português'
+   body.placeholder=l==='pt'?'Escreva a mensagem aos associados…':'Se ficar em branco, será usado o texto em português.'
+   all('.nbLang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nb===l))
+   preview()
+  }
+  for(const l of ['pt','es','en'])on(l,()=>translate(l))
+  f.kind.value=x.kind;f.video.value=x.video;q('#nbVideo').hidden=!x.video
+  q('#nbAudience').selectedIndex=+x.paid;q('#nbPin').checked=x.pin;q('#nbNotify').checked=x.notify
+  f.headline.oninput=()=>{x[lang].title=f.headline.value.trim();mark()}
+  body.oninput=()=>{x[lang].body=body.value;mark()}
+  f.kind.onchange=()=>{x.kind=+f.kind.value;mark()}
+  f.video.oninput=()=>{x.video=f.video.value.trim();mark()}
+  q('#nbAudience').onchange=e=>{x.paid=!!e.target.selectedIndex;mark()}
+  q('#nbPin').onchange=e=>{x.pin=e.target.checked;mark()}
+  q('#nbNotify').onchange=e=>{x.notify=e.target.checked;mark()}
+  on('video',()=>{q('#nbVideo').hidden=false;f.video.focus()})
+  on('preview',()=>reader.show(x,lang))
+  for(const [key,title,prefix,suffix] of [['bold','Negrito','**','**'],['italic','Itálico','_','_'],['head','Subtítulo','## ',''],['list','Lista','- ',''],['link','Link','[',']']]){
+   q('[data-nb='+key+']').setAttribute('aria-label',title)
+   on(key,()=>{
+    const start=body.selectionStart,end=body.selectionEnd
+    let text=body.value.slice(start,end)||title,after=suffix,before=prefix
+    if(key==='link'){
+     const u=prompt('Endereço do link','https://')
+     if(!u)return
+     if(!N.safe(u))return alert('Informe um endereço HTTPS válido.')
+     after+='('+new URL(u).href.replaceAll(')','%29')+')'
+    }
+    if(!suffix&&start&&body.value[start-1]!=='\n')before='\n'+before
+    if(key==='list')text=text.replaceAll('\n','\n- ')
+    body.setRangeText(before+text+after,start,end,'end');body.focus()
+    body.setSelectionRange(start+before.length,start+before.length+text.length);body.oninput()
+   })
+  }
+  f.photo.onchange=async()=>{
+   const file=f.photo.files[0];if(!file||busy)return
+   let bitmap;busy=true;root.inert=true
+   try{
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error()
+    bitmap=await createImageBitmap(file)
+    const c=document.createElement('canvas'),scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height))
+    c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale))
+    c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height)
+    x.photo=c.toDataURL('image/webp',.88);files();mark()
+   }catch{alert('Selecione uma imagem válida em JPG, PNG ou WebP.')}
+   finally{bitmap?.close();busy=false;root.inert=false;f.photo.value=''}
+  }
+  f.docs.onchange=()=>{
+   const batch=[...f.docs.files];f.docs.value=''
+   if(batch.some(v=>!v.size||!/[.](pdf|docx|pptx|xlsx|png|webp|jpe?g)$/i.test(v.name)))return alert('Use arquivos PDF, DOCX, PPTX, XLSX, JPG, PNG ou WebP válidos.')
+   x.files.push(...batch);files();mark()
+  }
+  on('draft',()=>persist({id:x.id,live:r?.live,draft:x},'Salvou rascunho'))
+  on('publish',()=>{
+   if(!x.pt.title||!x.pt.body.trim()){translate('pt');return alert('Preencha o título e o conteúdo em português.')}
+   if(x.video&&!N.safe(x.video))return alert('Informe um link HTTPS válido para o vídeo.')
+   const replacing=x.pin&&data.rows.some(other=>other.id!==x.id&&other.live?.pin)
+   if(!confirm('Publicar “'+x.pt.title+'” na Home para '+(x.paid?'associados em dia':'todos os associados')+'?'+(replacing?' O destaque anterior será desafixado.':'')))return
+   persist({id:x.id,live:{...x,published:r?.live?.published||Date.now()}},'Publicou novidade')
+  })
+  on('hide',()=>{if(confirm('Retirar da Home e guardar como rascunho?'))persist({id:x.id,draft:x},'Despublicou novidade')})
+  on('delete',()=>{if(confirm('Excluir o rascunho “'+(r.draft.pt.title||'Sem título')+'”?'))persist(null,'Excluiu rascunho')})
+  list();translate('pt');files()
+ }
+ async function route(){
+  const [path,id]=location.hash.split('/'),serial=++token
+  root.hidden=path!=='#novidades'
+  if(root.hidden){nav.removeAttribute('aria-current');return}
+  $('#inicio').hidden=true;$('#home').removeAttribute('aria-current');nav.setAttribute('aria-current','page')
+  document.title='Novidades | ASPIE'
+  if(id)history.replaceState(null,'','#novidades')
+  if(dirty&&(!id||!leave())||busy)return
+  try{
+   const freshData=await N.load()
+   if(serial!==token||busy)return
+   data=freshData
+  }catch{root.textContent='Não foi possível carregar as novidades. Confira o armazenamento do navegador.';return}
+  dirty=false
+  const target=data.rows.find(r=>r.id===id)
+  const old=id?.startsWith('antiga-')&&state.drafts[Number(id.slice(7))]
+  if(id){term='';tab=target?.draft?3:target?.live?.kind||0}
+  select(id?target:filtered()[0],'',old?.i===0?old:null)
+ }
+ N.listen(()=>{if(!root.hidden&&!dirty)route()})
+ addEventListener('hashchange',route)
+ addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=true}})
+ route()
+}

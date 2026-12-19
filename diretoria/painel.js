@@ -244,11 +244,18 @@ function draft(i,old){
 function drafts(){
  show(t('Meus rascunhos','My drafts','Mis borradores'))
  if(!state.drafts.length)add(content,'p',t('Nenhum rascunho salvo.','No saved drafts.','No hay borradores guardados.'))
- state.drafts.forEach(d=>row(content,d.first,actions[d.i][0],null,()=>draft(d.i,d)))
+ state.drafts.forEach((d,i)=>row(content,d.first,actions[d.i][0],null,()=>{if(d.i===0){modal.close();location.hash='novidades/antiga-'+i}else draft(d.i,d)}))
+ aspieNews.load().then(data=>{
+  if(!modal.open||!data.rows.some(r=>r.draft)||!content.querySelector('[data-news-drafts]'))return
+  const target=content.querySelector('[data-news-drafts]')
+  if(!state.drafts.length)content.querySelector('p')?.remove()
+  for(const r of data.rows.filter(r=>r.draft))row(target,r.draft.pt.title||'Sem título','Novidade',null,()=>{modal.close();location.hash='novidades/'+r.id})
+ }).catch(()=>{})
+ add(content,'div').dataset.newsDrafts='1'
 }
 $('#drafts').onclick=drafts
 const permissions={board:[0,1,2,3,4]}
-permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":draft(i),''))
+permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":location.hash="novidades/nova",''))
 function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
 ledger.start()
@@ -258,5 +265,6 @@ setupClub({$})
 setupPhotos({$})
 setupPress({$})
 setupBoardCalendar({$,members,render})
+setupNewsBoard({$,state,save})
 render()
 })()

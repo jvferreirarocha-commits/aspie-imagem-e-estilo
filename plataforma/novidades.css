@@ -1,0 +1,25 @@
+.newsHeading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.bulletin [hidden]{display:none!important}
+.bulletin #allNews,.nwReader .nwBack{font-size:.86rem;color:#104ea2;border-radius:14px;height:auto;padding:6px 0}
+.nwReader button.nwCard,.dashboard button.nwCard,#newsBoard button.nwCard{width:100%;display:flex;align-items:center;justify-content:flex-start;text-align:left;min-width:0;gap:14px;padding:15px 0;border-top:1px solid #1024411c;border-radius:0;height:auto;color:#102441;background:transparent}
+.nwCard img,.nwIcon{flex:none;width:49px;height:49px;object-fit:cover;border-radius:14px;background:#edf3fb;display:grid;place-items:center;color:#17529b}
+.nwCopy{flex:1;min-width:0}
+.nwCard small{font:400 .77rem/1.4 Arial;color:#526882;display:block;margin:0 0 4px}
+.nwCard strong{font:600 .95rem/1.35 Arial;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nwArrow{color:#1c518d;font-size:1.12rem}
+.nwCard:hover strong{color:#1052a7}
+dialog.nwReader{width:min(680px,94vw);max-height:90dvh;padding:clamp(20px,3vw,40px);border-radius:26px;color:#102441;background:#fffefa;border:0;overflow-wrap:anywhere}
+.nwReader::backdrop{background:#051b38ae;backdrop-filter:blur(6px)}
+.nwReader .newsHeading{margin-bottom:25px}
+.nwReader .newsHeading small,.nwKicker{letter-spacing:.13em;text-transform:uppercase;font:600 .71rem/1.6 Arial;color:#1051a1}
+.nwReader button.nwClose{border:1px solid #142e5026;font-size:24px;border-radius:50%;height:40px;min-width:40px;width:40px}
+.nwReader h2{font:400 clamp(28px,3vw,43px)/1.14 Playfair,Georgia;letter-spacing:-.035em;margin:10px 0 24px}
+.nwReader>img{display:block;width:100%;max-height:55dvh;object-fit:contain;border-radius:16px;background:#f6f3ed}
+.nwReader input{border:1px solid #10244126;font:inherit;padding:12px 16px;border-radius:20px;margin-bottom:18px;width:100%}
+.nwBody{font:1.08rem/1.65 Georgia,serif;color:#253852}
+.nwBody h3{font:400 1.45rem Playfair,Georgia;margin:20px 0 10px}
+.nwBody p{margin:12px 0;white-space:pre-wrap}
+.nwBody a{display:inline;text-decoration:underline}
+.nwReader a,#notifications a[data-bulletin]{color:#114d94}
+.nwReader>a,#notifications a[data-bulletin]{padding:10px 0;overflow-wrap:anywhere}
+.nwReader>a.nwFile{padding:14px 16px;background:#edf3fb;margin-top:9px;font-size:.9rem}
