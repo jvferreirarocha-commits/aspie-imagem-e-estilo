@@ -91,3 +91,5 @@ label{display:grid;gap:6px;font-size:14px;margin:15px 0}
  #profile{min-width:30px;height:30px}
 }
 @media(max-width:350px){.brand{width:46px}h1{font-size:11px;max-width:63px}#language .caret{display:none}#language{min-width:30px}}
+body #sidebar:has(.boardLinks){overflow:hidden}
+.boardLinks{flex:1 1 auto;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff42 transparent;padding:3px 3px 12px;margin:-3px -3px 0}

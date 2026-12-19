@@ -33,6 +33,7 @@ $('form').onsubmit=e=>{
  const demo=['000','001','002'].includes(value)
  if(demo && password.value==='000'){
   password.value=''
+  sessionStorage.removeItem('aspie-member-preview')
   sessionStorage.setItem('aspie-demo',value==='002'?'board':value==='001'?'overdue':'1')
   location.assign(value==='002'?'../diretoria/':'../plataforma/')
   return

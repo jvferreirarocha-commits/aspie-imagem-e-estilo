@@ -65,3 +65,9 @@ html{font-size:var(--text,16px)}
 body{font-size:1rem}
 #greeting,#account strong{overflow-wrap:anywhere}
 #account{max-width:min(80vw,300px)}
+#sidebar .viewSwitch{width:100%;min-height:50px;height:auto;flex:none;margin-top:12px;padding:13px 12px;gap:10px;border-radius:15px;border:1px solid #ffffff38;background:linear-gradient(115deg,#ffffff19,#ffffff0b);text-align:left;justify-content:flex-start;color:#fff;font-size:.91rem;line-height:1.35;transition:background-color .2s,border-color .2s}
+#sidebar .viewSwitch[hidden]{display:none}
+#sidebar .viewSwitch svg{width:21px;flex:none}
+#sidebar .viewSwitch svg:last-child{margin-left:auto;width:16px;color:#cce1ff}
+#sidebar .viewSwitch:is(:hover,:focus-visible){background-color:#ffffff15;border-color:#ffffff70}
+@media(prefers-reduced-motion:no-preference){.viewSwitch svg:last-child{transition:transform .22s}.viewSwitch:hover svg:last-child{transform:translate(2px,-2px)}}

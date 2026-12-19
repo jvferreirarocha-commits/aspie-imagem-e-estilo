@@ -41,6 +41,7 @@ addEventListener('pagehide',()=>document.body.hidden=true)
 addEventListener('pageshow',()=>{if(access())document.body.hidden=false;else location.replace('../login/')})
 const labels=[
  ['h1','Board dashboard','Panel de la dirección'],
+ ['#viewMember span','View as member','Ver como asociado'],
  ['#greeting','Hello, Pablo!','¡Hola, Pablo!'],
  ['#drafts','My drafts','Mis borradores'],['#exit','Sign out','Salir'],
  ['.priorities h2','Needs your attention','Requiere tu atención'],
@@ -78,6 +79,17 @@ function account(open){$('#account').hidden=!open;$('#profile').setAttribute('ar
 $('#profile').onclick=()=>account($('#account').hidden)
 document.addEventListener('click',e=>{if(!e.target.closest('#profile'))account(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){account(false);if(mobile.matches)sidebar(false)}})
+const viewMember=$('#viewMember')
+viewMember.title=t(viewMember.title,'Open member area in a new tab','Abrir el área del asociado en otra pestaña')
+viewMember.onclick=()=>{
+ if(!access())return
+ const tab=window.open('about:blank','_blank')
+ if(!tab){alert(t('Permita a abertura de uma nova aba para visualizar a área do associado.','Allow pop-ups to preview the member area.','Permite abrir una pestaña para ver el área del asociado.'));return}
+ tab.sessionStorage.setItem('aspie-demo','1')
+ tab.sessionStorage.setItem('aspie-member-preview','1')
+ tab.opener=null
+ tab.location.replace(new URL('../plataforma/#home',location.href).href)
+}
 $('#exit').onclick=()=>{sessionStorage.removeItem('aspie-demo');location.replace('../login/')}
 for(let n=0;n<22;n++){
  const line=document.createElementNS('http://www.w3.org/2000/svg','use')

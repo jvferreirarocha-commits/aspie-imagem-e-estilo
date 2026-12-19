@@ -47,6 +47,7 @@ function translate(lang){
  const title=lang==='en'?'Settings':lang==='es'?'Configuración':'Configurações'
  $('#settings').title=title
  $('#settings').setAttribute('aria-label',title)
+ $('#backBoard span').textContent=lang==='en'?'Back to board':lang==='es'?'Volver a la dirección':'Voltar à diretoria'
  $('#support span').textContent=lang==='en'?'WhatsApp support':lang==='es'?'Soporte por WhatsApp':'Suporte por WhatsApp'
 }
 alertsControl.mount($('#notifications strong'))
@@ -83,7 +84,14 @@ document.addEventListener('keydown',e=>{
  if(active){active.focus();closePanel()}
  else{sidebar(false);$('#menu').focus()}
 })
+const previewMode=sessionStorage.getItem('aspie-member-preview')==='1'&&!isOverdue
+$('#backBoard').hidden=!previewMode
+$('#backBoard').onclick=()=>{
+ window.close()
+ setTimeout(()=>alert('Feche esta aba para voltar ao painel da diretoria.'),250)
+}
 $('#logout').onclick=()=>{
+ sessionStorage.removeItem('aspie-member-preview')
  sessionStorage.removeItem('aspie-demo')
  location.replace('../login/')
 }
