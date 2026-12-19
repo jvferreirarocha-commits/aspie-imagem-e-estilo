@@ -1,26 +1,12 @@
 function setupMagazine({q,t}){
  const root=q('#magazine'),link=q('#magLink')
  link.onclick=()=>{if(mobile.matches)sidebar(false)}
- const url=value=>{
-  if(typeof value!=='string'||!value.trim())return ''
-  try{
-   const dest=new URL(value,document.baseURI)
-   if(dest.protocol==='https:'||dest.origin===location.origin&&dest.protocol==='http:')return dest.href
-  }catch{}
-  return ''
- }
- const issues=magazineIssues.length?magazineIssues.filter(i=>i?.id&&i.title&&url(i.url)&&url(i.cover)):magazineSamples
- function add(parent,tag,cls,text){
-  const el=document.createElement(tag)
-  if(cls)el.className=cls
-  if(text)el.textContent=text
-  parent.append(el)
-  return el
- }
- function image(parent,src,alt=''){
-  const img=add(parent,'img')
-  img.alt=alt;img.src=url(src)
- }
+ let issues=[]
+ const catalog=aspiePress
+ const reader=document.createElement('dialog')
+ reader.className='mag-reader'
+ root.append(reader)
+ const {add,btn,image,cover,read}=magazineReader(reader,(i,n)=>{prefs.last[i.id]=n;save()},favorite)
  const fold=q('#magFold'),menu=q('#magMenu')
  const paths=['#revista','#revista/edicoes','#revista/artigos','#revista/favoritos']
  const items=paths.map(path=>{
@@ -32,15 +18,11 @@ function setupMagazine({q,t}){
  const key='aspie:000:revista:'+(magazineIssues.length?'real':'demo')
  const prefs=JSON.parse(localStorage.getItem(key)||'null')||{saved:[],last:{}}
  const save=()=>localStorage.setItem(key,JSON.stringify(prefs))
- const reader=add(root,'dialog','mag-reader')
  const page=add(root,'div','mag-content')
- const byId=id=>issues.find(i=>i.id===id)
+ const storyKey=(i,n)=>i.id+':'+(i.articles[n-1].id||n)
  const href=i=>'#revista/'+encodeURIComponent(i.id)
  const stories=i=>i.articles||[]
  const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z"/></svg>'
- function btn(el,cls,label,fn){
-  const b=add(el,'button',cls,label);b.onclick=fn;return b
- }
  function favorite(el,id){
   const b=btn(el,'mag-heart','',()=>{
    prefs.saved=prefs.saved.includes(id)?prefs.saved.filter(x=>x!==id):[...prefs.saved,id]
@@ -56,79 +38,8 @@ function setupMagazine({q,t}){
   }
   sync()
  }
- function cover(el,i){
-  const book=add(el,'div','mag-cover')
-  image(book,i.cover)
-  if(!i.demo)return
-  book.style.setProperty('--tone',i.tone)
-  const mast=add(book,'div','mag-mast','ASPIE')
-  add(mast,'span',null,'Magazine')
-  const foot=add(book,'div','mag-foot')
-  add(foot,'small',null,'Nº '+i.id+'   /   2026')
-  add(foot,'strong',null,i.title)
- }
  function openControl(el,i,n,cls,label){
-  const dest=n?stories(i)[n-1]?.url:i.url
-  if(i.demo)return btn(el,cls,label,()=>read(i,n))
-  const a=add(el,'a',cls,label);a.href=url(dest)||url(i.url);return a
- }
- function read(i,n){
-  const a=stories(i)[n-1]
-  reader.replaceChildren()
-  reader.setAttribute('aria-label',i.title)
-  if(url(i.embed))return readEmbed(i)
-  const bar=add(reader,'div','mag-bar')
-  const select=add(bar,'select')
-  select.setAttribute('aria-label','Sumário')
-  ;['Capa e sumário',...stories(i).map(s=>s.title)].forEach((s,k)=>add(select,'option',null,s).value=k)
-  select.value=n;select.onchange=()=>read(i,+select.value)
-  btn(bar,'mag-close','Fechar ×',()=>reader.close())
-  const leaf=add(reader,'div','mag-leaf')
-  if(a)image(leaf,a.image)
-  else cover(leaf,i)
-  const text=add(leaf,'div','mag-text')
-  add(text,'small','eyebrow',(a?.category||i.label)+' · Demonstração')
-  add(text,'h2',null,a?.title||'Sumário')
-  if(a){
-   prefs.last[i.id]=n;save()
-   a.paragraphs.forEach(s=>add(text,'p',null,s))
-  }else stories(i).forEach((s,k)=>btn(text,'mag-chapter',String(k+1).padStart(2,'0')+'   '+s.title,()=>read(i,k+1)))
-  const bottom=add(reader,'div','mag-bar')
-  const turn=d=>{if(n+d>=0&&n+d<=stories(i).length)read(i,n+d)}
-  btn(bottom,'','←',()=>turn(-1)).disabled=!n
-  add(bottom,'span',null,(n+1)+' / '+i.pages)
-  favorite(bottom,n?i.id+':'+n:i.id)
-  btn(bottom,'','→',()=>turn(1)).disabled=n===stories(i).length
-  reader.onkeydown=e=>{
-   if(e.target===select)return
-   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}
-  }
-  let start
-  leaf.ontouchstart=e=>start=e.touches[0]
-  leaf.ontouchend=e=>{
-   const end=e.changedTouches[0],dx=end.clientX-start.clientX
-   if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(end.clientY-start.clientY)*2)turn(dx<0?1:-1)
-  }
-  if(!reader.open)reader.showModal()
-  reader.scrollTop=0
- }
- function readEmbed(i){
-  const full=add(reader,'div','mag-full')
-  const frame=add(full,'iframe')
-  frame.title=i.title
-  frame.setAttribute('allow','autoplay; clipboard-write; fullscreen')
-  frame.allowFullscreen=true
-  // src por último: o navegador fixa as permissões quando o iframe começa a carregar
-  frame.src=url(i.embed)
-  // foco na janela da revista, para as setas virarem as páginas; frame.focus() não basta, pois o dialog já focou o iframe vazio
-  frame.onload=()=>frame.contentWindow.focus()
-  btn(full,'mag-exit','×',()=>reader.close()).setAttribute('aria-label','Fechar revista')
-  if(!reader.open)reader.showModal()
-  // sem tela cheia (iPhone ou recusa do navegador), a revista continua ocupando a janela
-  full.requestFullscreen?.().then(()=>{
-   // o botão de tela cheia da revista põe o iframe por cima; aqui ele também fecha
-   full.onfullscreenchange=()=>{if(document.fullscreenElement!==full)reader.close()}
-  },()=>{})
+  return btn(el,cls,label,()=>read(i,n))
  }
  reader.onclose=()=>{
   reader.replaceChildren()
@@ -198,10 +109,10 @@ function setupMagazine({q,t}){
    const cell=add(row,'div','mag-cell')
    const item=openControl(cell,i,n,'mag-story','')
    image(item,a.image||i.cover)
-   add(item,'small',null,[a.category,a.time].filter(Boolean).join(' · '))
+   add(item,'small',null,[a.category,a.page?'Pág. '+a.page:a.time].filter(Boolean).join(' · '))
    add(item,'strong',null,a.title)
    add(item,'span',null,a.author)
-   favorite(cell,i.id+':'+n)
+   favorite(cell,storyKey(i,n))
   }
  }
  function render(){
@@ -211,12 +122,12 @@ function setupMagazine({q,t}){
   const labels=t(['Última edição','Todas as edições','Artigos','Meus favoritos'],['Latest issue','All issues','Articles','My favorites'],['Última edición','Todas las ediciones','Artículos','Mis favoritos'])
   items.forEach((a,k)=>{a.textContent=labels[k];a.setAttribute('aria-current',view===k?'page':'false')})
   const nav=add(page,'div','mag-top')
-  if(!magazineIssues.length)add(nav,'small',null,'ASPIE Magazine  ·  Demonstração')
+  if(selected?.demo)add(nav,'small',null,'ASPIE Magazine  ·  Demonstração')
   for(const [k,label] of labels.entries()){
    const a=add(nav,'a',null,label)
    a.href=paths[k];a.setAttribute('aria-current',view===k?'page':'false')
   }
-  if(!selected)return
+  if(!selected){add(page,'p','mag-empty','A próxima edição estará disponível em breve.');return}
   const all=issues.flatMap(i=>stories(i).map((a,j)=>({i,a,n:j+1})))
   if(!view){
    feature(selected)
@@ -226,12 +137,35 @@ function setupMagazine({q,t}){
   else if(view===2)articles(all,labels[2])
   else{
    const saved=issues.filter(i=>prefs.saved.includes(i.id))
-   const marked=all.filter(({i,n})=>prefs.saved.includes(i.id+':'+n))
+   const marked=all.filter(({i,n})=>prefs.saved.includes(storyKey(i,n)))
    archive(saved,'Revistas favoritas')
    articles(marked,'Artigos favoritos')
    if(!saved.length&&!marked.length)add(page,'p','mag-empty','Use o coração para guardar revistas e artigos aqui.')
   }
  }
+ let revision=-1
+ async function sync(){
+  const db=await catalog.load()
+  if(db.revision<=revision)return
+  revision=db.revision;issues=catalog.visible(db)
+  if(!root.hidden&&!reader.open)render()
+ }
+ sync()
+ catalog.listen(sync)
+ addEventListener('pageshow',sync)
+ q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
+  const notices=q('#notifications>p')
+  notices.querySelectorAll('[data-issue]').forEach(a=>a.remove())
+  if(localStorage.getItem('aspie-demo-alert-10')!=='0'){
+   for(const i of issues.filter(i=>i.announced).slice(0,3).reverse()){
+    if(!notices.querySelector('a'))notices.replaceChildren()
+    const a=document.createElement('a');a.href=href(i);a.dataset.issue=i.id
+    a.textContent=t('Nova revista · ','New magazine · ','Nueva revista · ')+i.title
+    a.onclick=closePanel;notices.prepend(a)
+   }
+  }
+  if(!notices.textContent)notices.textContent=t('Nenhuma notificação no momento.','No notifications yet.','No hay notificaciones.')
+ }))
  return function route(){
   if(reader.open)reader.close()
   const show=location.hash==='#revista'||location.hash.startsWith('#revista/')

@@ -26,7 +26,147 @@ const magazineSamples = [
  ['Estilo','Referências fora da moda','eventos/11','Uma fachada, uma mesa posta ou a capa de um livro podem oferecer ideias para se vestir. Procure uma imagem que chame sua atenção e observe as proporções.','Traduza apenas um detalhe para o seu próximo conjunto. Pode ser a cor de uma porta, o brilho discreto de um metal ou a combinação de duas texturas.'],
  ['Cores','A primeira paleta pessoal','galeria/sephora/sacolas','Escolha cinco peças que você realmente usou no último mês. Coloque-as lado a lado e observe quais cores ocupam mais espaço.','Essa paleta é um registro do uso atual. Se quiser experimentar uma cor nova, procure duas formas de combiná-la com as peças que já aparecem nesse registro.']]]
 ].map(([id,month,title,portrait,tone,description,articles])=>({
- id, title, tone, description, demo:true,embed:id==='05'?'https://revista.rftecnologia.ia.br/embed/cardapio-inga-revista':'',label:'Edição '+id+' · '+month+' 2026',
+ id, title, tone, description, demo:true,label:'Edição '+id+' · '+month+' 2026',
  cover:'../assets/time/'+portrait+'.webp',pages:articles.length+1,
  articles:articles.map(([category,title,img,...paragraphs])=>({category,title,paragraphs,image:'../assets/'+img+'.webp',author:'Redação fictícia',time:'1 min'}))
 }))
+
+function magazineReader(reader,remember=()=>{},favorite=()=>{}){
+ const stories=i=>i.articles||[]
+ const url=value=>{
+  if(typeof value!=='string'||!value.trim())return ''
+  try{
+   const dest=new URL(value,document.baseURI)
+   if(dest.protocol==='https:'||dest.origin===location.origin&&dest.protocol==='http:')return dest.href
+  }catch{}
+  return ''
+ }
+ function add(parent,tag,cls,text){
+  const el=document.createElement(tag)
+  if(cls)el.className=cls
+  if(text)el.textContent=text
+  parent.append(el)
+  return el
+ }
+ function image(parent,src,alt=''){
+  const img=add(parent,'img')
+  img.alt=alt;img.src=/^data:image\/(webp|png|jpeg);base64,/.test(src)?src:url(src)
+ }
+ function btn(el,cls,label,fn){
+  const b=add(el,'button',cls,label);b.onclick=fn;return b
+ }
+ function cover(el,i){
+  const book=add(el,'div','mag-cover')
+  image(book,i.cover)
+  if(!i.demo||i.custom)return
+  book.style.setProperty('--tone',i.tone)
+  const mast=add(book,'div','mag-mast','ASPIE')
+  add(mast,'span',null,'Magazine')
+  const foot=add(book,'div','mag-foot')
+  add(foot,'small',null,'Nº '+i.id+'   /   2026')
+  add(foot,'strong',null,i.title)
+ }
+ function read(i,n){
+  const a=stories(i)[n-1]
+  reader.replaceChildren()
+  reader.setAttribute('aria-label',i.title)
+  reader.onkeydown=null
+  if(i.embed||i.url)return readEmbed(i,a)
+  const bar=add(reader,'div','mag-bar')
+  const select=add(bar,'select')
+  select.setAttribute('aria-label','Sumário')
+  ;['Capa e sumário',...stories(i).map(s=>s.title)].forEach((s,k)=>add(select,'option',null,s).value=k)
+  select.value=n;select.onchange=()=>read(i,+select.value)
+  btn(bar,'mag-close','Fechar ×',()=>reader.close())
+  const leaf=add(reader,'div','mag-leaf')
+  if(a)image(leaf,a.image||i.cover)
+  else cover(leaf,i)
+  const text=add(leaf,'div','mag-text')
+  add(text,'small','eyebrow',(a?.category||i.label)+' · Demonstração')
+  add(text,'h2',null,a?.title||'Sumário')
+  if(a){
+   remember(i,n)
+   a.paragraphs.forEach(s=>add(text,'p',null,s))
+  }else stories(i).forEach((s,k)=>btn(text,'mag-chapter',String(k+1).padStart(2,'0')+'   '+s.title,()=>read(i,k+1)))
+  const bottom=add(reader,'div','mag-bar')
+  const turn=d=>{if(n+d>=0&&n+d<=stories(i).length)read(i,n+d)}
+  btn(bottom,'','←',()=>turn(-1)).disabled=!n
+  add(bottom,'span',null,(n+1)+' / '+i.pages)
+  favorite(bottom,n?i.id+':'+n:i.id)
+  btn(bottom,'','→',()=>turn(1)).disabled=n===stories(i).length
+  reader.onkeydown=e=>{
+   if(e.target===select)return
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}
+  }
+  let start
+  leaf.ontouchstart=e=>start=e.touches[0]
+  leaf.ontouchend=e=>{
+   const end=e.changedTouches[0],dx=end.clientX-start.clientX
+   if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(end.clientY-start.clientY)*2)turn(dx<0?1:-1)
+  }
+  if(!reader.open)reader.showModal()
+  reader.scrollTop=0
+ }
+ function readEmbed(i,a){
+  const full=add(reader,'div','mag-full')
+  const target=new URL(a?.url||i.embed||i.url,document.baseURI)
+  if(a?.page&&!a.url&&!target.hash)target.hash='page='+a.page
+  const frame=add(full,'iframe')
+  frame.title=i.title
+  frame.allowFullscreen=true
+  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')
+  frame.setAttribute('allow','autoplay; fullscreen')
+  frame.referrerPolicy='no-referrer'
+  frame.src=target.href
+  const external=add(full,'a','mag-external','Abrir em outra aba ↗')
+  external.href=target.href;external.target='_blank';external.rel='noopener noreferrer'
+  btn(full,'mag-exit','×',()=>reader.close()).setAttribute('aria-label','Fechar revista')
+  if(!reader.open)reader.showModal()
+  full.requestFullscreen?.().then(()=>{
+   full.onfullscreenchange=()=>{if(document.fullscreenElement!==full&&reader.open)reader.close()}
+  },()=>{})
+ }
+ return {add,btn,image,cover,read}
+}
+
+const aspiePress=(()=>{
+ const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('aspie-press'):null
+ const fallback=()=>({revision:0,started:!!magazineIssues.length,rows:magazineIssues.map(live=>({id:live.id,live}))})
+ const sort=(a,b)=>(b.month||'').localeCompare(a.month||'')||Number(b.number)-Number(a.number)
+ const visible=db=>db.started?db.rows.map(r=>r.live).filter(Boolean).sort(sort):magazineSamples
+ function connect(){
+  return new Promise((resolve,reject)=>{
+   const r=indexedDB.open('aspie-magazine',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('press')
+   r.onsuccess=()=>resolve(r.result)
+   r.onerror=()=>reject(r.error)
+  })
+ }
+ async function load(){
+  try{
+   const db=await connect()
+   return await new Promise((resolve,reject)=>{
+    const r=db.transaction('press').objectStore('press').get('catalog')
+    r.onsuccess=()=>resolve(r.result||fallback())
+    r.onerror=()=>reject(r.error)
+    db.close()
+   })
+  }catch{return {...fallback(),failed:true}}
+ }
+ async function save(data){
+  const db=await connect()
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('press','readwrite'),store=tx.objectStore('press')
+   const read=store.get('revision')
+   read.onsuccess=()=>{
+    if((read.result||0)!==data.revision){reject(new Error('A revista mudou em outra aba. Recarregue antes de salvar.'));tx.abort();return}
+    store.put({...data,revision:data.revision+1},'catalog')
+    store.put(data.revision+1,'revision')
+   }
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);db.close()
+  })
+  data.revision++
+  channel?.postMessage(data.revision)
+ }
+ return {load,save,visible,sort,listen:fn=>channel?.addEventListener('message',fn)}
+})()

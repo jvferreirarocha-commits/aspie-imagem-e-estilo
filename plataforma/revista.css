@@ -131,3 +131,5 @@
  .mag-bar:last-child{top:auto;bottom:-16px}
 }
 @media(prefers-reduced-motion:reduce){.mag-leaf{animation:none}}
+.mag-external{position:absolute;top:12px;right:12px;background:#071f40df;color:white;border:1px solid #ffffff55;padding:12px 17px;border-radius:24px;font-size:.85rem}
+#notifications a[data-issue]{padding:10px 0;color:#104faf;overflow-wrap:anywhere}
