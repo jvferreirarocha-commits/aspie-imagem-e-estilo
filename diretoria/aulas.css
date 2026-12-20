@@ -91,3 +91,13 @@ video{display:block;width:100%;max-height:360px;background:#091f40;border-radius
 #lessons .coursePreview .pill{background:#fffefa;color:#092749}
 .coursePreview .editCopy{color:white;border:1px solid #ffffff70;border-radius:24px;padding:0 14px;background:#10244155}
 @container(max-width:600px){#lessons .lessonDock{flex-direction:column}.lessonDock .saveRow{width:100%;gap:5px}#lessons .saveRow button{font-size:13px;padding:0 7px}}
+.coverTop,.coverHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#lessons .coverTop .label,.workbench .coverHeading h3{margin:0}
+.coverRatio{border:1px solid #ffffff50;border-radius:24px;background:#061c38a8;color:white;backdrop-filter:blur(8px);padding:4px 11px;white-space:nowrap;font:500 12px/1.4 Arial,sans-serif}
+.coverHeading{margin:24px 0 10px}
+#lessons .coverNotice{display:block;margin:6px 0 14px;color:#124a8c}
+.covers .coverChoice{position:relative;min-width:0;border-radius:15px;transition:border-color .18s}
+.covers .coverChoice img{aspect-ratio:16/9;object-position:50% 35%}
+.coverChoice:hover{border-color:#9bb7db}
+.coverChoice[aria-pressed=true]:after{content:'✓';position:absolute;right:10px;top:10px;border-radius:50%;background:#104faf;color:white;box-shadow:0 0 0 2px white;width:22px;line-height:22px;text-align:center}
+@container(max-width:520px){.covers{grid-template-columns:repeat(2,minmax(0,1fr))}}
