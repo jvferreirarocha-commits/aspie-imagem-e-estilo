@@ -72,9 +72,23 @@ function play(){video.play().catch(update)}
 video.addEventListener('playing',update);
 video.addEventListener('pause',update);
 video.addEventListener('error',()=>control.hidden=true);
-control.onclick=()=>video.paused?play():video.pause();
-if(matchMedia('(prefers-reduced-motion: reduce)').matches) update();
-else play();
+const heroMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let heroVisible=false,heroEnabled=!heroMotion.matches;
+function syncHero(){
+ if(!heroEnabled||!heroVisible||document.hidden)video.pause();
+ else if(video.paused)play();
+}
+control.onclick=()=>{
+ heroEnabled=video.paused;
+ syncHero();
+};
+heroMotion.addEventListener('change',e=>{if(e.matches){heroEnabled=false;syncHero()}});
+document.addEventListener('visibilitychange',syncHero);
+new IntersectionObserver(([entry])=>{
+ heroVisible=entry.isIntersecting;
+ syncHero();
+}).observe(video);
+if(!heroEnabled)update();
 
 const bar=$('header'), logo=$('header img'), aboutSection=$('#sobre');
 const darkLogo=new Image();
