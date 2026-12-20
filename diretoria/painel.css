@@ -16,6 +16,10 @@ h2,.number,.amount{margin:0;font:400 clamp(25px,2.35cqw,37px)/1.15 Playfair,Geor
 #date{width:36%;font-size:14px;line-height:1.6}
 .number{display:block;font-size:clamp(62px,5.9cqw,94px);line-height:1.15}
 #date .number{color:#104faf;margin:5px 0}
+@container(width > 1030px){
+ #date{display:grid;gap:5px}
+ #date .number{margin:0;transform:translateY(var(--date-offset,-.15em))}
+}
 #queue{flex:1;display:grid;gap:8px;border-left:1px solid #10244120;padding-left:5%}
 #queue button{justify-content:flex-start;background:#edf3fa;font-size:14px;text-align:left;padding:10px 14px;height:auto;min-height:42px}
 #queue button:after{content:'›';margin-left:auto;color:#496384;font-size:19px}

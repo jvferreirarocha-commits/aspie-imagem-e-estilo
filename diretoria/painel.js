@@ -211,7 +211,16 @@ const shift=n=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+n,15)
 const month=fmt(now,{month:'long'})
 const cap=s=>s[0].toUpperCase()+s.slice(1)
 add($('#date'),'span',cap(fmt(now,{weekday:'long'})))
-add($('#date'),'strong',now.getDate(),'number')
+const dayNumber=add($('#date'),'strong',now.getDate(),'number')
+// Playfair usa algarismos com alturas e descendentes diferentes.
+document.fonts.ready.then(()=>{
+ const ctx=document.createElement('canvas').getContext('2d')
+ if(!ctx)return
+ ctx.font='400 100px '+getComputedStyle(dayNumber).fontFamily
+ const m=ctx.measureText(dayNumber.textContent)
+ const offset=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent-m.fontBoundingBoxAscent+m.fontBoundingBoxDescent)/200
+ if(Number.isFinite(offset))dayNumber.style.setProperty('--date-offset',offset+'em')
+})
 add($('#date'),'span',cap(month)+t(' de ',' ',' de ')+now.getFullYear())
 const names=['Nara Pinto','Bia Lima','Leo Matos','Luiza Reis','Clara Rocha','Rita Dias','Iara Alves','Paula Leal','Dora Martins','Alice Souza','Raquel Castro','Lara Dias','Julia Luz','Maria Porto']
 const queues=[
