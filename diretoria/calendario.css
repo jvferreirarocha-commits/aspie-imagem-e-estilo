@@ -129,3 +129,13 @@
  #agEditor .agOptions{grid-template-columns:1fr}
  #agEditor .agSave button{font-size:12px;padding-inline:8px}
 }
+#agEditor .agEventActions{margin-top:20px;padding-top:18px;border-top:var(--agBorder);gap:10px}
+#agEditor form .agEventActions{margin-top:0;padding-top:0;border:0}
+#agEditor .agEventActions button{flex:1 1 auto}
+#boardCalendar .agEventActions .danger{border-color:#a73b302e;color:#9e3529}
+#boardCalendar .agEventActions .danger:hover{background:#fff0ea}
+#agRemove{width:min(450px,92vw);overflow-wrap:anywhere}
+#agRemove .agLine{margin-top:22px}
+#boardCalendar .agDestructive{background:#a43429;color:white}
+#boardCalendar .agDestructive:hover{background:#82291f}
+#agRemove button:focus-visible{outline-color:#175bb3}

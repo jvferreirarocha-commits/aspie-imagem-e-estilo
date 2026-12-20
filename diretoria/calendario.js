@@ -57,7 +57,12 @@ function setupBoardCalendar({$,members,render}){
    b.title=[fmt(dt,{dateStyle:'full'}),...items.map(i=>i.time+' '+i.title)].join(' · ')
    b.setAttribute('aria-label',b.title)
    b.innerHTML=`<b>${dt.getDate()}</b>${items.slice(0,2).map(i=>`<span class="${i.kind}"><time>${esc(i.time)}</time> ${esc(i.title)}</span>`).join('')}${items.length>2?'<small>+'+(items.length-2)+'</small>':''}`
-   b.onclick=()=>open(iso);q('.agGrid').append(b)
+   b.onclick=e=>{
+    const index=[...b.querySelectorAll('span')].indexOf(e.target.closest('span'))
+    open(iso)
+    if(index>=0)q('[data-meet="'+index+'"]')?.click()
+   }
+   q('.agGrid').append(b)
   }
   for(const [id,v] of [['prev',-1],['next',1]]){
    q('[data-ag="'+id+'"]').setAttribute('aria-label',v===1?'Próximo mês':'Mês anterior')
@@ -94,7 +99,7 @@ function setupBoardCalendar({$,members,render}){
    if(!btn)return
    const i=[...daily,...upcoming][Number(btn.dataset.meet)]
    if(i.lesson)showLesson(i)
-   else showEvent(i.record,i.date)
+   else showEvent(i.record,i.date,true)
   }
   if(record||blank)showEvent(record,day)
  }
@@ -130,10 +135,10 @@ function setupBoardCalendar({$,members,render}){
   on('return',()=>q('#agDialog').close())
   displayDialog()
  }
- function showEvent(record,date){
+ function showEvent(record,date,details=false){
   current=record||null;language=0;dirty=false
   x=current?structuredClone((!personal&&current.draft)||current.live):base(date)
-  editor('',personal&&!!current)
+  editor('',details)
   displayDialog()
  }
  function picker(){
@@ -177,14 +182,48 @@ function setupBoardCalendar({$,members,render}){
   catch{return alert('Não foi possível salvar neste navegador.')}
   rows=next;dirty=false;render()
   aspieAdmin.log('Calendário',action,x.names[0]||'Evento')
+  if(!record){open(day,null,false,current.live?'Evento excluído.':'Rascunho excluído.');return}
   personal=false
   open(x.date,null,false,action==='Publicou evento'?'Evento publicado.':action==='Salvou rascunho'?'Rascunho salvo.':'Agenda atualizada.')
+ }
+ function removeEvent(){
+  const saved=current.live||current.draft
+  const name=saved.names[0]||'Sem título'
+  const dlg=document.createElement('dialog')
+  dlg.id='agRemove'
+  dlg.setAttribute('aria-labelledby','agRemoveTitle')
+  dlg.setAttribute('aria-describedby','agRemoveText')
+  dlg.innerHTML=`<h2 id="agRemoveTitle">${current.live?'Excluir evento?':'Excluir rascunho?'}</h2>
+   <p><strong>${esc(name)}</strong><br>${fmt(dayDate(saved.date),{dateStyle:'long'})} às ${esc(saved.time)}</p>
+   <p id="agRemoveText">${current.live?'O evento será removido de todas as agendas. ':''}${current.live&&current.draft?'O rascunho vinculado também será excluído. ':''}Esta ação não pode ser desfeita.</p>
+   <div class="agLine">${button('keep','Cancelar')}${button('confirmRemove','Confirmar exclusão','agDestructive')}</div>`
+  root.append(dlg)
+  dlg.onclose=()=>dlg.remove()
+  on('keep',()=>dlg.close())
+  on('confirmRemove',()=>{
+   dlg.close()
+   persist(null,current.live?'Excluiu evento':'Excluiu rascunho')
+  })
+  dlg.showModal()
  }
  function editor(msg,viewOnly){
   const panel=q('#agEditor')
   if(viewOnly){
-   panel.innerHTML=current?`<span class="label">Seu compromisso</span><h2>${esc(A.title(x))}</h2><p>${esc([x.time,x.format,x.city,x.place].filter(Boolean).join(' · '))}</p><p>${esc(x.about)}</p>${[x.online,x.signup].map((s,i)=>A.safeLink(s)?`<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${i?'Inscrição':'Entrar no evento'} ↗</a>`:'').join('')}${button('manageEvent','Abrir na gestão')}`:'<h2>Minha agenda</h2><p>Aqui aparecem as aulas e os eventos que incluem a sua conta. Selecione um compromisso no calendário.</p>'
-   on('manageEvent',()=>{personal=false;open((current.draft||current.live).date,current)})
+   const status=!current.live?'Rascunho':current.draft?'Evento com rascunho':'Evento publicado'
+   panel.innerHTML=`<span class="label">${status}</span><h2>${esc(A.title(x)||'Sem título')}</h2>
+    <div class="agLessonDate">${fmt(dayDate(x.date),{dateStyle:'full'})}<br>${esc(x.time)} · Horário de Brasília</div>
+    <strong>${esc([x.format,x.city].filter(Boolean).join(' · '))}</strong>
+    ${x.place?'<p>'+esc(x.place)+'</p>':''}${x.about?'<p>'+esc(x.about)+'</p>':''}
+    ${[x.online,x.signup].map((s,i)=>A.safeLink(s)?`<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${i?'Inscrição':'Entrar no evento'} ↗</a>`:'').join('')}
+    <div class="agLine agEventActions">${button('manageEvent','Editar evento','navy')}${button('delete',current.live?'Excluir evento':'Excluir rascunho','danger')}</div>`
+   on('manageEvent',()=>{
+    x=structuredClone(current.draft||current.live)
+    editor('',false)
+    panel.querySelector('h2').id='agTitle'
+    panel.scrollTop=0
+    panel.querySelector('[name=title]').focus({preventScroll:true})
+   })
+   on('delete',removeEvent)
    return
   }
   persons=people()
@@ -201,7 +240,7 @@ function setupBoardCalendar({$,members,render}){
    <label id="agNotify">Avisar no sino dos associados<input type="checkbox" role="switch" name="notify" ${x.notify?'checked':''}></label>
    <small role="status" id="agMsg">${esc(msg)}</small>
    <div class="agLine agSave">${button('draft','Salvar rascunho')}${button('publish',current?.live?'Atualizar evento':'Publicar','navy')}</div>
-   ${current?.live?button('unpublish','Despublicar','danger'):current?button('delete','Excluir rascunho','danger'):''}
+   ${current?`<div class="agLine agEventActions">${current.live?button('unpublish','Despublicar'):''}${button('delete',current.live?'Excluir evento':'Excluir rascunho','danger')}</div>`:''}
    ${current?.live&&['members','all'].includes(current.live.audience)?button('album','Criar álbum na Galeria ↗'):''}</form>`
   const form=q('form'),f=form.elements
   form.onsubmit=e=>e.preventDefault()
@@ -240,13 +279,13 @@ function setupBoardCalendar({$,members,render}){
    if(confirm('Publicar “'+x.names[0]+'” em '+x.date.split('-').reverse().join('/')+' às '+x.time+'?\n\n'+who))persist({id:x.id,live},'Publicou evento')
   })
   on('unpublish',()=>{if(sync()&&confirm('Remover o evento das agendas e mantê-lo como rascunho?'))persist({id:x.id,draft:x},'Despublicou evento')})
-  on('delete',()=>{if(confirm('Excluir este rascunho?'))persist(null,'Excluiu rascunho')})
+  on('delete',removeEvent)
   on('album',()=>{if(clean()){dirty=false;location.hash='galeria/evento/'+x.id}})
  }
  function route(){
   const [path,id]=location.hash.split('/')
   root.hidden=path!=='#calendario'
-  if(root.hidden){q('#agPicker')?.close();q('#agDialog')?.close();dirty=false;nav.removeAttribute('aria-current');return}
+  if(root.hidden){q('#agRemove')?.close();q('#agPicker')?.close();q('#agDialog')?.close();dirty=false;nav.removeAttribute('aria-current');return}
   $('#inicio').hidden=true;$('#home').removeAttribute('aria-current');nav.setAttribute('aria-current','page')
   document.title='Calendário | ASPIE'
   if(dirty&&(!id||!clean())){history.replaceState(null,'','#calendario');return}
