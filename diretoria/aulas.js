@@ -8,7 +8,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
  const recorded=c=>!!(c.recording||c.video)
  const type=c=>!c.published?4:recorded(c)?3:lessonEnd(c)<=Date.now()?2:1
  const date=c=>c.start?c.start.slice(0,10).split('-').reverse().join('/')+' · '+lessonTime(c):'Sem data'
- const material=c=>Number(!!c.material)+Number(!!c.pdf)
+ const material=c=>Number(!!c.material)+Number(!!c.pdf)+(c.files?.length||0)
  const count=c=>({1:38,2:12,3:7}[c.id]||0)+Number(!!read('aspie:000:aulas:1')[c.id]?.yes)
  const categories=()=>aspieAdmin.config().topics
  const newId=()=>Math.max(Date.now(),...lessonsDB.map(c=>c.id))+1
@@ -21,8 +21,8 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    const raw=JSON.stringify(next)
    localStorage.setItem(lessonKey,raw)
    revision=raw
-   const used=new Set(next.flatMap(c=>[c.video?.id,c.pdf?.id]))
-   for(const old of lessonsDB)for(const f of [old.video,old.pdf])if(f&&!used.has(f.id))lessonAsset(f.id,null).catch(()=>{})
+   const used=new Set(next.flatMap(c=>[c.video?.id,c.pdf?.id,...(c.files||[]).map(f=>f.id)]))
+   for(const old of lessonsDB)for(const f of [old.video,old.pdf,...(old.files||[])])if(f&&!used.has(f.id))lessonAsset(f.id,null).catch(()=>{})
    lessonsDB=next;syncLessons();render();return true
   }catch{alert('Não foi possível salvar neste navegador. Verifique o espaço disponível.');return false}
  }
@@ -42,6 +42,8 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
   const id=location.hash.split('/')[1],current=lessonsDB.find(c=>String(c.id)===id)
   if(current||id==='nova'){
    draft=current?structuredClone(current):{...lessonDefaults,id:newId(),steps:[],alerts:[true,false,false],title:'',published:false}
+   if(draft.pdf){draft.files=[draft.pdf,...(draft.files||[])];delete draft.pdf}
+   draft.files??=[]
    tab=0;editor()
   }else list()
  }
@@ -97,7 +99,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
     if(type(c)===1)badge(count(c)+' presenças',4)
     if(type(c)===2)badge('Falta a gravação',2)
     if(type(c)===3)badge(c.video?'Vídeo':'Gravação no Zoom',4)
-    if(c.published)badge(['Sem material','1 material','2 materiais'][material(c)],material(c)?4:1)
+    if(c.published)badge(material(c)>1?material(c)+' materiais':material(c)?'1 material':'Sem material',material(c)?4:1)
     const actions=box(row,'bar')
     btn(actions,'Editar',open)
     const more=btn(actions,'•••',()=>options(c),'more');more.ariaLabel='Mais opções de '+c.title
@@ -116,7 +118,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
     btn(content,'Confirmar',()=>{
      const next=structuredClone(lessonsDB)
      const i=next.findIndex(x=>x.id===c.id)
-     if(action==='Duplicar')next.push({...next[i],id:Math.max(Date.now(),newId()),title:c.title+' (cópia)',published:false,start:'',url:''})
+     if(action==='Duplicar')next.push({...next[i],id:Math.max(Date.now(),newId()),title:c.title+' (cópia)',published:false,start:'',day:'',hour:'19:30',url:'',video:undefined,recording:'',duration:''})
      else if(action==='Excluir')next.splice(i,1)
      else next[i].published=false
      if(!persist(next))return
@@ -133,16 +135,39 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
   const heading=box(root,'headbar editHead')
   const name=add(heading,'h2',c.title||'Nova aula','headline')
   btn(heading,'Pré-visualizar',()=>{show('Pré-visualização');preview(content);add(content,'p',c.desc);if(c.video)player(content,c.video)})
-  tabs(['Aula','Sobre a aula','Materiais','Presenças · '+count(c)],tab,i=>{tab=i;editor()})
+  function switchTab(i){
+   tab=i;editor();root.scrollIntoView({block:'start'})
+  }
+  tabs(['Aula','Sobre a aula','Materiais','Gravação','Presenças · '+count(c)],tab,switchTab)
   const layout=box(root,'workbench'),left=box(layout,'lessonStack'),right=box(layout,'lessonStack side')
   const scene=box(right,'')
   function preview(p){
    const card=box(p,'coursePreview')
-   add(card,'div',recorded(c)?'Aula gravada':'Próxima aula ao vivo','label')
+   const photo=add(card,'img');photo.src=c.img;photo.alt=''
+   add(card,'div',recorded(c)?'Aula gravada':lessonEnd(c)<=Date.now()?'Aula realizada':Date.parse(c.start)<=Date.now()?'Ao vivo':'Próxima aula ao vivo','label')
    add(card,'h2',c.title||'Título da aula')
    add(card,'div',c.name?'Com '+c.name:'Palestrante a definir')
+   if(c.desc)add(card,'p',c.desc)
    add(card,'strong',date(c))
-   add(card,'span',recorded(c)?'Assistir à aula':type(c)===2?'Gravação em breve':'Confirmar presença','sampleCTA')
+   if(p!==scene)return
+   const controls=box(card,'bar')
+   const picker=add(card,'input');picker.type='file';picker.hidden=true;picker.accept='image/jpeg,image/png,image/webp'
+   btn(controls,'Trocar capa',()=>picker.click())
+   btn(controls,'Editar textos',()=>{switchTab(0);root.querySelector('.lessonStack input').focus()},'editCopy')
+   picker.onchange=async()=>{
+    const file=picker.files[0];if(!file||busy)return
+    if(!picker.accept.split(',').includes(file.type))return alert('Escolha uma imagem JPG, PNG ou WebP.')
+    busy=true
+    try{
+     const img=await createImageBitmap(file),canvas=document.createElement('canvas')
+     const scale=Math.min(1,1600/img.width,1200/img.height)
+     canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale)
+     canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
+     const src=canvas.toDataURL('image/webp',.82)
+     if(draft===c&&root.isConnected&&root.querySelector('.workbench')){c.img=src;dirty=true;editor()}
+    }catch{alert('Não foi possível abrir a imagem. Escolha outra capa.')}
+    finally{busy=false}
+   }
   }
   function refresh(){dirty=true;name.textContent=c.title||'Nova aula';scene.replaceChildren();preview(scene)}
   function field(p,label,k,type='text',hint=''){
@@ -181,7 +206,22 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    add(area,'small','Arquivo local, disponível apenas neste navegador.')
   }
   function materials(){
-   const area=block('Roteiro de prática')
+   const area=block('Materiais')
+   add(area,'small','Adicione slides, documentos e imagens antes ou depois da aula.')
+   const input=add(area,'input');input.type='file';input.multiple=true;input.hidden=true
+   input.accept='.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.webp'
+   btn(area,'＋ Adicionar arquivos',()=>input.click(),'solid')
+   input.onchange=()=>{
+    const files=Array.from(input.files)
+    if(files.some(f=>!f.size||!input.accept.split(',').includes('.'+f.name.split('.').pop().toLowerCase())))return alert('Selecione PDFs, apresentações, documentos, planilhas ou imagens válidas.')
+    c.files.push(...files);dirty=true;editor()
+   }
+   c.files.forEach((file,i)=>{
+    const row=box(area,'attachment row')
+    add(row,'strong',file.name)
+    btn(row,'Remover',()=>{c.files.splice(i,1);dirty=true;editor()},'link')
+   })
+   add(area,'h3','Notas de apoio')
    const steps=box(area,'stepsEdit')
    function move(i,j){
     if(j<0||j>=c.steps.length)return
@@ -203,10 +243,10 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
     })
    }
    draw()
-   btn(area,'＋ Adicionar passo',()=>{c.steps.push('');dirty=true;draw();steps.lastChild.querySelector('textarea').focus()})
-   toggle(area,'Mostrar roteiro nos materiais',!!c.material,v=>c.material=v)
-   toggle(area,'Permitir download do roteiro',c.download!==false,v=>c.download=v)
-   attachment(area,'pdf','Anexar PDF')
+   btn(area,'＋ Adicionar nota',()=>{c.steps.push('');dirty=true;draw();steps.lastChild.querySelector('textarea').focus()})
+   toggle(area,'Exibir notas nos materiais',!!c.material,v=>c.material=v)
+   toggle(area,'Permitir download das notas',c.download!==false,v=>c.download=v)
+
   }
   if(tab===0){
    const general=block()
@@ -220,7 +260,10 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    d.value=c.day??c.start?.slice(0,10)??'';h.value=c.hour??c.start?.slice(11,16)??'19:30'
    d.oninput=h.oninput=()=>{c.day=d.value;c.hour=h.value;c.start=c.day&&c.hour?c.day+'T'+c.hour+':00-03:00':'';refresh()}
    const minutes=field(dates,'Duração (min)','minutes','number');minutes.min=1;minutes.max=1440
-   field(general,'Link da transmissão ao vivo','url','url','https://zoom.us/j/…')
+   field(general,'Link da aula ao vivo','url','url','https://zoom.us/j/… ou outro link de reunião')
+   add(general,'small','Ao publicar, a aula entra no calendário. O acesso à sala é liberado no horário de início.')
+   field(general,'Descrição','desc','textarea','O que o associado vai aprender?')
+  }else if(tab===3){
    const rec=block('Gravação')
    const choices=box(rec,'bar')
    for(const [id,text] of [['file','Enviar vídeo'],['link','Link do Zoom']]){
@@ -233,10 +276,10 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
     field(rec,'Duração da gravação','duration','text','1:18:04')
     add(rec,'small','Para gravações protegidas, compartilhe o código separadamente com os associados.')
    }
-   materials()
+
   }else if(tab===1){
    const about=block('Sobre a aula')
-   field(about,'Descrição','desc','textarea','O que o associado vai aprender?')
+
    field(about,'Sobre o palestrante','bio','textarea')
    add(about,'h3','Capa da aula')
    const covers=box(about,'covers')
@@ -265,20 +308,16 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
   preview(scene)
   const publish=add(right,'section'),bar=box(publish,'row')
   add(bar,'h2','Publicação');add(bar,'span',c.published?'Publicada':'Rascunho','flagStatus '+(c.published?'s0':'s4'))
-  add(publish,'h3','Quem vê')
-  ;['Associados','Associados em dia'].forEach((label,i)=>{
-   const wrap=add(publish,'label',null,'check'),el=add(wrap,'input');el.type='radio';el.name='audience';el.checked=c.audience===i+1
-   el.onchange=()=>{c.audience=i+1;dirty=true};add(wrap,'span',label)
-  })
-  add(publish,'h3','Avisar sobre a aula')
+  add(publish,'h3','Enviar notificações por')
   ;['Plataforma','E-mail','WhatsApp'].forEach((label,i)=>toggle(publish,label,c.alerts[i],v=>c.alerts[i]=v))
   add(publish,'small','O aviso na plataforma é local. E-mail e WhatsApp ainda não estão conectados.')
-  const error=add(publish,'small','','error');error.role='alert'
-  const actions=box(publish,'bar saveRow')
+  const dock=box(root,'lessonDock')
+  const error=add(dock,'small','','error');error.role='alert'
+  const actions=box(dock,'bar saveRow')
   function fail(text){error.textContent=text;error.scrollIntoView({block:'nearest'})}
   async function save(published){
    if(busy)return
-   const item=structuredClone(c)
+   const item=structuredClone(c);item.audience=2
    item.title=item.title.trim();item.name=item.name.trim();item.steps=item.steps.map(s=>s.trim()).filter(Boolean)
    if(!item.title)return fail('Informe o título na aba Aula.')
    if(published&&(!item.name||!item.start||!(item.minutes>0&&item.minutes<=1440)))return fail('Preencha palestrante, data, horário e duração na aba Aula.')
@@ -292,17 +331,19 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
     }catch{return fail(k==='url'?'Informe um link HTTPS para a transmissão.':'Confira o link HTTPS da gravação no Zoom.')}
    }
    if(!item.steps.length)item.material=false
+   if(recorded(item)&&lessonEnd(item)>Date.now())return fail('Para uma aula futura, remova a gravação e use o link da aula ao vivo.')
    if(item.video&&!item.minutes)return fail('Informe a duração do vídeo.')
    if(recorded(item)&&!item.duration)item.duration=item.minutes+' min'
    if(!published&&c.published&&!confirm('Retirar esta aula da área dos associados e salvar como rascunho?'))return
    busy=true
    const created=[]
    try{
-    for(const k of ['pdf','video'])if(item[k] instanceof Blob){
+    root.inert=true
+    for(const [target,k] of [[item,'video'],...item.files.map((_,i)=>[item.files,i])])if(target[k] instanceof Blob){
      error.textContent='Salvando arquivo neste navegador…'
      const id=crypto.randomUUID()
-     await lessonAsset(id,item[k]);created.push(id)
-     item[k]={id,name:item[k].name}
+     await lessonAsset(id,target[k]);created.push(id)
+     target[k]={id,name:target[k].name}
     }
     item.published=published
     if(published&&!c.published)item.announced=Date.now()
@@ -313,10 +354,10 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    }catch{
     created.forEach(id=>lessonAsset(id,null).catch(()=>{}))
     fail('Não foi possível salvar. Verifique o espaço ou se há alterações em outra aba.')
-   }finally{busy=false}
+   }finally{busy=false;root.inert=false}
   }
-  btn(actions,'Salvar rascunho',()=>save(false))
-  btn(actions,c.published?'Salvar':'Publicar',()=>save(true),'solid')
+  btn(actions,c.published?'Despublicar':'Salvar rascunho',()=>save(false))
+  btn(actions,c.published?'Salvar alterações':'Publicar aula',()=>save(true),'solid')
  }
  route()
 }

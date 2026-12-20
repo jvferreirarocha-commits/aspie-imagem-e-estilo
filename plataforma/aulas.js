@@ -99,7 +99,7 @@ function setupSchool({q,t,key,calendar}){
  }
  function hero(c){
   const live=Date.now()>=c.date
-  return `<div class="ls-hero"><img src="${escape(c.img)}" alt=""><div class="ls-copy"><div class="eyebrow"><i></i>${live?'Ao vivo':'Próxima aula ao vivo'}</div><h2><a href="#aulas/${c.id}">${escape(c.title)}</a></h2><p>Com ${escape(c.name)}</p><p>${escape(c.desc)}</p><div class="ls-date">${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18')}${date(c)} &nbsp; · &nbsp; ${lessonTime(c)} (Brasília)</div><div class="ls-actions">${live?c.url?`<a href="${escape(c.url)}">Entrar na aula</a>`:'Link de transmissão indisponível':rsvp(c)}${active?'':`<a href="#aulas/${c.id}">Ver aula →</a>`}</div></div>${live?'':'<div class="ls-clock"></div>'}</div>`
+  return `<div class="ls-hero"><img src="${escape(c.img)}" alt=""><div class="ls-copy"><div class="eyebrow"><i></i>${live?'Ao vivo':'Próxima aula ao vivo'}</div><h2><a href="#aulas/${c.id}">${escape(c.title)}</a></h2><p>Com ${escape(c.name)}</p><p>${escape(c.desc)}</p><div class="ls-date">${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18')}${date(c)} &nbsp; · &nbsp; ${lessonTime(c)} (Brasília)</div><div class="ls-actions">${live?c.url?`<a target="_blank" rel="noopener noreferrer" href="${escape(c.url)}">Entrar na aula</a>`:'Link de transmissão indisponível':rsvp(c)}${active?'':`<a href="#aulas/${c.id}">Ver aula →</a>`}</div></div>${live?'':'<div class="ls-clock"></div>'}</div>`
  }
  function tick(){
   const c=active||next()[0],el=root.querySelector('.ls-clock')
@@ -110,15 +110,17 @@ function setupSchool({q,t,key,calendar}){
   if(m<=0){route();return}
   el.innerHTML=[Math.floor(m/1440),Math.floor(m/60)%24,m%60].map((v,i)=>`<span>${String(v).padStart(2,'0')}<small>${['dias','horas','min'][i]}</small></span>`).join('')
  }
- const hasFile=c=>!!(c.material||c.pdf)
+ const attachments=c=>[...(c.pdf?[c.pdf]:[]),...(c.files||[])]
+ const fileCount=c=>Number(!!c.material)+attachments(c).length
+ const hasFile=c=>fileCount(c)>0
  function resources(c){
   if(!hasFile(c))return '<span class="ls-pending">Sem material publicado</span>'
-  const pdf=c.pdf?`<button class="ls-rsvp" data-pdf="${c.id}">Baixar PDF</button>`:''
+  const pdf=attachments(c).map((file,i)=>`<button class="ls-asset" data-pdf="${c.id}" data-index="${i}">↓ Baixar ${escape(file.name)}</button>`).join('')
   if(!c.material)return pdf
   const file=[c.title,c.desc,...c.steps.map((s,i)=>`${i+1}. ${s}`),'Minhas anotações'].join('\n\n')
-  return pdf+`<details class="ls-file"><summary>${icon('M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h5')}Ver roteiro ${icon('M6 9l6 6 6-6')}</summary>
-   <div><b>Roteiro de prática · TXT</b><ol>${c.steps.map(s=>`<li>${escape(s)}</li>`).join('')}</ol></div></details>
-   ${c.download===false?'':`<a class="ls-download"  download="ASPIE-${c.id}.txt" aria-label="Baixar roteiro de ${escape(c.title)}" title="Baixar roteiro (TXT)" href="data:text/plain;charset=utf-8,${encodeURIComponent(file)}">${icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5')}</a>`}`
+  return pdf+`<details class="ls-file"><summary>${icon('M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h5')}Ver notas ${icon('M6 9l6 6 6-6')}</summary>
+   <div><b>Notas de apoio · TXT</b><ol>${c.steps.map(s=>`<li>${escape(s)}</li>`).join('')}</ol></div></details>
+   ${c.download===false?'':`<a class="ls-download"  download="ASPIE-${c.id}.txt" aria-label="Baixar notas de ${escape(c.title)}" title="Baixar notas (TXT)" href="data:text/plain;charset=utf-8,${encodeURIComponent(file)}">${icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5')}</a>`}`
  }
  function materials(arr,upcoming,controls){
   const period=c=>upcoming.includes(c)?'Próximas':'Realizadas'
@@ -151,7 +153,7 @@ function setupSchool({q,t,key,calendar}){
   list()
  }
  function details(c){
-  root.innerHTML=`<a class="ls-back" href="${paths[filter]}">← Voltar para aulas</a><div class="ls-row"><h1>${escape(c.title)}</h1>${fav(c)}</div><p>${escape(c.name)} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.recording?escape(c.duration)+(c.video?'':' · Zoom'):lessonTime(c)+' · Brasília'}</p>${pills(['Aula','Sobre a aula','Materiais'+(hasFile(c)?' (1)':''),'Minhas dúvidas'],tab)}
+  root.innerHTML=`<a class="ls-back" href="${paths[filter]}">← Voltar para aulas</a><div class="ls-row"><h1>${escape(c.title)}</h1>${fav(c)}</div><p>${escape(c.name)} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.recording?escape(c.duration)+(c.video?'':' · Zoom'):lessonTime(c)+' · Brasília'}</p>${pills(['Aula','Sobre a aula','Materiais'+(hasFile(c)?' ('+fileCount(c)+')':''),'Minhas dúvidas'],tab)}
   <div id="ls-watch">${c.recording?recording(c):next().includes(c)?hero(c):'<p>A gravação estará disponível em breve.</p>'}</div>
   <div id="ls-panel"></div>${section('Você também pode gostar',courses.filter(x=>x.cat===c.cat&&x!==c).slice(0,4))}`
   if(c.video)openLessonFile(c.video,q('#ls-watch video'))
@@ -164,7 +166,7 @@ function setupSchool({q,t,key,calendar}){
   if(!tab)return
   const steps=`<ol>${c.steps.map(s=>`<li>${escape(s)}</li>`).join('')}</ol>`
   if(tab!==0)q('#ls-watch video')?.pause()
-  if(tab===1)box.innerHTML=`<span class="eyebrow">${escape(c.cat)}</span><h2>${escape(c.name)}</h2><p>${escape(c.desc)}</p>${steps}<p>${escape(c.bio)}</p>`
+  if(tab===1)box.innerHTML=`<span class="eyebrow">${escape(c.cat)}</span><h2>${escape(c.name)}</h2><p>${escape(c.desc)}</p>${c.material?steps:""}<p>${escape(c.bio)}</p>`
   if(tab===2)box.innerHTML='<h2>Materiais da aula</h2><div class="ls-material ls-single">'+resources(c)+'</div>'
   if(tab===3){
    box.innerHTML=`<h2>Minhas dúvidas</h2><p>Converse com a diretoria sobre esta aula.</p><div id="ls-history"></div><form><textarea maxlength="2000" required placeholder="Escreva sua dúvida sobre esta aula…" aria-label="Sua dúvida"></textarea><div class="ls-actions"><button class="ls-rsvp">Enviar mensagem</button><button type="button" id="ls-chat">Ver conversa</button><button type="button" id="ls-draft">Salvar rascunho</button></div><p role="status"></p></form>`
@@ -198,7 +200,7 @@ function setupSchool({q,t,key,calendar}){
  root.onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
-  if(b.dataset.pdf){openLessonFile(byId(b.dataset.pdf).pdf);return}
+  if(b.dataset.pdf){openLessonFile(attachments(byId(b.dataset.pdf))[b.dataset.index]);return}
   if(b.hasAttribute('data-clear')){criteria={};query='';root.querySelector('input').value='';list();return}
   const {love,presence,step,tab:n}=b.dataset
   if(love){
