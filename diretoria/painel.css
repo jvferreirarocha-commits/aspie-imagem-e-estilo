@@ -93,3 +93,18 @@ label{display:grid;gap:6px;font-size:14px;margin:15px 0}
 @media(max-width:350px){.brand{width:46px}h1{font-size:11px;max-width:63px}#language .caret{display:none}#language{min-width:30px}}
 body #sidebar:has(.boardLinks){overflow:hidden}
 .boardLinks{flex:1 1 auto;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff42 transparent;padding:3px 3px 12px;margin:-3px -3px 0}
+
+#profile{position:relative;overflow:hidden}
+#profile>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#content .boardPhoto{display:grid;justify-items:center;gap:12px;padding-top:18px}
+.boardPhoto .photoCircle{display:grid;place-items:center;width:min(44vw,172px);aspect-ratio:1;overflow:hidden;border-radius:50%;background:#f6f2eb;font:48px Georgia;box-shadow:0 0 0 4px white,0 0 0 5px #142f551f;margin-bottom:10px}
+.boardPhoto .photoCircle>*{width:100%;height:100%;display:block}
+.boardPhoto>div:last-child{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.boardPhoto small{color:#526077}
+.boardPhoto [role=alert]{color:#973e30;font-size:14px}
+.boardPhoto label{text-align:center;font-size:14px}
+.boardPhoto input[type=range]{display:block;accent-color:#143967;width:200px;margin:10px auto}
+.boardPhoto button.photoSave{background:#102e55;color:white}
+.boardPhoto button:disabled{opacity:.5;cursor:default}
+.boardPhoto [hidden]{display:none!important}
+#profile:has(img){width:auto;aspect-ratio:1}

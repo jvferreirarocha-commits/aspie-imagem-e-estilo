@@ -112,6 +112,82 @@ function button(parent,text,action,cls='pill'){
  const el=add(parent,'button',text,cls);el.type='button';el.onclick=action;return el
 }
 const modal=$('dialog'),content=$('#content')
+const photoKey=key+':photo',profile=$('#profile'),initials=profile.textContent
+function paintPhoto(){
+ const src=localStorage.getItem(photoKey)
+ profile.textContent=initials
+ if(src?.startsWith('data:image/jpeg;base64,')){
+  const img=new Image()
+  img.alt='';img.src=src
+  profile.replaceChildren(img)
+ }
+}
+paintPhoto()
+window.addEventListener('storage',e=>{if(e.key===photoKey||!e.key)paintPhoto()})
+const changePhoto=$('#changePhoto')
+changePhoto.textContent=t('Trocar foto de perfil','Change profile photo','Cambiar foto de perfil')
+changePhoto.onclick=()=>{
+ profile.focus()
+ show(changePhoto.textContent)
+ const box=add(content,'div',null,'boardPhoto')
+ const preview=add(box,'div',initials,'photoCircle')
+ const original=profile.querySelector('img')
+ if(original)preview.replaceChildren(original.cloneNode())
+ const file=add(box,'input')
+ file.type='file';file.accept='image/jpeg,image/png,image/webp';file.hidden=true
+ const pick=button(box,t('Escolher imagem','Choose image','Elegir imagen'),()=>file.click())
+ add(box,'small','JPG, PNG '+t('ou','or','o')+' WebP · 10 MB')
+ const error=add(box,'span')
+ error.setAttribute('role','alert')
+ const adjust=add(box,'label',t('Enquadramento','Framing','Encuadre'))
+ const slider=add(adjust,'input')
+ slider.type='range';slider.min=0;slider.max=100
+ adjust.hidden=true
+ const actions=add(box,'div')
+ let photo,bitmap
+ const remove=button(actions,t('Remover foto','Remove photo','Eliminar foto'),()=>{
+  preview.textContent=initials
+  photo=null;adjust.hidden=true;remove.hidden=true;savePhoto.disabled=false;error.textContent=''
+ })
+ remove.hidden=!original
+ button(actions,t('Cancelar','Cancel','Cancelar'),()=>modal.close())
+ const savePhoto=button(actions,t('Salvar','Save','Guardar'),()=>{
+  try{
+   if(photo) localStorage.setItem(photoKey,photo.toDataURL('image/jpeg',.89))
+   else localStorage.removeItem(photoKey)
+   paintPhoto();modal.close()
+  }catch{error.textContent=t('Não foi possível salvar neste navegador.','Unable to save in this browser.','No se pudo guardar en este navegador.')}
+ },'pill photoSave')
+ savePhoto.disabled=true
+ modal.addEventListener('close',()=>{bitmap?.close();profile.focus()},{once:true})
+ file.onchange=async()=>{
+  const image=file.files[0]
+  if(!image)return
+  file.value='';error.textContent=''
+  const unchanged=savePhoto.disabled
+  pick.disabled=remove.disabled=savePhoto.disabled=true
+  try{
+   if(!['image/jpeg','image/png','image/webp'].includes(image.type)||image.size>10485760)throw Error()
+   const next=await createImageBitmap(image)
+   if(!modal.open||!box.isConnected){next.close();return}
+   bitmap?.close();bitmap=next
+   const {width:w,height:h}=bitmap,s=Math.min(w,h)
+   photo=document.createElement('canvas');photo.width=photo.height=480
+   const ctx=photo.getContext('2d')
+   slider.value=50;adjust.hidden=w===h
+   slider.oninput=()=>{
+    const pos=slider.value/100
+    ctx.fillStyle='#f8f4ed';ctx.fillRect(0,0,480,480)
+    ctx.drawImage(bitmap,(w-s)*pos,(h-s)*pos,s,s,0,0,480,480)
+   }
+   slider.oninput();preview.replaceChildren(photo)
+   savePhoto.disabled=false;remove.hidden=false
+  }catch{
+   savePhoto.disabled=unchanged
+   error.textContent=t('Escolha uma imagem válida de até 10 MB.','Choose a valid image up to 10 MB.','Elige una imagen válida de hasta 10 MB.')
+  }finally{pick.disabled=remove.disabled=false}
+ }
+}
 function show(title){
  $('#title').textContent=title;content.replaceChildren()
  if(!modal.open)modal.showModal()
