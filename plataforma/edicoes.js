@@ -117,6 +117,8 @@ function magazineReader(reader,remember=()=>{},favorite=()=>{}){
   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation')
   frame.setAttribute('allow','autoplay; fullscreen')
   frame.referrerPolicy='no-referrer'
+  // foco na janela da revista, para as setas virarem as páginas; frame.focus() não basta, pois o dialog já focou o iframe vazio
+  frame.onload=()=>frame.contentWindow.focus()
   frame.src=target.href
   const external=add(full,'a','mag-external','Abrir em outra aba ↗')
   external.href=target.href;external.target='_blank';external.rel='noopener noreferrer'
