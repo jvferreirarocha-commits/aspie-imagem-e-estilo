@@ -70,7 +70,7 @@ function setupNewsBoard({$,state,save}){
   dirty=false;lang='pt';legacy=old
   x=structuredClone(r?.draft||r?.live||fresh())
   if(old){x.pt={title:old.first,body:old.second};dirty=true}
-  $('main').scrollTop=0
+  root.scrollTop=0
   root.innerHTML=`<div class="nbSticky"><div class="nbLine nbHead"><div><span class="label">Comunicados da diretoria</span><h2>Novidades</h2></div>${btn('new','＋ Novidade','navy')}</div>
    <div class="nbLine nbFilters"><div class="nbTools">${kinds.map((k,i)=>btn('tab'+i,k+(i===3?' · '+data.rows.filter(v=>v.draft).length:''))).join('')}</div>
    <input type="search" aria-label="Buscar novidades" placeholder="Buscar novidades"></div></div>

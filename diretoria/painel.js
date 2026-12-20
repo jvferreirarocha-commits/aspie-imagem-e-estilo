@@ -364,7 +364,9 @@ function shortcuts(open){
 quick.onclick=()=>shortcuts($('#actions').hidden)
 document.addEventListener('click',e=>{if(!quick.contains(e.target))shortcuts(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#actions').hidden){shortcuts(false);quick.focus()}})
-function quickRoute(){shortcuts(false);$('#quick').hidden=!['','#inicio'].includes(location.hash)}
-addEventListener('hashchange',quickRoute);quickRoute()
+addEventListener('hashchange',()=>shortcuts(false))
+$('#quick').addEventListener('focusout',e=>{
+ if(e.relatedTarget&&!$('#quick').contains(e.relatedTarget))shortcuts(false)
+})
 render()
 })()

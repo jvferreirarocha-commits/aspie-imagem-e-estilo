@@ -55,14 +55,15 @@
 @container(max-width:900px){.nbLayout{grid-template-columns:minmax(0,1fr)}.nbLeft{display:contents}#nbList{display:flex;overflow-x:auto}.nbPreview{grid-row:1}#nbList>button{flex:0 0 235px}#nbList>p{width:100%}}
 @container(max-width:540px){.nbSettings{grid-template-columns:1fr}#newsBoard .nbBtn{font-size:.8rem;padding:9px 12px}.nbFilters .nbTools{gap:5px}.nbActions>.nbTools{width:100%}.nbActions button{flex:1}.nbHead h2{font-size:34px}}
 
-#newsBoard{padding-top:0}
-.nbSticky{position:sticky;top:0;z-index:3;background:#f8f4edf7;backdrop-filter:blur(12px);padding:22px 0 15px;margin-bottom:20px;border-bottom:var(--nbEdge)}
+#newsBoard{padding-top:0;height:100%;overflow:auto;overscroll-behavior:contain;scroll-padding-top:220px;scrollbar-width:thin;scrollbar-color:#aebccd transparent}
+main:has(#newsBoard:not([hidden])){overflow:clip;padding:18px 12px 12px}
+@media(max-width:700px){main:has(#newsBoard:not([hidden])){padding:12px 8px 8px}}
+.nbSticky{position:sticky;top:0;z-index:3;background:#f8f4edf7;backdrop-filter:blur(12px);padding:5px 0 15px;margin-bottom:20px;border-bottom:var(--nbEdge)}
 .nbFilters{margin:15px 0 0}
 .nbLeft{position:static}
 #nbList{max-height:none;overflow:visible}
 #nbSample .nwArrow{display:none}
 #newsBoard textarea{field-sizing:content;resize:none;min-height:200px}
-main:has(#newsBoard:not([hidden])){scroll-padding-top:220px;scrollbar-width:thin;scrollbar-color:#aebccd transparent}
 @container(max-width:900px){
  .nbPreview{grid-row:1}
  #nbList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
