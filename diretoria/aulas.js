@@ -41,7 +41,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
   nav.setAttribute('aria-current','page');document.title=title+' | ASPIE'
   const id=location.hash.split('/')[1],current=lessonsDB.find(c=>String(c.id)===id)
   if(current||id==='nova'){
-   draft=current?structuredClone(current):{...lessonDefaults,id:newId(),steps:[],alerts:[true,false,false],title:'',published:false}
+   draft=current?structuredClone(current):{...lessonDefaults,cat:categories().includes(lessonDefaults.cat)?lessonDefaults.cat:categories()[0],id:newId(),steps:[],alerts:[true,false,false],title:'',published:false}
    if(draft.pdf){draft.files=[draft.pdf,...(draft.files||[])];delete draft.pdf}
    draft.files??=[]
    tab=0;editor()
@@ -118,7 +118,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
     btn(content,'Confirmar',()=>{
      const next=structuredClone(lessonsDB)
      const i=next.findIndex(x=>x.id===c.id)
-     if(action==='Duplicar')next.push({...next[i],id:Math.max(Date.now(),newId()),title:c.title+' (cópia)',published:false,start:'',day:'',hour:'19:30',url:'',video:undefined,recording:'',duration:''})
+     if(action==='Duplicar')next.push({...next[i],id:Math.max(Date.now(),newId()),cat:categories().includes(c.cat)?c.cat:categories()[0],title:c.title+' (cópia)',published:false,start:'',day:'',hour:'19:30',url:'',video:undefined,recording:'',duration:''})
      else if(action==='Excluir')next.splice(i,1)
      else next[i].published=false
      if(!persist(next))return

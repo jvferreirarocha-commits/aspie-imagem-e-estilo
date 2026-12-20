@@ -40,6 +40,7 @@ function setupFinance({$,members,brl,shift,now,t}){
  fold.onclick=()=>expand(sub.hidden)
  $('#payLink').onclick=()=>expand(true)
  function route(){
+  root.querySelector('#chargeDialog[open]')?.close()
   const page=location.hash.slice(1),active=Object.hasOwn(pages,page)
   root.hidden=!active
   for(const a of document.querySelectorAll('#payLink,#paySub a')){
@@ -119,7 +120,7 @@ function setupFinance({$,members,brl,shift,now,t}){
  }
  function focusDetail(){if($('main').clientWidth<900)$('#fdetail').scrollIntoView({block:'start'})}
  function charges(){
-  $('#fbody').innerHTML=`<div class="fgrid"><section><h2>Nova cobrança</h2><form id="fone">
+  $('#fbody').innerHTML=`<div class="fgrid chargeGrid"><section><h2>Nova cobrança</h2><form id="fone">
    <div id="ftabs"><button type="button" class="fbtn">Associado</button><button type="button" class="fbtn">Pessoa de fora</button></div>
    <div id="fpayer"></div>
    <label>Evento (opcional)<input name="eventName" list="fevents" placeholder="Buscar ou digitar evento" maxlength="100"></label><datalist id="fevents"><option>Encontro regional</option><option>Workshop de março</option></datalist>
@@ -128,8 +129,22 @@ function setupFinance({$,members,brl,shift,now,t}){
    <label>Forma de pagamento<select name="method">${options(['Pix','Cartão','Boleto'])}</select></label>
    <p>Registro local. Para receber, emita a cobrança no Asaas e vincule o link. A associação permanece inalterada.</p>
    <button class="fbtn primary">Registrar cobrança</button>
-  </form></section><section id="fdetail"></section></div>
-  <section class="flist"><h2>Últimas cobranças</h2><div id="frows"></div></section>`
+  </form></section>
+  <section class="chargeList"><h2>Últimas cobranças</h2>
+   <input type="search" id="chargeSearch" aria-label="Buscar cobranças" placeholder="Buscar pagador ou cobrança">
+   <div id="recentCharges"></div>
+  </section></div>
+  <dialog id="chargeDialog" aria-labelledby="chargeTitle">
+   <div class="fbar"><strong id="chargeTitle">Detalhes da cobrança</strong><button type="button" aria-label="Fechar detalhes">×</button></div>
+   <div id="fdetail"></div>
+  </dialog>`
+  const dialog=$('#chargeDialog'),search=$('#chargeSearch'),rows=$('#recentCharges')
+  dialog.querySelector('button').onclick=()=>dialog.close()
+  function openCharge(x){
+   detail(x)
+   dialog.showModal()
+   $('#fdetail').scrollTop=0
+  }
   const form=$('#fone'),f=form.elements,btns=root.querySelectorAll('#ftabs button')
   let external=false
   function payer(ext){
@@ -142,11 +157,16 @@ function setupFinance({$,members,brl,shift,now,t}){
   }
   const find=()=>members.find(m=>m.name+' · '+m.id===f.payer.value)
   btns.forEach((b,i)=>b.onclick=()=>payer(!!i));payer(false)
-  function recent(selected){
-   const items=db.items.filter(x=>x.type==='Avulsa')
-   table(items,selected||items[0],x=>{recent(x);$('#fdetail').scrollIntoView({block:'nearest'})})
-   detail(selected||items[0])
+  function recent(){
+   const query=norm(search.value)
+   const items=db.items.filter(x=>x.type==='Avulsa'&&norm([name(x),x.description,x.event].join(' ')).includes(query))
+   rows.innerHTML=items.map(x=>`<button type="button" class="chargeItem" aria-haspopup="dialog">
+    <span><b>${esc(name(x))}</b><small>${esc(x.description)}</small><small>Vencimento · ${date(x.due)}</small></span>
+    <span><strong>${brl(x.amount)}</strong>${badge(x)}</span><span aria-hidden="true">›</span>
+   </button>`).join('')||blank
+   rows.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>openCharge(items[i]))
   }
+  search.oninput=recent
   recent()
   f.eventName.onchange=()=>{if(!f.description.value)f.description.value=f.eventName.value}
   form.addEventListener('input',e=>e.target.setCustomValidity(''))
@@ -157,7 +177,7 @@ function setupFinance({$,members,brl,shift,now,t}){
    if(!amount)return invalid(f.amount,'Informe um valor positivo, como 80,00.')
    if(!f.description.value.trim())return invalid(f.description,'Informe a descrição.')
    const x={id:m?.id||0,name:m?.name||f.payer.value.trim(),type:'Avulsa',amount,due:f.due.value,description:f.description.value.trim(),event:f.eventName.value.trim(),method:f.method.value,status:0,uid:crypto.randomUUID()}
-   if(save({...db,items:[x,...db.items]})){form.reset();payer(false);recent(x);$('#fdetail').insertAdjacentHTML('afterbegin','<p role="status">Cobrança registrada neste navegador.</p>');focusDetail()}
+   if(save({...db,items:[x,...db.items]})){form.reset();payer(false);search.value='';recent();openCharge(x);$('#fdetail').insertAdjacentHTML('afterbegin','<p role="status">Cobrança registrada neste navegador.</p>')}
   }
  }
  function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity()}

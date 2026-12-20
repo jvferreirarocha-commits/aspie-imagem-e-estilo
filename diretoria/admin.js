@@ -56,7 +56,12 @@ function setupAdmin({$,render,show,modal,content,brl}){
   const forms=[prices,
    '<div class="adpair">'+input('Carência após vencer (dias)','days',c.days,'type="number" required min="0" max="365"')+input('Avisos antes de vencer (dias)','reminders',c.reminders,'required')+'</div>'+toggle('Suspender ao fim da carência','suspend',c.suspend)+toggle('Suspender em caso de contestação','dispute',c.dispute)+hint('As regras ficam salvas para a integração financeira. Nenhum acesso será suspenso automaticamente nesta versão.'),
    mails.map((m,k)=>toggle(m,'mail'+k,c.mail[k])).join('')+hint('Preferências de envio. O disparo depende da conexão com o serviço de e-mail.'),
-   '<label>Categorias das aulas<textarea name="topics" rows="9" required>'+esc(c.topics.join('\n'))+'</textarea></label>'+hint('Uma categoria por linha. Aulas já cadastradas preservam sua categoria.'),
+   `<div class="topicEditor">
+    <div class="adrow"><strong>Categorias das aulas</strong><small id="topicCount"></small></div>
+    <div class="topicEntry"><input name="newTopic" maxlength="50" aria-label="Nova categoria" placeholder="Digite uma categoria">${button('＋ Adicionar','addTopic')}</div>
+    <div id="topicList"></div>
+    <small>As categorias inativas ficam fora das novas aulas. As aulas já cadastradas mantêm sua categoria.</small>
+   </div>`,
    '<div class="adpair">'+input('WhatsApp de suporte com DDD','phone',c.phone,'required maxlength="18"')+input('Instagram','instagram','@'+c.instagram,'required maxlength="31"')+'</div>'+input('Meta interna para pedidos LGPD (dias)','target',c.target,'required type="number" min="1" max="365"')+hint('O contato aparece no site e na área do associado. A meta é usada para organizar a fila de pedidos.')]
   panel.innerHTML='<section><h2>'+tabs[i]+'</h2><form class="adform">'+forms[i]+(i?footer():'')+'</form></section>'
   function commit(next,detail,before='',after=''){
@@ -79,6 +84,41 @@ function setupAdmin({$,render,show,modal,content,brl}){
   })
   if(!i)return
   panel.querySelector('.reset').onclick=()=>settings(i)
+  const topics=[...c.topics,...(c.inactiveTopics||[])].map(name=>({name,active:c.topics.includes(name)}))
+  let addTopic
+  if(i===3){
+   const field=panel.querySelector('[name=newTopic]'),list=$('#topicList')
+   const key=s=>s.trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+   function update(){
+    const total=topics.filter(t=>t.active).length
+    $('#topicCount').textContent=total+(total===1?' ativa':' ativas')+' de '+topics.length
+    list.querySelectorAll('input').forEach((el,index)=>{
+     el.checked=topics[index].active
+     el.parentElement.querySelector('small').textContent=el.checked?'Ativa':'Inativa'
+    })
+   }
+   function draw(){
+    list.innerHTML=topics.map((t,index)=>toggle('<span>'+esc(t.name)+'</span><small aria-hidden="true"></small>','topic'+index,t.active)).join('')
+    list.querySelectorAll('input').forEach((el,index)=>el.onchange=()=>{
+     if(!el.checked&&topics.filter(t=>t.active).length===1){
+      el.checked=true;notice('Mantenha pelo menos uma categoria ativa para novas aulas.');return
+     }
+     topics[index].active=el.checked;field.setCustomValidity('');update()
+    })
+    update()
+   }
+   addTopic=()=>{
+    const name=field.value.trim().replace(/\s+/g,' ')
+    if(!name)return invalid(field,'Digite o nome da categoria.')
+    const existing=topics.find(t=>key(t.name)===key(name))
+    if(existing)return invalid(field,existing.active?'Esta categoria já existe.':'Esta categoria está inativa. Reative-a na lista.')
+    topics.unshift({name,active:true});field.value='';field.setCustomValidity('');draw();field.focus()
+    return true
+   }
+   panel.querySelector('.addTopic').onclick=addTopic
+   field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addTopic()}}
+   draw()
+  }
   formEvents(panel.querySelector('form'),f=>{
    let next
    if(i===1){
@@ -88,9 +128,8 @@ function setupAdmin({$,render,show,modal,content,brl}){
    }
    if(i===2)next={mail:mails.map((_,j)=>f['mail'+j].checked)}
    if(i===3){
-    const topics=[...new Set(f.topics.value.split('\n').map(s=>s.trim()).filter(Boolean))]
-    if(!topics.length||topics.some(x=>x.length>50))return invalid(f.topics,'Inclua categorias de até 50 caracteres.')
-    next={topics}
+    if(f.newTopic.value.trim()&&!addTopic())return
+    next={topics:topics.filter(t=>t.active).map(t=>t.name),inactiveTopics:topics.filter(t=>!t.active).map(t=>t.name)}
    }
    if(i===4){
     const phone=f.phone.value.replace(/\D/g,''),instagram=f.instagram.value.trim().replace(/^@/,'')
@@ -102,7 +141,7 @@ function setupAdmin({$,render,show,modal,content,brl}){
     '',
     'Carência de '+v.days+' dias · Avisos em '+v.reminders+' dias · Suspensão por atraso '+(v.suspend?'ativa':'inativa')+' · Por contestação '+(v.dispute?'ativa':'inativa'),
     mails.filter((_,j)=>v.mail[j]).join(', ')||'Todos desativados',
-    v.topics.join(', '),
+    v.topics.join(', ')+(v.inactiveTopics?.length?' · Inativas — '+v.inactiveTopics.join(', '):''),
     'WhatsApp •••• '+v.phone.slice(-4)+' · @'+v.instagram+' · Meta de '+v.target+' dias'
    ][i]
    commit(next,tabs[i],describe(c),describe({...c,...next}))

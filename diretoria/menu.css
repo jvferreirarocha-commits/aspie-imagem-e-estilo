@@ -9,22 +9,22 @@
 #sidebar .boardRow>a[aria-current],#sidebar #adminNav.here>a{background:#ffffff18;box-shadow:inset 0 0 0 1px #ffffff20}
 #sidebar .boardRow>a:is(:hover,:focus-visible){background:#ffffff26}
 #sidebar :is(#paySub,#adminSub){margin:6px 0 0;padding:0;border:0}
-#sidebar :is(#peopleSub,#paySub a,#adminSub a){position:relative;margin:0 0 0 28px;min-height:44px;padding:12px 6px 12px 24px;font-size:.92rem;line-height:1.25;border-radius:0 10px 10px 0;justify-content:space-between;outline-offset:-2px;overflow-wrap:anywhere}
+#sidebar :is(#peopleSub,#paySub a,#adminSub a){position:relative;margin:0 0 0 44px;min-height:44px;padding:12px 9px 12px 12px;font-size:.92rem;line-height:1.25;border-radius:12px;justify-content:space-between;outline-offset:-2px;overflow-wrap:anywhere}
 #sidebar #peopleSub{margin-top:6px}
-#sidebar :is(#peopleSub,#paySub a,#adminSub a)::before{content:'';position:absolute;top:0;left:0;width:14px;height:50%;border:solid #ffffff50;border-width:0 0 1px 1px;border-bottom-left-radius:10px;pointer-events:none}
-#sidebar :is(#paySub,#adminSub) a:not(:last-child)::after{content:'';position:absolute;inset:0 auto 0 0;border-left:1px solid #ffffff50;pointer-events:none}
+#sidebar :is(#peopleSub,#paySub a,#adminSub a)::before{content:'';position:absolute;top:0;left:-16px;width:12px;height:50%;border:solid #ffffff50;border-width:0 0 1px 1px;border-bottom-left-radius:10px;pointer-events:none}
+#sidebar :is(#paySub,#adminSub) a:not(:last-child)::after{content:'';position:absolute;inset:0 auto 0 -16px;border-left:1px solid #ffffff50;pointer-events:none}
 #sidebar :is(#peopleSub,#paySub a,#adminSub a)[aria-current]{background:#ffffff1a;font-weight:600}
 @container(max-width:222px){
  #sidebar .boardRow>a{gap:9px;font-size:.91rem;padding-left:12px}
  #sidebar .boardRow>button{margin-right:0}
  #sidebar .boardLinks>a:not(#peopleSub){padding-left:11px;gap:9px}
- #sidebar :is(#peopleSub,#paySub a,#adminSub a){margin-left:23px}
+ #sidebar :is(#peopleSub,#paySub a,#adminSub a){margin-left:39px}
 }
 @container(max-width:195px){
  #sidebar .boardRow>a{padding-left:7px;gap:6px;font-size:.85rem}
  #sidebar .boardRow>button{flex-basis:36px;min-width:36px}
  #sidebar .boardLinks>a:not(#peopleSub){padding-left:6px;gap:6px}
- #sidebar :is(#peopleSub,#paySub a,#adminSub a){margin-left:18px;padding-left:19px;font-size:.84rem}
+ #sidebar :is(#peopleSub,#paySub a,#adminSub a){margin-left:34px;padding-left:8px;font-size:.84rem}
 }
 #sidebar :is(.paidTick,.siteLines){opacity:0}
 #viewMember svg:first-child{transform-origin:center;flex:none}

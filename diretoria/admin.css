@@ -75,3 +75,11 @@
 .adform .adrow{flex-wrap:nowrap}
 .adbtn{padding:0 12px}
 }
+.topicEntry{display:flex;gap:10px;margin:14px 0 6px}
+.topicEntry .addTopic{white-space:nowrap;background:#edf3fb;color:#114882}
+#topicList .adrow{cursor:pointer;gap:14px}
+#topicList .adrow span{flex:1;overflow-wrap:anywhere}
+#topicList small,#topicCount{color:#1556a6;font-size:.8rem}
+#topicList label:not(:has(:checked)) :is(span,small){color:#687586}
+.topicEditor>small{display:block;line-height:1.5;color:#53647b;margin-top:14px}
+@container(max-width:500px){.topicEntry{flex-direction:column}}

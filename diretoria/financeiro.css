@@ -85,3 +85,15 @@
 #financeiro .fbtn{padding:0 11px;font-size:.8rem}
 #financeiro #fselect select{flex:1;padding:0 3px}
 }
+@container(min-width:900px){.fgrid.chargeGrid{grid-template-columns:minmax(0,1.3fr) minmax(345px,1fr)}}
+#financeiro #chargeSearch{width:100%;margin:18px 0 12px;background:#fff}
+#financeiro .chargeItem{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;text-align:left;align-items:center;width:100%;height:auto;padding:17px 10px;border-top:var(--edge);border-radius:0;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}
+.chargeItem>span:nth-child(2){display:grid;justify-items:end;gap:7px}
+.chargeItem>span:last-child{color:#456995;font-size:21px}
+.chargeItem b{color:#114882}
+#financeiro .chargeItem:is(:hover,:focus-visible){background:#edf4fd;border-color:transparent;border-radius:15px}
+#chargeDialog[open]{display:flex;flex-direction:column;width:min(92vw,490px);overflow:hidden}
+#chargeDialog>.fbar{border-bottom:var(--edge);margin-bottom:18px;padding-bottom:12px}
+#chargeDialog>.fbar button{background:#edf3fb;font-size:22px;width:38px;height:38px;border-radius:50%;padding:0}
+#chargeDialog #fdetail{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a4b9d3 transparent;padding:4px 9px 6px 3px;overflow-wrap:anywhere}
+#chargeDialog #fdetail p[role=status]{background:#daf3e8;color:#176547;padding:12px;border-radius:12px;margin-bottom:16px}
