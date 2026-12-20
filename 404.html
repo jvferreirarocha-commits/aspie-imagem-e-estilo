@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<script>
+const base=document.createElement('base')
+base.href=location.hostname.endsWith('.github.io')&&location.pathname.startsWith('/aspie-imagem-e-estilo/')?'/aspie-imagem-e-estilo/':'/'
+document.head.append(base)
+</script>
 <title>404 · Página não encontrada | ASPIE</title>
 <style>
-@font-face{font-family:Playfair;src:url('/aspie-imagem-e-estilo/assets/PlayfairDisplay_400Regular.ttf');font-display:swap}
-@font-face{font-family:Playfair;font-style:italic;src:url('/aspie-imagem-e-estilo/assets/PlayfairDisplay_400Regular_Italic.ttf');font-display:swap}
+@font-face{font-family:Playfair;src:url('assets/PlayfairDisplay_400Regular.ttf');font-display:swap}
+@font-face{font-family:Playfair;font-style:italic;src:url('assets/PlayfairDisplay_400Regular_Italic.ttf');font-display:swap}
 body{margin:0;background:radial-gradient(ellipse at 12% 20%,#fffdf9,transparent 65%),linear-gradient(135deg,#f8f4ed,#f3e8d9);color:#102441;font:16px/1.5 Arial,sans-serif}
 main{box-sizing:border-box;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 18px 6vh;text-align:center;position:relative;isolation:isolate;overflow:hidden}
 main:before,main:after{content:"";position:absolute;width:75vw;height:115vh;border-radius:50%;border:1px solid #104faf21;transform:rotate(35deg);z-index:-1}
@@ -25,11 +30,11 @@ a:focus-visible{outline:3px solid #102441;outline-offset:4px}
 </head>
 <body>
 <main>
-<img src="/aspie-imagem-e-estilo/assets/aspie-black.webp" alt="ASPIE">
+<img src="./assets/aspie-black.webp" alt="ASPIE">
 <div class="code">404</div>
 <h1>Página <em>não encontrada</em></h1>
 <p>A ASPIE agradece a sua compreensão.</p>
-<a href="/aspie-imagem-e-estilo/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Voltar ao início</a>
+<a href="./"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Voltar ao início</a>
 </main>
 </body>
 </html>

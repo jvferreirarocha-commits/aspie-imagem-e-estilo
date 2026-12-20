@@ -137,6 +137,7 @@ const siteOriginal=(()=>{
  return {profiles,bios,translations,records,copy}
 })()
 const siteContent=(()=>{
+ const siteBase=new URL('.',document.currentScript.src)
  const mainKey='aspie:site:published:1',draftKey='aspie:site:draft:1'
  const board=!!document.querySelector('#siteEditor')
  const preview=window.parent!==window&&location.search==='?previa'&&sessionStorage.getItem('aspie-demo')==='board'
@@ -188,7 +189,7 @@ const siteContent=(()=>{
   el.dataset.asset=id
   const prop=el.tagName==='VIDEO'?'poster':'src'
   const set=url=>{if(el.dataset.asset===id&&el.getAttribute(prop)!==url)el[prop]=url}
-  if(id.startsWith('/assets/'))return set(id)
+  if(id.startsWith('/assets/'))return set(new URL(id.slice(1),siteBase).href)
   if(!id.startsWith('photo:'))return
   if(!urls.has(id))urls.set(id,file(id).then(blob=>URL.createObjectURL(blob)))
   urls.get(id).then(set).catch(()=>{el.alt='Imagem indisponível'})

@@ -13,11 +13,11 @@ function setupSiteEditor({$,show,modal,content}){
  const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
  const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
  const btn=(label,cls='',icon='')=>`<button type="button" class="pgbtn ${cls}">${icon?svg(icon):''}${label}</button>`
- const src=img=>'/'+img.getAttribute(img.tagName==='VIDEO'?'poster':'src').replace(/^\//,'')
+ const src=img=>'/'+img.getAttribute(img.tagName==='VIDEO'?'poster':'src').replace(/^(?:\.\.?\/|\/)+/,'')
  const keys=Object.keys(C.schema)
  let originals,live,draft,selected='capa',tab=0
  async function load(){
-  const [home,plans]=await Promise.all(['/','/planos/'].map(async path=>{
+  const [home,plans]=await Promise.all(['../','../planos/'].map(async path=>{
    const response=await fetch(path)
    if(!response.ok)throw Error()
    const template=document.createElement('template');template.innerHTML=await response.text()
@@ -106,7 +106,7 @@ function setupSiteEditor({$,show,modal,content}){
   dlg.innerHTML='<div class="pghead"><b>Prévia · '+C.schema[selected][0]+'</b><div class="pgtools">'+btn('Computador','wide')+btn('Celular','phone')+btn('Fechar ×','blue')+'</div></div><iframe title="Prévia do site"></iframe>'
   document.body.append(dlg)
   const frame=dlg.querySelector('iframe')
-  frame.src=(C.isPlan(selected)?'/planos/':'/')+'?previa#'+selected
+  frame.src=(C.isPlan(selected)?'../planos/':'../')+'?previa#'+selected
   dlg.querySelector('.wide').onclick=()=>frame.style.width='100%'
   dlg.querySelector('.phone').onclick=()=>frame.style.width='390px'
   dlg.querySelector('.blue').onclick=()=>dlg.close()
