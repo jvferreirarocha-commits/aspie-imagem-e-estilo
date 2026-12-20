@@ -167,15 +167,17 @@ function setupSchool({q,t,key,calendar}){
   if(tab===1)box.innerHTML=`<span class="eyebrow">${escape(c.cat)}</span><h2>${escape(c.name)}</h2><p>${escape(c.desc)}</p>${steps}<p>${escape(c.bio)}</p>`
   if(tab===2)box.innerHTML='<h2>Materiais da aula</h2><div class="ls-material ls-single">'+resources(c)+'</div>'
   if(tab===3){
-   box.innerHTML=`<h2>Minhas dúvidas</h2><p>Mensagem para a diretoria · Demonstração</p><p>Abra a conversa com o suporte da ASPIE e confirme o envio no WhatsApp. Rascunhos ficam apenas neste navegador, visíveis para quem usa esta conta.</p><div id="ls-history"></div><form><textarea maxlength="2000" required placeholder="Escreva sua dúvida sobre esta aula…" aria-label="Sua dúvida"></textarea><div class="ls-actions"><button type="button" id="ls-wa" class="ls-rsvp">Abrir no WhatsApp ↗</button><button>Salvar rascunho</button></div></form>`
-   const field=box.querySelector('textarea')
-   function contact(){
-    if(!field.value.trim()){field.focus();return}
-    const dest=new URL(q('#support').href)
-    dest.searchParams.set('text','Olá, equipe ASPIE! Tenho uma dúvida para a diretoria sobre a aula “'+c.title+'”. '+field.value.trim())
-    window.open(dest.href,'_blank','noopener,noreferrer')
+   box.innerHTML=`<h2>Minhas dúvidas</h2><p>Converse com a diretoria sobre esta aula.</p><div id="ls-history"></div><form><textarea maxlength="2000" required placeholder="Escreva sua dúvida sobre esta aula…" aria-label="Sua dúvida"></textarea><div class="ls-actions"><button class="ls-rsvp">Enviar mensagem</button><button type="button" id="ls-chat">Ver conversa</button><button type="button" id="ls-draft">Salvar rascunho</button></div><p role="status"></p></form>`
+   const field=box.querySelector('textarea'),topic='aula:'+c.id
+   q('#ls-chat').onclick=()=>aspieChat.open('000:'+topic,c.title)
+   box.querySelector('form').onsubmit=e=>{
+    e.preventDefault()
+    if(!field.value.trim())return
+    try{
+     const id=aspieChat.send(topic,c.title,field.value)
+     field.value='';aspieChat.open(id)
+    }catch{box.querySelector('[role=status]').textContent='Não foi possível enviar. Tente novamente.'}
    }
-   q('#ls-wa').onclick=contact
    const drafts=state(c).drafts||=[]
    drafts.forEach((d,i)=>{
     const row=document.createElement('p'),del=document.createElement('button')
@@ -185,7 +187,7 @@ function setupSchool({q,t,key,calendar}){
     edit.textContent='Usar rascunho';edit.onclick=()=>{field.value=d.text;field.focus()}
     row.append(edit,del);q('#ls-history').append(row)
    })
-   box.querySelector('form').onsubmit=e=>{
+   q('#ls-draft').onclick=e=>{
     e.preventDefault()
     const text=box.querySelector('textarea').value.trim()
     if(text){drafts.push({text,date:new Date().toLocaleString('pt-BR')});save();panel(c)}

@@ -14,6 +14,7 @@ function setupNewsBoard({$,state,save}){
   const panel=q('#nbSample')
   panel.replaceChildren()
   N.card(panel,x,lang,()=>reader.show(x,lang))
+  panel.querySelector(".nwArrow")?.remove()
  }
  function filtered(){
   return data.rows.filter(r=>tab===3?r.draft:(r.draft||r.live).kind===tab)
@@ -69,11 +70,12 @@ function setupNewsBoard({$,state,save}){
   dirty=false;lang='pt';legacy=old
   x=structuredClone(r?.draft||r?.live||fresh())
   if(old){x.pt={title:old.first,body:old.second};dirty=true}
-  root.innerHTML=`<div class="nbLine nbHead"><div><span class="label">Comunicados da diretoria</span><h2>Novidades</h2></div>${btn('new','＋ Nova novidade','navy')}</div>
+  $('main').scrollTop=0
+  root.innerHTML=`<div class="nbSticky"><div class="nbLine nbHead"><div><span class="label">Comunicados da diretoria</span><h2>Novidades</h2></div>${btn('new','＋ Novidade','navy')}</div>
    <div class="nbLine nbFilters"><div class="nbTools">${kinds.map((k,i)=>btn('tab'+i,k+(i===3?' · '+data.rows.filter(v=>v.draft).length:''))).join('')}</div>
-   <input type="search" aria-label="Buscar novidades" placeholder="Buscar novidades"></div>
-   <div class="nbLayout"><div class="nbLeft"><div id="nbList"></div>
-   <section class="nbPreview"><span class="label">Prévia da Home</span><h2>Novidades da ASPIE</h2><div id="nbSample"></div>${btn('preview','Pré-visualizar leitura ↗')}</section></div>
+   <input type="search" aria-label="Buscar novidades" placeholder="Buscar novidades"></div></div>
+   <div class="nbLayout"><div class="nbLeft">
+   <section class="nbPreview"><span class="label">Prévia da Home</span><h2>Novidades da ASPIE</h2><div id="nbSample"></div>${btn('preview','Pré-visualizar leitura ↗')}</section><div id="nbList"></div></div>
    <div class="nbRight"><section><div class="nbLine"><div class="nbTools nbLang">${btn('pt','Português')}${btn('es','Español')}${btn('en','English')}</div><span class="nbStatus">${status(r)}</span></div>
    <form id="nbForm"><label>Categoria<select name="kind">${N.labels.pt.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select></label>
    <label>Título<input name="headline" maxlength="150" placeholder="Título da novidade"></label>

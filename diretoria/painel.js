@@ -189,6 +189,7 @@ changePhoto.onclick=()=>{
  }
 }
 function show(title){
+ modal.classList.remove('newMember')
  $('#title').textContent=title;content.replaceChildren()
  if(!modal.open)modal.showModal()
  modal.scrollTop=0;$('#close').focus()
@@ -219,16 +220,12 @@ const queues=[
  [t('Pedido LGPD · prazo ','LGPD request · due ','Solicitud LGPD · plazo ')+day(shift(15)),[names[6]],t('Solicitação de acesso aos dados pessoais','Personal data access request','Solicitud de acceso a datos personales')],
  [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta'),names.slice(4,9),t('Dúvida sobre aulas e benefícios','Question about classes and benefits','Consulta sobre clases y beneficios')]
 ]
-const pending=i=>i<2?directory.pending(i):i===2?aspieAdmin.open():queues[i][1].filter(n=>!state.done.includes(i+n))
+const pending=i=>i<2?directory.pending(i):i===2?aspieAdmin.open():aspieChat.pending()
 function queue(i){
- if(i===2){modal.close();location.hash='lgpd';return}
- if(i<2){modal.close();directory.requests(i);return}
- show(queues[i][0])
- for(const n of pending(i)){
-  const line=row(content,n,queues[i][2])
-  button(line,t('Concluir','Complete','Completar'),()=>{state.done.push(i+n);save();queue(i)})
- }
- if(!pending(i).length)add(content,'p',t('Tudo em dia.','All caught up.','Todo al día.'))
+ modal.close()
+ if(i===3)location.hash='mensagens'
+ else if(i===2)location.hash='lgpd'
+ else directory.requests(i)
 }
 function drawQueue(target){
  target.replaceChildren()
@@ -279,11 +276,15 @@ function events(target,all=false){
  target.replaceChildren()
  const list=schedule()
  if(!list.length)add(target,'p',t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
- list.slice(0,all?list.length:3).forEach(c=>row(target,c.title,c.desc,day(c.date),()=>{
-  show(c.title);add(content,'p',fmt(c.date,{dateStyle:'full'})+' · '+c.desc);add(content,'p',c.detail)
-  if(c.id)button(content,'Editar aula',()=>{modal.close();location.hash='aulas/'+c.id})
-  button(content,t('Abrir calendário','Open calendar','Abrir calendario'),()=>calendar(c.event))
- }))
+ list.slice(0,all?list.length:3).forEach(c=>{
+  const line=row(target,c.title,c.desc,day(c.date))
+  const edit=button(line,c.id?t('Editar aula','Edit class','Editar clase'):t('Editar evento','Edit event','Editar evento'),()=>{
+   if(c.id)location.hash='aulas/'+c.id
+   else calendar(c.event)
+  })
+  edit.setAttribute('aria-label',edit.textContent+' · '+c.title)
+ })
+
 }
 function calendar(id){modal.close();location.hash='calendario'+(id?'/'+id:'')}
 $('#calendar').onclick=()=>calendar()
@@ -301,7 +302,7 @@ function finance(){
 }
 addEventListener('financechange',finance)
 const actions=[
- [t('Nova novidade','New announcement','Nuevo anuncio'),t('Título','Title','Título'),t('Texto da novidade','Announcement text','Texto del anuncio')],
+ [t('Novidade','New announcement','Nuevo anuncio'),t('Título','Title','Título'),t('Texto da novidade','Announcement text','Texto del anuncio')],
  [t('Nova aula','New class','Nueva clase'),t('Título da aula','Class title','Título de la clase'),t('Data e hora','Date and time','Fecha y hora'),'datetime-local'],
  [t('Novo evento','New event','Nuevo evento'),t('Nome do evento','Event name','Nombre del evento'),t('Data e hora','Date and time','Fecha y hora'),'datetime-local'],
  [t('Nova cobrança','New charge','Nuevo cobro'),t('Associado','Member','Miembro'),t('Valor em reais','Amount in BRL','Importe en reales'),'number'],
@@ -354,5 +355,16 @@ setupPhotos({$})
 setupPress({$})
 setupBoardCalendar({$,members,render})
 setupNewsBoard({$,state,save})
+aspieChat.start(render)
+const quick=$('#quickBtn')
+function shortcuts(open){
+ $('#actions').hidden=!open
+ quick.setAttribute('aria-expanded',open)
+}
+quick.onclick=()=>shortcuts($('#actions').hidden)
+document.addEventListener('click',e=>{if(!quick.contains(e.target))shortcuts(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#actions').hidden){shortcuts(false);quick.focus()}})
+function quickRoute(){shortcuts(false);$('#quick').hidden=!['','#inicio'].includes(location.hash)}
+addEventListener('hashchange',quickRoute);quickRoute()
 render()
 })()

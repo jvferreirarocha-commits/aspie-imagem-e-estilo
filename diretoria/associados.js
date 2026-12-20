@@ -320,6 +320,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,ren
  }
  function create(){
   show('Novo associado')
+  modal.classList.add('newMember')
   add(content,'small','Use dados fictícios. Os registros ficam apenas neste navegador.')
   const form=add(content,'form'),first=input(form,'Nome'),last=input(form,'Sobrenome')
   const cpf=input(form,'CPF'),tel=input(form,'Telefone','tel'),email=input(form,'E-mail','email')
@@ -444,7 +445,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,ren
    badge(head,labels[r.stage],[1,2,4,3,0][stage])
    const steps=group(area,'steps')
    const progress=[1,1,2,1,3][stage]
-   ;['Cadastro enviado','Análise','Pagamento','Acesso'].forEach((s,i)=>add(steps,'span',s,i<=progress?'active':''))
+   ;['Cadastro enviado',stage===3?'Recusada':stage===1?'Correção':'Análise','Pagamento','Acesso'].forEach((s,i)=>add(steps,'span',s,i<progress?'done':i===progress?(stage===3?'rejected':stage===4?'done':'current'):''))
    const split=box(area,'evidence'),proof=box(split,'proof')
    if(r.type<2&&!r.manual){
     add(proof,'div','ASPIE','wordmark')

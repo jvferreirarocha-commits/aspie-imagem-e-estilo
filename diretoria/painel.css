@@ -108,3 +108,30 @@ body #sidebar:has(.boardLinks){overflow:hidden}
 .boardPhoto button:disabled{opacity:.5;cursor:default}
 .boardPhoto [hidden]{display:none!important}
 #profile:has(img){width:auto;aspect-ratio:1}
+
+#quickBtn{border-radius:50%;border:1px solid #ffffff55;background:#ffffff16}
+#quickBtn:hover,#quickBtn[aria-expanded=true]{background:#ffffff35}
+#quickBtn[aria-expanded=true] svg{transform:rotate(45deg)}
+@media(prefers-reduced-motion:no-preference){#quickBtn svg{transition:transform .22s}}
+#quick #actions{display:grid;gap:3px;width:220px;max-height:70dvh;overflow:auto}
+#quick #actions[hidden],#quick[hidden]{display:none}
+#quick #actions button{border:0;background:transparent;color:#102d55;border-radius:11px}
+#quick #actions button:hover,#quick #actions button:focus-visible{background:#edf3fb;color:#104faf}
+#events .item button{color:#103c70;background:#eff4fa;border:0;padding:0 11px}
+#events .item button:hover{background:#103c70;color:white}
+@media(max-width:700px){#quickBtn{min-width:34px;height:34px;padding:4px}#quick #actions{position:fixed;right:12px;top:var(--bar)}}
+@media(max-width:480px){header h1{display:none}#events .item{flex-wrap:wrap}#events .item>div{min-width:110px}}
+dialog.newMember[open]{display:flex;flex-direction:column;overflow:hidden}
+.newMember #content{overflow-y:auto;padding:3px 16px 5px 3px;margin-right:-12px;scrollbar-width:thin;scrollbar-color:#acbfd4 transparent;overscroll-behavior:contain}
+.newMember #content::-webkit-scrollbar{width:6px}
+.newMember #content::-webkit-scrollbar-thumb{background:#acbfd4;border-radius:9px}
+#directory .steps{gap:0}
+#directory .steps span{position:relative;text-align:center;min-width:0;overflow-wrap:anywhere}
+#directory .steps span:before{content:counter(stage);display:grid;place-items:center;margin:0 auto 9px;width:25px;height:25px;border-radius:50%;color:#647288;background:#edf0f4;font:bold 12px Arial;position:relative;z-index:1;box-shadow:0 0 0 4px #fffefa}
+#directory .steps{counter-reset:stage}
+#directory .steps span{counter-increment:stage}
+#directory .steps span+span:after{content:'';position:absolute;top:12px;height:2px;background:#e5e9ef;right:50%;width:100%}
+#directory .steps span.done:before{content:'✓';color:#126349;background:#ddf5e9}
+#directory .steps span.current{color:#104fa0;font-weight:bold}
+#directory .steps span.current:before{background:#104fa0;color:white;box-shadow:0 0 0 4px #dfeafb}
+#directory .steps span.rejected:before{content:'×';background:#ffe7df;color:#a83718}
