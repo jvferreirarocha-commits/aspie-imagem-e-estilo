@@ -15,7 +15,7 @@
 #boardCalendar .navy:hover{background:#144e8f}
 #boardCalendar .arrow{font-size:23px;line-height:1;padding:0;width:40px;min-width:40px}
 #boardCalendar .danger{color:#943a29;border-color:transparent;justify-self:center}
-.agLayout{display:grid;grid-template-columns:minmax(0,1.76fr) minmax(355px,1fr);gap:var(--agSpace);align-items:start}
+.agLayout{display:grid;grid-template-columns:minmax(0,1.76fr) minmax(335px,1fr);gap:var(--agSpace);align-items:start}
 .agLayout section{padding:clamp(16px,2cqw,32px)}
 #agMonth h2,#agDay h3{text-transform:capitalize}
 #agMonth h2 span{font-size:.69em;color:#546679}
@@ -35,8 +35,8 @@
 .agGrid .event,.agItem.event time{background:#faebca;color:#68440f}
 .agGrid .draft,.agItem.draft time{background:#e9ebf0;color:#435575}
 .agGrid button small{font-size:10px;line-height:1}
-#agDay{margin-top:var(--agSpace)}
-#agDay h3{margin:0;font-weight:500;font-size:1rem}
+#agDay{margin:0}
+#agDay h3{margin:7px 0 0;font:400 clamp(21px,1.8cqw,28px)/1.25 Playfair,Georgia;letter-spacing:-.025em}
 #boardCalendar p{line-height:1.6;color:#52637a;overflow-wrap:anywhere}
 #agDay p{margin:8px 0 0}
 .agItem{width:100%;height:auto;justify-content:flex-start;border-top:var(--agBorder);border-radius:0;padding:14px 0;text-align:left;margin-top:10px}
@@ -86,4 +86,46 @@
  .agGrid button b{margin:0 auto;flex:none}
  .agGrid button span{width:100%;flex:none}
  .agGrid button span:only-of-type time{display:block;font-size:.7rem;font-weight:600;margin-bottom:3px}
+}
+
+#agDay .agSelected{background:linear-gradient(125deg,#edf4fe,#f6f8fc);padding:18px;border-radius:18px;margin-bottom:25px}
+#agDay .agSelected p{font-size:.86rem}
+#agDay [role=status]{color:#12694b}
+#agDay h2{font-size:clamp(23px,2cqw,32px);margin-bottom:9px}
+#agDay .agItem{margin:0;gap:13px;padding:16px 5px;border:0}
+#agDay .agItem+.agItem{border-top:var(--agBorder)}
+#agDay .agItem:hover{border-radius:14px}
+#agDay .agItem:focus-visible{outline-color:#155aaf}
+#agDay .agItem span{min-width:0}
+#agDay .agItem strong{line-height:1.4;font-size:.94rem}
+#agDay .agItem small{display:block;margin-top:5px;color:#53647b;line-height:1.45;font-size:.79rem}
+#agDay .agItem svg{width:16px;flex:none;color:#4d6888}
+#agDay time{margin:0;flex:none;text-align:center;border-radius:12px}
+#agNext time{width:51px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:7px 0}
+#agNext time b{display:block;font-size:19px;letter-spacing:0;margin-bottom:2px}
+#agDay [data-ag=more]{width:100%;margin-top:12px}
+#agDialog{width:min(620px,94vw);max-height:90dvh;overflow:hidden;padding:0;position:fixed;color:#102441}
+#agDialog[open]{display:flex;flex-direction:column}
+#agEditor{margin:22px 12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#afbfce transparent;padding:8px 20px}
+#agEditor>.agLine:first-child,#agEditor>h2{padding-right:44px}
+#agEditor>.agLine:first-child{position:sticky;top:-8px;background:#fffefa;padding-block:8px;margin-top:-8px;z-index:1}
+#agEditor{scroll-padding-top:74px}
+#agEditor h2{font-size:clamp(26px,2.4vw,34px)}
+#agEditor>h2{margin:10px 0 18px}
+#agEditor form label{display:grid;gap:6px}
+#agEditor form .agOptions label,#agEditor form #agNotify{display:flex}
+#agEditor form{grid-template-columns:minmax(0,1fr)}
+#agEditor fieldset{min-width:0}
+#agEditor .agSave{background:#fffefa;padding:12px 0 8px;border-top:var(--agBorder)}
+#agEditor .agLessonDate{margin:16px 0 22px;padding:16px;border-radius:16px;background:#edf4fd;color:#16437e;line-height:1.65}
+#agEditor .agLessonDate:first-letter{text-transform:uppercase}
+#agDialog .agClose{position:absolute;right:28px;top:28px;background:#edf3fa;border-radius:50%;width:36px;min-width:36px;height:36px;font-size:22px;z-index:2}
+#agDialog .agClose:hover{background:#dde9fa}
+#agDialog :focus-visible,#agPicker :focus-visible{outline-color:#1559a5}
+@media(max-width:560px){
+ #agEditor{margin:14px 6px;padding:8px 12px}
+ #agDialog .agClose{right:18px;top:16px}
+ #agEditor .agPair{grid-template-columns:minmax(0,1fr)}
+ #agEditor .agOptions{grid-template-columns:1fr}
+ #agEditor .agSave button{font-size:12px;padding-inline:8px}
 }

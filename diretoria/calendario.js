@@ -19,7 +19,7 @@ function setupBoardCalendar({$,members,render}){
   return [...directors,...list.map(m=>({id:'m:'+m.id,name:m.name,detail:'ASPIE · '+String(m.id).padStart(6,'0')+' · '+m.city,group:'members',email:m.email}))]
  }
  function entries(){
-  const items=catalogoAulas.map(c=>({lesson:c.id,title:c.title,date:c.start.slice(0,10),time:c.start.slice(11,16),kind:'lesson'}))
+  const items=catalogoAulas.map(c=>({lesson:c,title:c.title,date:c.start.slice(0,10),time:c.start.slice(11,16),kind:'lesson'}))
   for(const r of rows){
    const e=personal?r.live:r.draft||r.live
    if(!e||personal&&!A.allowed(e,A.board))continue
@@ -31,18 +31,18 @@ function setupBoardCalendar({$,members,render}){
  function open(date,record,blank=false,msg=''){
   if(!clean())return
   day=date;dirty=false;language=0
-  current=record||(!blank&&entries().find(i=>i.date===day&&i.record)?.record)||null
-  x=current?structuredClone((!personal&&current.draft)||current.live):base(day)
+  const previous=q('#agDialog')
+  if(previous?.open)previous.close()
   root.innerHTML=`<div class="agLine agHead"><div><span class="label">Agenda da associação</span><h2>Calendário</h2></div>
    <div class="agLine"><div class="agTabs">${button('manage','Gestão')}${button('mine','Minha agenda')}</div>${button('new','＋ Novo evento','navy')}</div></div>
-   <div class="agLayout"><div><section id="agMonth"></section><section id="agDay"></section></div>
-   <section id="agEditor"></section></div><dialog id="agPicker" aria-label="Selecionar pessoas"></dialog>`
+   <div class="agLayout"><section id="agMonth"></section><section id="agDay" aria-label="Compromissos"></section></div>
+   <dialog id="agDialog" aria-labelledby="agTitle"><div id="agEditor"></div></dialog>
+   <dialog id="agPicker" aria-label="Selecionar pessoas"></dialog>`
   for(const [id,mode] of [['manage',false],['mine',true]]){
    q('[data-ag="'+id+'"]').setAttribute('aria-pressed',personal===mode)
    on(id,()=>{if(mode!==personal&&clean()){dirty=false;personal=mode;open(day)}})
   }
-  const create=()=>{if(!clean())return;dirty=false;personal=false;open(day,null,true);q('[name=title]').focus()}
-  on('new',create)
+  on('new',()=>showEvent(null,day))
   const d=dayDate(day),year=d.getFullYear(),month=d.getMonth(),start=new Date(year,month,1).getDay()
   const size=Math.ceil((start+new Date(year,month+1,0).getDate())/7)*7
   const list=entries(),today=A.iso(new Date())
@@ -65,15 +65,76 @@ function setupBoardCalendar({$,members,render}){
   }
   on('today',()=>open(today))
   const daily=list.filter(i=>i.date===day)
-  q('#agDay').innerHTML=`<div class="agLine"><h3>${fmt(d,{weekday:'long',day:'numeric',month:'long'})}</h3>${button('plus','＋','navy arrow')}</div>
-   ${daily.map((i,n)=>`<button class="agItem ${i.kind}" data-meet="${n}"><time>${esc(i.time)}</time><span>${esc(i.title)}<small>${i.lesson?'Aula · Abrir em Aulas':i.kind==='draft'?(i.record.live?'Alterações em rascunho':'Rascunho'):i.record.live.format}</small></span>↗</button>`).join('')||'<p>Nenhum compromisso neste dia.</p>'}`
-  q('[data-ag=plus]').setAttribute('aria-label','Adicionar evento neste dia');on('plus',create)
-  all('[data-meet]').forEach(b=>b.onclick=()=>{
-   const item=daily[+b.dataset.meet]
-   if(item.lesson){if(clean()){dirty=false;location.hash='aulas/'+item.lesson}}
-   else{open(day,item.record);if(matchMedia('(max-width:1050px)').matches)q('#agEditor').scrollIntoView({block:'start'})}
-  })
-  editor(msg)
+  const upcoming=list.filter(i=>i.date>day&&A.stamp(i)>=new Date())
+  const itemRow=(i,n,showDate)=>{
+   const date=dayDate(i.date)
+   const kind=i.lesson?'Aula':i.kind==='draft'?(i.record.live?'Em edição':'Rascunho'):'Evento'
+   const detail=i.lesson?i.lesson.name:(i.record.draft&&!personal?i.record.draft:i.record.live).format
+   const badge=showDate?`<b>${date.getDate()}</b>${fmt(date,{month:'short'}).replace('.','')}`:esc(i.time)
+   return `<button class="agItem ${i.kind}" data-meet="${n}" aria-haspopup="dialog">
+    <time datetime="${esc(i.date+'T'+i.time)}">${badge}</time><span><strong>${esc(i.title)}</strong>
+    <small>${[showDate&&i.time,kind,detail].filter(Boolean).map(esc).join(' · ')}</small></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`
+  }
+  const when=fmt(d,{weekday:'long',day:'numeric',month:'long'})
+  q('#agDay').innerHTML=`<div class="agSelected"><span class="label">${day===today?'Hoje':'Dia selecionado'}</span>
+   <h3>${when}</h3>${msg?`<p role="status">${esc(msg)}</p>`:''}
+   ${daily.map((i,n)=>itemRow(i,n,false)).join('')||'<p>Nenhum compromisso neste dia.</p>'}</div>
+   <h2>Próximos compromissos</h2><div id="agNext"></div>${upcoming.length>4?button('more','Ver mais'):''}`
+  let limit=4
+  function showNext(){
+   q('#agNext').innerHTML=upcoming.slice(0,limit).map((i,n)=>itemRow(i,n+daily.length,true)).join('')||'<p>Nenhum compromisso agendado após essa data.</p>'
+   const more=q('[data-ag=more]')
+   if(more)more.hidden=limit>=upcoming.length
+  }
+  showNext()
+  on('more',()=>{limit+=4;showNext()})
+  q('#agDay').onclick=e=>{
+   const btn=e.target.closest('[data-meet]')
+   if(!btn)return
+   const i=[...daily,...upcoming][Number(btn.dataset.meet)]
+   if(i.lesson)showLesson(i)
+   else showEvent(i.record,i.date)
+  }
+  if(record||blank)showEvent(record,day)
+ }
+ function displayDialog(){
+  const dlg=q('#agDialog'),panel=q('#agEditor')
+  panel.querySelector('h2').id='agTitle'
+  const close=document.createElement('button')
+  close.className='agClose';close.type='button';close.setAttribute('aria-label','Fechar');close.textContent='×'
+  dlg.prepend(close)
+  const dismiss=()=>{
+   if(!clean())return
+   dirty=false;dlg.close()
+  }
+  close.onclick=dismiss
+  dlg.oncancel=e=>{e.preventDefault();dismiss()}
+  dlg.onclick=e=>{
+   if(e.target!==dlg)return
+   const r=dlg.getBoundingClientRect()
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()
+  }
+  dlg.onclose=()=>{close.remove();panel.replaceChildren();if(dlg.isConnected&&!root.hidden&&localStorage.getItem(A.key)!==raw)route()}
+  dlg.showModal()
+  panel.scrollTop=0
+  panel.querySelector('[name=title]')?.focus({preventScroll:true})
+ }
+ function showLesson(i){
+  const c=i.lesson
+  q('#agEditor').innerHTML=`<span class="label">Aula${c.cat?' · '+esc(c.cat):''}</span>
+   <h2>${esc(c.title)}</h2>
+   <div class="agLessonDate">${fmt(dayDate(i.date),{dateStyle:'full'})}<br>${esc(i.time)} · Horário de Brasília · ${esc(c.duration||((Number(c.minutes)||60)+' min'))}</div>
+   ${c.name?'<strong>'+esc(c.name)+'</strong>':''}
+   <p>${esc(c.desc)}</p>${button('return','Voltar ao calendário','navy')}`
+  on('return',()=>q('#agDialog').close())
+  displayDialog()
+ }
+ function showEvent(record,date){
+  current=record||null;language=0;dirty=false
+  x=current?structuredClone((!personal&&current.draft)||current.live):base(date)
+  editor('',personal&&!!current)
+  displayDialog()
  }
  function picker(){
   const dlg=q('#agPicker'),picks=new Set(x.people)
@@ -116,11 +177,12 @@ function setupBoardCalendar({$,members,render}){
   catch{return alert('Não foi possível salvar neste navegador.')}
   rows=next;dirty=false;render()
   aspieAdmin.log('Calendário',action,x.names[0]||'Evento')
-  open(x.date,record,!record,action==='Publicou evento'?'Evento publicado.':action==='Salvou rascunho'?'Rascunho salvo.':'Agenda atualizada.')
+  personal=false
+  open(x.date,null,false,action==='Publicou evento'?'Evento publicado.':action==='Salvou rascunho'?'Rascunho salvo.':'Agenda atualizada.')
  }
- function editor(msg){
+ function editor(msg,viewOnly){
   const panel=q('#agEditor')
-  if(personal){
+  if(viewOnly){
    panel.innerHTML=current?`<span class="label">Seu compromisso</span><h2>${esc(A.title(x))}</h2><p>${esc([x.time,x.format,x.city,x.place].filter(Boolean).join(' · '))}</p><p>${esc(x.about)}</p>${[x.online,x.signup].map((s,i)=>A.safeLink(s)?`<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${i?'Inscrição':'Entrar no evento'} ↗</a>`:'').join('')}${button('manageEvent','Abrir na gestão')}`:'<h2>Minha agenda</h2><p>Aqui aparecem as aulas e os eventos que incluem a sua conta. Selecione um compromisso no calendário.</p>'
    on('manageEvent',()=>{personal=false;open((current.draft||current.live).date,current)})
    return
@@ -184,7 +246,7 @@ function setupBoardCalendar({$,members,render}){
  function route(){
   const [path,id]=location.hash.split('/')
   root.hidden=path!=='#calendario'
-  if(root.hidden){nav.removeAttribute('aria-current');return}
+  if(root.hidden){q('#agPicker')?.close();q('#agDialog')?.close();dirty=false;nav.removeAttribute('aria-current');return}
   $('#inicio').hidden=true;$('#home').removeAttribute('aria-current');nav.setAttribute('aria-current','page')
   document.title='Calendário | ASPIE'
   if(dirty&&(!id||!clean())){history.replaceState(null,'','#calendario');return}
@@ -192,10 +254,10 @@ function setupBoardCalendar({$,members,render}){
   raw=localStorage.getItem(A.key);rows=A.rows()
   const record=rows.find(r=>r.id===id)
   if(id){personal=false;history.replaceState(null,'','#calendario')}
-  open(record?(record.draft||record.live).date:id==='novo'?A.iso(new Date()):day,record,id==='novo')
+  open(record?(record.draft||record.live).date:day,record,id==='novo')
  }
  addEventListener('hashchange',route)
- addEventListener('storage',e=>{if(e.key===A.key&&!dirty)route()})
+ addEventListener('storage',e=>{if(e.key===A.key&&!dirty&&!q('#agDialog')?.open)route()})
  addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
  route()
 }
