@@ -47,7 +47,7 @@ const partnerClub=(()=>{
   }).join('')
   const terms=x.usage==='once'?t('Uso único','Single use','Un solo uso'):t('Uso ilimitado','Unlimited use','Uso ilimitado')
   const expiry=x.expires?t('Até ','Until ','Hasta ')+x.expires.split('-').reverse().join('/'):t('Sem vencimento','No expiration','Sin vencimiento')
-  const logo=x.logo==='/plataforma/studio-immagine.webp'||/^data:image\/(webp|png|jpeg);base64,/.test(x.logo)
+  const logo=x.logo==='/plataforma/studio-immagine.webp'||/^data:image\/(webp|png|jpeg);base64,/.test(x.logo)||/^\/api\/[\w\/?&=%.-]+$/.test(x.logo)
   el.innerHTML=`<div class="voucher-body">
    <div class="voucher-brand">${logo?'<img alt="" src="'+escape(x.logo==='/plataforma/studio-immagine.webp'?'../plataforma/studio-immagine.webp':x.logo)+'">':'<span class="voucher-initial">'+escape(x.name.trim().slice(0,1).toUpperCase()||'A')+'</span>'}
     <div><span class="eyebrow">${t('Parceira ASPIE','ASPIE partner','Empresa asociada a ASPIE')}</span><h2 class="voucher-name">${escape(x.name||t('Nome da empresa','Partner name','Nombre de la empresa'))}</h2></div>
