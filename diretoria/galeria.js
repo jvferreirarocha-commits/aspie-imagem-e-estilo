@@ -1,12 +1,13 @@
 function setupPhotos({$}){
- const root=$('#photosBoard'),nav=$('#photosLink'),A=aspieAlbums,E=A.escape
+ const root=$('#photosBoard'),nav=$('#photosLink'),E=aspieAlbums.escape,A=aspieApi,K=aspieConteudo,base='/api/diretoria/galeria/albuns'
+ const LOTE=30 // fotos por envio (limite da API)
  const q=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
  const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
  const count=n=>n+' foto'+(n===1?'':'s')
  const date=s=>s.split('.').join('/')
  const btn=(id,text,css='')=>`<button type="button" class="phBtn ${css}" id="ph${id}">${text}</button>`
  const on=(id,fn)=>q('#ph'+id).onclick=fn
- let rows,revision,year='',term='',current,dirty=false,busy=false,added=[],undo=[],selected=new Set(),drag
+ let rows,year='',term='',current,dirty=false,busy=false,added=[],undo=[],selected=new Set(),drag
  function library(message=''){
   const years=[...new Set(rows.map(a=>a.ev[1].slice(-4)).filter(Boolean))].sort().reverse()
   if(!years.includes(year))year=''
@@ -17,10 +18,10 @@ function setupPhotos({$}){
   function list(){
    const hits=rows.filter(a=>a.ev[1].endsWith(year)&&norm(a.ev.slice(1,4).join(' ')).includes(norm(term.trim()))).sort((a,b)=>Number(b.featured)-Number(a.featured))
    q('#phCount').textContent=hits.length+(hits.length===1?' álbum':' álbuns')+'  ·  '+count(hits.reduce((n,a)=>n+a.photos.length,0))
-   q('.phShelf').innerHTML=hits.map(a=>`<button class="phAlbum ${a.featured?'wide':''}" data-id="${a.id}"><img src="${a.photos[0].src}" alt="" loading="lazy">
+   q('.phShelf').innerHTML=hits.map(a=>`<button class="phAlbum ${a.featured?'wide':''}" data-id="${a.id}">${a.photos[0]?`<img src="${E(a.photos[0].src)}" alt="" loading="lazy">`:''}
     <span class="phBar"><small>${count(a.photos.length)}</small>${a.featured?'<small>Em destaque</small>':''}</span>
     <span class="phCaption"><small>${E(a.ev[2])}${a.ev[1]?' · '+date(a.ev[1]):''}</small><strong>${E(a.ev[3])}</strong></span><span class="phArrow">↗</span></button>`).join('')||'<p>Nenhum álbum encontrado.</p>'
-   all('[data-id]').forEach(b=>b.onclick=()=>edit(rows.find(a=>a.id===b.dataset.id)))
+   all('[data-id]').forEach(b=>b.onclick=()=>edit(rows.find(a=>String(a.id)===b.dataset.id)))
   }
   q('input').oninput=e=>{term=e.target.value;list()}
   all('[data-year]').forEach(b=>b.onclick=()=>{year=b.dataset.year;library()})
@@ -32,23 +33,39 @@ function setupPhotos({$}){
   for(const p of added)if(!rows.some(a=>a.photos.includes(p)))URL.revokeObjectURL(p.src)
   added=[];current=null;dirty=false;undo=[];selected.clear();library(message);$('main').scrollTop=0
  }
- async function commit(next,action,name){
+ // Recarrega os álbuns da API.
+ async function load(){rows=(await A.get(base)).data}
+ // Salvar álbum: dados (POST ou PATCH), fotos novas em lotes e, por fim, a ordem e as fotos excluídas.
+ // Cada passo que deu certo fica marcado no álbum em edição: tentar de novo não reenvia nada.
+ async function commit(a,fields,say){
   if(busy)return
-  busy=true
-  try{await A.save(next,revision)}
-  catch(err){alert(err?.message?.startsWith('Outra aba')?err.message:'Não foi possível salvar. Confira o espaço disponível neste navegador.');return}
-  finally{busy=false}
-  revision++
-  for(const a of rows)for(const p of a.photos)if(p.blob&&!next.some(x=>x.photos.includes(p)))URL.revokeObjectURL(p.src)
-  rows=next;dirty=false;year='';term=''
-  back(action==='Excluiu álbum'?'Álbum excluído.':'Álbum salvo na galeria.')
-  aspieAdmin.log('Galeria',action,name)
+  busy=true;root.inert=true
+  try{
+   say('Salvando os dados do álbum…')
+   let album=(a.id?await A.patch(base+'/'+a.id,fields):await A.post(base,fields)).data
+   a.id=album.id
+   const fresh=a.photos.filter(p=>p.blob)
+   for(let i=0;i<fresh.length;i+=LOTE){
+    const lote=fresh.slice(i,i+LOTE),form=new FormData()
+    say('Enviando fotos '+(i+1)+' a '+(i+lote.length)+' de '+fresh.length+'…')
+    lote.forEach((p,k)=>form.append('fotos[]',p.blob,'foto-'+(i+k+1)+'.webp'))
+    const before=album.photos.map(p=>p.id)
+    album=(await A.upload(base+'/'+a.id+'/fotos',form)).data
+    K.fotosNovas(before,album.photos).forEach((id,k)=>{lote[k].id=id;delete lote[k].blob})
+   }
+   const order=K.ordemDasFotos(a.photos,album.photos.map(p=>p.id))
+   if(order.removidas.length||order.ids.join()!==album.photos.map(p=>p.id).join()){say('Salvando a ordem das fotos…');await A.put(base+'/'+a.id+'/fotos',order)}
+   await load()
+  }catch(err){say(err.message);return}
+  finally{busy=false;root.inert=false}
+  dirty=false;year='';term=''
+  back('Álbum salvo na galeria.')
  }
  function edit(original,meeting){
-  current=original?{...original,photos:[...original.photos]}:{id:crypto.randomUUID(),ev:['','','','','',''],photos:[],rotate:true}
+  current=original?{...original,photos:original.photos.map(p=>({...p}))}:{ev:['','','','','',''],photos:[],rotate:true}
   const a=current,e=a.ev
   if(meeting){
-   e.splice(0,e.length,a.id,meeting.date.split('-').reverse().join('.'),meeting.city||meeting.format,meeting.names[0],meeting.names[1]||meeting.names[0],meeting.names[2]||meeting.names[0])
+   e.splice(0,e.length,'',meeting.date.split('-').reverse().join('.'),meeting.city||meeting.format,meeting.names[0],meeting.names[1]||meeting.names[0],meeting.names[2]||meeting.names[0])
   }
   $('main').scrollTop=0
   const field=(key,label,value='',type='text',extra='')=>`<label>${label}<input name="${key}" type="${type}" value="${E(value||'')}" maxlength="${type==="url"?1000:100}" ${extra}></label>`
@@ -62,7 +79,7 @@ function setupPhotos({$}){
   <div class="phGrid"></div><small>Abra uma foto para ampliar ou escolher a capa. Arraste as miniaturas para mudar a ordem.</small></section>
   <section><h2>Dados do álbum</h2><form>
   ${field('title','Nome do álbum',e[3],'text','required')}${field('place','Cidade ou local',e[2],'text','required')}
-  ${field('date','Data do evento',e[1].split('.').reverse().join('-'),'date',a.id==='momentos'?'':'required')}
+  ${field('date','Data do evento',e[1].split('.').reverse().join('-'),'date',original&&!e[1]?'':'required')}
   ${field('credit','Crédito da fotografia',a.credit)}
   ${field('url','Álbum completo no Google Fotos',a.url,'url','placeholder="https://photos.app.goo.gl/…"')}
   ${toggle('featured','Destacar na galeria')}${toggle('rotate','Exibir em Momentos ASPIE')}
@@ -79,13 +96,16 @@ function setupPhotos({$}){
    if(!name||!place)return alert('Informe o nome e o local do evento.')
    if(url&&!/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\/.+/i.test(url)){f.url.setCustomValidity('Use um link de compartilhamento do Google Fotos.');f.url.reportValidity();return}
    if(!a.photos.length)return alert('Adicione pelo menos uma foto para salvar o álbum.')
-   const item={...a,ev:[a.id,f.date.value.split('-').reverse().join('.'),place,name,...(name===e[3]?e.slice(4):[name,name])],credit:f.credit.value.trim(),url,rotate:f.rotate.checked,featured:f.featured.checked}
-   const next=rows.map(x=>x.id===a.id?item:item.featured?{...x,featured:false}:x)
-   if(!original)next.unshift(item)
-   commit(next,original?'Editou álbum':'Criou álbum',name)
+   commit(a,{title:name,place,date:f.date.value||null,credit:f.credit.value.trim()||null,url:url||null,rotate:f.rotate.checked,featured:f.featured.checked},m=>q('#phState').textContent=m)
   }
   on('Save',()=>form.requestSubmit());on('Back',()=>back())
-  if(original)on('Delete',()=>{if(!busy&&confirm('Excluir “'+e[3]+'” e suas '+count(original.photos.length)+' da galeria? O álbum externo permanece intacto.'))commit(rows.filter(x=>x.id!==a.id),'Excluiu álbum',e[3])})
+  if(original)on('Delete',async()=>{
+   if(busy||!confirm('Excluir “'+e[3]+'” e suas '+count(original.photos.length)+' da galeria? O álbum externo permanece intacto.'))return
+   busy=true;root.inert=true;q('#phState').textContent='Excluindo…'
+   try{await A.delete(base+'/'+a.id);await load()}catch(err){q('#phState').textContent=err.message;return}
+   finally{busy=false;root.inert=false}
+   dirty=false;back('Álbum excluído.')
+  })
   function update(){
    q('#phTotal').textContent=count(a.photos.length)
    q('#phAll').textContent=selected.size===a.photos.length?'Limpar seleção':'Selecionar todas'
@@ -153,7 +173,7 @@ function setupPhotos({$}){
      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height)
      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.9))
-     if(blob)batch.push({path:'uploads/'+crypto.randomUUID(),blob,src:URL.createObjectURL(blob)})
+     if(blob)batch.push({blob,src:URL.createObjectURL(blob)})
     }catch{}finally{bitmap?.close()}
    }
    if(batch.length){added.push(...batch);replace([...a.photos,...batch])}
@@ -177,14 +197,15 @@ function setupPhotos({$}){
    if(current){dirty=false;back()}
   }
   if(current)return
-  const data=await A.load()
+  if(!rows)K.estado(root,'Carregando a galeria…')
+  try{await load()}catch(err){if(!current)K.estado(root,'Não foi possível carregar a galeria. '+err.message,route,'phBtn');return}
   if(current)return
-  A.release(rows||[]);rows=data.rows;revision=data.revision
-  if(data.failed){root.textContent='Ative o armazenamento do navegador para editar a galeria.';return}
-  const meeting=eventId&&aspieAgenda.rows().find(r=>r.id===eventId)?.live
+  // Álbum novo a partir de um evento da agenda (#galeria/evento/<id>).
+  let meeting=null
+  if(eventId)try{meeting=(await A.get('/api/diretoria/eventos/'+encodeURIComponent(eventId))).data.live}catch{}
   if(meeting&&['members','all'].includes(meeting.audience))edit(null,meeting)
   else library()
  }
  addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=true}})
- A.listen(route);addEventListener('hashchange',route);route()
+ addEventListener('hashchange',route);route()
 }
