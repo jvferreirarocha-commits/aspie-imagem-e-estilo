@@ -5,7 +5,7 @@
  const $=s=>document.querySelector(s)
  const T={
   'pt-BR':{agendaRotulo:'Agenda e novidades',agendaTitulo:'Acompanhe a ASPIE.',agendaDestaque:'Encontros, notícias e parcerias.',eventosTitulo:'Próximos eventos',novidadesTitulo:'Novidades',parceirosTitulo:'Clube de Benefícios',parceirosNota:'Descontos em marcas parceiras, exclusivos para associados.',diretorioLink:'Encontre um profissional associado no diretório',
-   contatoRotulo:'Contato',contatoTitulo:'Fale com',contatoNota:'Envie sua mensagem. A diretoria responde no e-mail informado.',campoNome:'Nome',campoEmail:'E-mail',campoAssunto:'Assunto',campoMensagem:'Mensagem',enviarMensagem:'Enviar mensagem',
+   contatoRotulo:'Contato',contatoTitulo:'Fale com',contatoDestaque:'a ASPIE',contatoNota:'Envie sua mensagem. A diretoria responde no e-mail informado.',campoNome:'Nome',campoEmail:'E-mail',campoAssunto:'Assunto',campoMensagem:'Mensagem',enviarMensagem:'Enviar mensagem',
    newsletterTitulo:'Receba a newsletter',newsletterRotulo:'Seu e-mail',newsletterBotao:'Inscrever',
    eventos:['Carregando a agenda…','Nenhum evento aberto ao público na agenda agora.','Não foi possível carregar a agenda agora.'],
    novidades:['Carregando as novidades…','Nenhuma novidade publicada ainda.','Não foi possível carregar as novidades agora.'],
@@ -14,7 +14,7 @@
    ler:'Ler',fechar:'Fechar',video:'Assistir ao vídeo',anexos:'Anexos',enviando:'Enviando…',confira:'Confira os campos destacados.',
    formato:{Presencial:'Presencial',Online:'Online','Híbrido':'Híbrido'}},
   es:{agendaRotulo:'Agenda y novedades',agendaTitulo:'Sigue a ASPIE.',agendaDestaque:'Encuentros, noticias y alianzas.',eventosTitulo:'Próximos eventos',novidadesTitulo:'Novedades',parceirosTitulo:'Club de Beneficios',parceirosNota:'Descuentos en marcas asociadas, exclusivos para socios.',diretorioLink:'Encuentra a un profesional asociado en el directorio',
-   contatoRotulo:'Contacto',contatoTitulo:'Habla con',contatoNota:'Envía tu mensaje. La junta responde al correo informado.',campoNome:'Nombre',campoEmail:'Correo electrónico',campoAssunto:'Asunto',campoMensagem:'Mensaje',enviarMensagem:'Enviar mensaje',
+   contatoRotulo:'Contacto',contatoTitulo:'Habla con',contatoDestaque:'ASPIE',contatoNota:'Envía tu mensaje. La junta responde al correo informado.',campoNome:'Nombre',campoEmail:'Correo electrónico',campoAssunto:'Asunto',campoMensagem:'Mensaje',enviarMensagem:'Enviar mensaje',
    newsletterTitulo:'Recibe el boletín',newsletterRotulo:'Tu correo electrónico',newsletterBotao:'Suscribirme',
    eventos:['Cargando la agenda…','No hay eventos abiertos al público en la agenda.','No fue posible cargar la agenda.'],
    novidades:['Cargando las novedades…','Aún no hay novedades publicadas.','No fue posible cargar las novedades.'],
@@ -23,7 +23,7 @@
    ler:'Leer',fechar:'Cerrar',video:'Ver el video',anexos:'Archivos',enviando:'Enviando…',confira:'Revisa los campos destacados.',
    formato:{Presencial:'Presencial',Online:'En línea','Híbrido':'Híbrido'}},
   en:{agendaRotulo:'Calendar and news',agendaTitulo:'Follow ASPIE.',agendaDestaque:'Events, news and partnerships.',eventosTitulo:'Upcoming events',novidadesTitulo:'News',parceirosTitulo:'Benefits Club',parceirosNota:'Discounts from partner brands, exclusive to members.',diretorioLink:'Find a member professional in the directory',
-   contatoRotulo:'Contact',contatoTitulo:'Talk to',contatoNota:'Send your message. The board replies to the e-mail you provide.',campoNome:'Name',campoEmail:'E-mail',campoAssunto:'Subject',campoMensagem:'Message',enviarMensagem:'Send message',
+   contatoRotulo:'Contact',contatoTitulo:'Talk to',contatoDestaque:'ASPIE',contatoNota:'Send your message. The board replies to the e-mail you provide.',campoNome:'Name',campoEmail:'E-mail',campoAssunto:'Subject',campoMensagem:'Message',enviarMensagem:'Send message',
    newsletterTitulo:'Get the newsletter',newsletterRotulo:'Your e-mail',newsletterBotao:'Subscribe',
    eventos:['Loading the calendar…','No public events on the calendar right now.','Could not load the calendar right now.'],
    novidades:['Loading the news…','No news published yet.','Could not load the news right now.'],
@@ -41,6 +41,7 @@
   return n
  }
  const linkExterno=(texto,url)=>el('a',{href:url,target:'_blank',rel:'noopener noreferrer'},texto)
+ const rotulado=(n,rotulo)=>{n.setAttribute('aria-label',rotulo);return n}
  const imagemLocal=url=>P.urlLocal(url,location.origin)
 
  // Listas: estado (0 carregando, 1 vazio, 2 erro) no parágrafo com role=status; itens na lista.
@@ -53,7 +54,7 @@
     el('small',{},[P.dataEvento(ev.date,ev.time,lang()),local].filter(Boolean).join(' · ')),
     el('strong',{},P.nomeEvento(ev,lang())),
     ev.about?el('p',{},ev.about):null,
-    inscricao?linkExterno(t('inscricao'),inscricao):null)
+    inscricao?rotulado(linkExterno(t('inscricao'),inscricao),t('inscricao')+': '+P.nomeEvento(ev,lang())):null)
   },
   novidades:post=>{
    const {title}=P.textoNovidade(post,lang())
@@ -99,9 +100,7 @@
   return no
  }
  function fechar(dialogo){
-  const b=el('button',{type:'button',className:'pub-fechar',onclick:()=>dialogo.close()},'×')
-  b.setAttribute('aria-label',t('fechar'))
-  return b
+  return rotulado(el('button',{type:'button',className:'pub-fechar',onclick:()=>dialogo.close()},'×'),t('fechar'))
  }
  function lerNovidade(post){
   const {title,body}=P.textoNovidade(post,lang())
@@ -110,13 +109,13 @@
    ?el('ul',{},...b.itens.map(i=>partes(el('li'),i)))
    :partes(el(b.tipo),b.partes)))
   const arquivos=(post.files||[]).map(f=>imagemLocal(f.url)?el('li',{},linkExterno(f.name,imagemLocal(f.url))):null).filter(Boolean)
-  leitor.replaceChildren(fechar(leitor),
+  leitor.replaceChildren(...[fechar(leitor),
    el('small',{},[t('tipos')[post.kind]||'',P.dataPublicacao(post.published,lang())].filter(Boolean).join(' · ')),
    el('h2',{id:'novidade-leitor-titulo'},title),
    foto?el('img',{src:foto,alt:''}):null,
    corpo,
    video?el('p',{},linkExterno(t('video'),video)):null,
-   arquivos.length?el('div',{},el('h3',{},t('anexos')),el('ul',{},...arquivos)):null)
+   arquivos.length?el('div',{},el('h3',{},t('anexos')),el('ul',{},...arquivos)):null].filter(Boolean))
   leitor.showModal()
   leitor.querySelector('.pub-fechar').focus()
  }

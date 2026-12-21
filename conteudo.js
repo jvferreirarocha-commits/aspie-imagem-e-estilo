@@ -143,11 +143,11 @@ const siteContent=(()=>{
  const preview=window.parent!==window&&location.search==='?previa'&&sessionStorage.getItem('aspie-demo')==='board'
  // read e as chaves ficam para o painel (pagina.js, calendario.js) até ele passar a ler da API.
  function read(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
- // Conteúdo publicado vem da API (na prévia do painel, o rascunho). Sem resposta, fica o texto original do HTML.
+ // Conteúdo publicado vem da API (na prévia do painel, o rascunho). Sem resposta em 6 s, fica o texto original do HTML.
  let data={},carregando
  function carregar(){
   carregando??=board?Promise.resolve():fetch(preview?'/api/diretoria/site/previa':'/api/publico/site',
-   {credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout?.(3000)})
+   {credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout?.(6000)})
    .then(r=>r.ok?r.json():null)
    .then(r=>{
     // Sem nada publicado o PHP manda [] em vez de {}.
