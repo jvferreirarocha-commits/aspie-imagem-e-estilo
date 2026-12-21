@@ -107,7 +107,9 @@ const aspieNews=(()=>{
    if(safe(p.video))link(dlg,({pt:'Assistir ao vídeo',en:'Watch video',es:'Ver video'})[l],p.video)
    for(const file of p.files){
     const a=el(dlg,'a','nwFile','↓ '+file.name+' · '+size(file))
-    a.href=URL.createObjectURL(file);urls.push(a.href);a.download=file.name
+    // Arquivo da API ({name, size, url}) ou, na prévia antiga, o próprio arquivo do navegador.
+    if(file.url)a.href=file.url;else{a.href=URL.createObjectURL(file);urls.push(a.href)}
+    a.download=file.name
    }
   }
   function archive(posts,l){

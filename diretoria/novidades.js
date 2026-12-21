@@ -1,9 +1,11 @@
 function setupNewsBoard({$,state,save}){
- const root=$('#newsBoard'),nav=$('#newsLink'),N=aspieNews,reader=N.reader()
+ const root=$('#newsBoard'),nav=$('#newsLink'),N=aspieNews,reader=N.reader(),A=aspieApi,K=aspieConteudo,base='/api/diretoria/novidades'
  const q=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
  const kinds=['Comunicados','Artigos','Materiais e atas','Rascunhos']
  const blank=()=>({title:'',body:''})
- const fresh=()=>({id:crypto.randomUUID(),pt:blank(),es:blank(),en:blank(),kind:tab===3?0:tab,files:[],photo:'',video:'',notify:true,pin:false,paid:false})
+ const fresh=()=>({pt:blank(),es:blank(),en:blank(),kind:tab===3?0:tab,files:[],photo:null,video:'',notify:true,pin:false,paid:false})
+ // Prévia e leitura usam o endereço da imagem; o rascunho guarda o arquivo ({id, name, size, url}).
+ const view=p=>({...p,photo:p.photo?.url||''})
  const btn=(id,label,style='')=>`<button class="nbBtn ${style}" type="button" data-nb="${id}">${label}</button>`
  const on=(id,fn)=>{const b=q('[data-nb="'+id+'"]');if(b)b.onclick=fn}
  const status=r=>r?.live?r.draft?'Em edição':'Publicado':'Rascunho'
@@ -13,7 +15,7 @@ function setupNewsBoard({$,state,save}){
  function preview(){
   const panel=q('#nbSample')
   panel.replaceChildren()
-  N.card(panel,x,lang,()=>reader.show(x,lang))
+  N.card(panel,view(x),lang,()=>reader.show(view(x),lang))
   panel.querySelector(".nwArrow")?.remove()
  }
  function filtered(){
@@ -27,7 +29,7 @@ function setupNewsBoard({$,state,save}){
   for(const r of filtered()){
    const p=r.draft||r.live
    const b=N.el(box,'button')
-   b.setAttribute('aria-pressed',r.id===x.id)
+   b.type='button';b.setAttribute('aria-pressed',r.id===x.id)
    N.el(b,'strong','',p.pt.title||'Sem título')
    N.el(b,'small','',N.labels.pt[p.kind]+' · '+N.date({published:r.updated},'pt'))
    N.el(b,'span',r.live?'nbPublished':'',status(r)+(r.live?.pin?' · Fixado':''))
@@ -35,28 +37,44 @@ function setupNewsBoard({$,state,save}){
   }
   if(!box.children.length)N.el(box,'p','',term?'Nenhum resultado.':tab===3?'Nenhum rascunho.':'Ainda não há publicações nesta categoria.')
  }
- async function persist(next,action){
+ function say(text){const el=q('#nbStatus');if(el)el.textContent=text}
+ async function persist(kind){
   if(busy)return
-  const rows=data.rows.filter(r=>r.id!==x.id).map(r=>({...r}))
-  if(next?.live?.pin&&action==='Publicou novidade')for(const r of rows)if(r.live?.pin)r.live={...r.live,pin:false}
-  if(next)rows.unshift({...next,updated:Date.now()})
-  busy=true;root.inert=true
-  try{data=await N.store(rows,data.revision)}
-  catch(err){alert(err?.message?.startsWith('Outra aba')?err.message:'Não foi possível salvar. Confira o espaço disponível no navegador.');return}
+  busy=true;root.inert=true;say('Salvando…')
+  let saved=false,error
+  try{
+   if(kind!=='delete'&&(kind==='draft'||dirty||!x.id)){await saveDraft();saved=true}
+   if(kind==='publish')await A.post(base+'/'+x.id+'/publicar')
+   if(kind==='hide')await A.post(base+'/'+x.id+'/despublicar')
+   if(kind==='delete')await A.delete(base+'/'+x.id)
+  }catch(err){error=err}
   finally{busy=false;root.inert=false}
-  if(legacy){state.drafts=state.drafts.filter(d=>d!==legacy);save();legacy=null}
+  if(error&&!saved){say(error.message);if(error.errors?.['pt.title']||error.errors?.['pt.body'])q('[data-nb=pt]')?.click();return}
   dirty=false;term=''
-  aspieAdmin.log('Novidades',action,x.pt.title||'Sem título')
-  tab=next?.draft?3:x.kind
-  select(next||filtered()[0],action==='Publicou novidade'?'Publicado na Home.':action==='Salvou rascunho'?'Rascunho salvo.':action==='Despublicou novidade'?'Retirado da Home.':'Rascunho excluído.')
+  const id=kind==='delete'&&!error?null:x.id
+  await reload(id,error?(kind==='publish'&&saved?'Rascunho salvo, mas não publicado. ':'')+error.message:{draft:'Rascunho salvo.',publish:'Publicado na Home.',hide:'Retirado da Home.',delete:'Rascunho excluído.'}[kind])
+ }
+ async function saveDraft(){
+  const body=K.novidade(x)
+  const r=x.id?await A.put(base+'/'+x.id,body):await A.post(base,body)
+  x.id=r.data.id
+  if(legacy){state.drafts=state.drafts.filter(d=>d!==legacy);save();legacy=null}
+ }
+ // Recarrega a lista e abre o registro pedido (ou o primeiro da aba).
+ async function reload(id,msg){
+  try{data={rows:(await K.todas(A.get,base)).map(K.registro)}}
+  catch(err){K.estado(root,'Não foi possível carregar as novidades. '+err.message,route,'nbBtn');return}
+  const r=data.rows.find(v=>v.id===id)
+  if(r)tab=r.draft?3:r.live.kind
+  select(r||filtered()[0],msg)
  }
  function files(){
   const box=q('#nbFiles');box.replaceChildren()
   if(x.photo){
    const line=N.el(box,'div','nbLine')
-   N.el(line,'img').src=x.photo
+   N.el(line,'img').src=x.photo.url
    const b=N.el(line,'button','nbBtn danger','Remover imagem')
-   b.type='button';b.onclick=()=>{x.photo='';files();mark()}
+   b.type='button';b.onclick=()=>{x.photo=null;files();mark()}
   }
   x.files.forEach((file,i)=>{
    const line=N.el(box,'div','nbLine')
@@ -69,6 +87,7 @@ function setupNewsBoard({$,state,save}){
   if(!leave())return
   dirty=false;lang='pt';legacy=old
   x=structuredClone(r?.draft||r?.live||fresh())
+  x.id=r?.id
   if(old){x.pt={title:old.first,body:old.second};dirty=true}
   root.scrollTop=0
   root.innerHTML=`<div class="nbSticky"><div class="nbLine nbHead"><div><span class="label">Comunicados da diretoria</span><h2>Novidades</h2></div>${btn('new','＋ Novidade','navy')}</div>
@@ -117,7 +136,7 @@ function setupNewsBoard({$,state,save}){
   q('#nbPin').onchange=e=>{x.pin=e.target.checked;mark()}
   q('#nbNotify').onchange=e=>{x.notify=e.target.checked;mark()}
   on('video',()=>{q('#nbVideo').hidden=false;f.video.focus()})
-  on('preview',()=>reader.show(x,lang))
+  on('preview',()=>reader.show(view(x),lang))
   for(const [key,title,prefix,suffix] of [['bold','Negrito','**','**'],['italic','Itálico','_','_'],['head','Subtítulo','## ',''],['list','Lista','- ',''],['link','Link','[',']']]){
    q('[data-nb='+key+']').setAttribute('aria-label',title)
    on(key,()=>{
@@ -135,34 +154,42 @@ function setupNewsBoard({$,state,save}){
     body.setSelectionRange(start+before.length,start+before.length+text.length);body.oninput()
    })
   }
-  f.photo.onchange=async()=>{
-   const file=f.photo.files[0];if(!file||busy)return
-   let bitmap;busy=true;root.inert=true
+  // O arquivo vai para a API na hora; a novidade precisa existir antes (cria o rascunho, se for nova).
+  async function attach(list,kind){
+   if(busy)return
+   busy=true;root.inert=true
+   const added=[]
    try{
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error()
-    bitmap=await createImageBitmap(file)
-    const c=document.createElement('canvas'),scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height))
-    c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale))
-    c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height)
-    x.photo=c.toDataURL('image/webp',.88);files();mark()
-   }catch{alert('Selecione uma imagem válida em JPG, PNG ou WebP.')}
-   finally{bitmap?.close();busy=false;root.inert=false;f.photo.value=''}
+    if(!x.id){say('Criando o rascunho para receber o arquivo…');await saveDraft()}
+    for(const [i,file] of list.entries()){
+     say('Enviando '+(i+1)+' de '+list.length+'…')
+     const ready=kind==='imagem'?await K.reduzir(file,1600):file
+     added.push((await K.enviar(A,base+'/'+x.id+'/arquivos','arquivo',ready,{tipo:kind})).data)
+    }
+   }catch(err){say((added.length?added.length+' de '+list.length+' enviados. ':'')+(err instanceof A.ApiErro?err.message:'Selecione uma imagem válida em JPG, PNG ou WebP.'))}
+   finally{busy=false;root.inert=false}
+   if(!added.length)return
+   if(kind==='imagem')x.photo=added[0];else x.files.push(...added)
+   files();mark()
+   if(added.length===list.length)say('Arquivo enviado. Salve o rascunho ou publique para guardar a novidade.')
   }
+  f.photo.onchange=()=>{const file=f.photo.files[0];f.photo.value='';if(file)attach([file],'imagem')}
   f.docs.onchange=()=>{
    const batch=[...f.docs.files];f.docs.value=''
-   if(batch.some(v=>!v.size||!/[.](pdf|docx|pptx|xlsx|png|webp|jpe?g)$/i.test(v.name)))return alert('Use arquivos PDF, DOCX, PPTX, XLSX, JPG, PNG ou WebP válidos.')
-   x.files.push(...batch);files();mark()
+   if(batch.some(v=>!v.size||v.size>10485760||!/[.](pdf|docx|pptx|xlsx|png|webp|jpe?g)$/i.test(v.name)))return alert('Use arquivos PDF, DOCX, PPTX, XLSX, JPG, PNG ou WebP de até 10 MB.')
+   if(x.files.length+batch.length>20)return alert('Cada novidade aceita até 20 anexos.')
+   attach(batch,'anexo')
   }
-  on('draft',()=>persist({id:x.id,live:r?.live,draft:x},'Salvou rascunho'))
+  on('draft',()=>persist('draft'))
   on('publish',()=>{
    if(!x.pt.title||!x.pt.body.trim()){translate('pt');return alert('Preencha o título e o conteúdo em português.')}
    if(x.video&&!N.safe(x.video))return alert('Informe um link HTTPS válido para o vídeo.')
    const replacing=x.pin&&data.rows.some(other=>other.id!==x.id&&other.live?.pin)
    if(!confirm('Publicar “'+x.pt.title+'” na Home para '+(x.paid?'associados em dia':'todos os associados')+'?'+(replacing?' O destaque anterior será desafixado.':'')))return
-   persist({id:x.id,live:{...x,published:r?.live?.published||Date.now()}},'Publicou novidade')
+   persist('publish')
   })
-  on('hide',()=>{if(confirm('Retirar da Home e guardar como rascunho?'))persist({id:x.id,draft:x},'Despublicou novidade')})
-  on('delete',()=>{if(confirm('Excluir o rascunho “'+(r.draft.pt.title||'Sem título')+'”?'))persist(null,'Excluiu rascunho')})
+  on('hide',()=>{if(confirm('Retirar da Home e guardar como rascunho?'))persist('hide')})
+  on('delete',()=>{if(confirm('Excluir o rascunho “'+(r.draft.pt.title||'Sem título')+'”?'))persist('delete')})
   list();translate('pt');files()
  }
  async function route(){
@@ -173,18 +200,18 @@ function setupNewsBoard({$,state,save}){
   document.title='Novidades | ASPIE'
   if(id)history.replaceState(null,'','#novidades')
   if(dirty&&(!id||!leave())||busy)return
+  if(!data)K.estado(root,'Carregando novidades…')
   try{
-   const freshData=await N.load()
+   const rows=(await K.todas(A.get,base)).map(K.registro)
    if(serial!==token||busy)return
-   data=freshData
-  }catch{root.textContent='Não foi possível carregar as novidades. Confira o armazenamento do navegador.';return}
+   data={rows}
+  }catch(err){if(serial===token)K.estado(root,'Não foi possível carregar as novidades. '+err.message,route,'nbBtn');return}
   dirty=false
-  const target=data.rows.find(r=>r.id===id)
+  const target=data.rows.find(r=>String(r.id)===id)
   const old=id?.startsWith('antiga-')&&state.drafts[Number(id.slice(7))]
   if(id){term='';tab=target?.draft?3:target?.live?.kind||0}
   select(id?target:filtered()[0],'',old?.i===0?old:null)
  }
- N.listen(()=>{if(!root.hidden&&!dirty)route()})
  addEventListener('hashchange',route)
  addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=true}})
  route()
