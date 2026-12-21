@@ -141,8 +141,21 @@ const siteContent=(()=>{
  const mainKey='aspie:site:published:1',draftKey='aspie:site:draft:1'
  const board=!!document.querySelector('#siteEditor')
  const preview=window.parent!==window&&location.search==='?previa'&&sessionStorage.getItem('aspie-demo')==='board'
+ // read e as chaves ficam para o painel (pagina.js, calendario.js) até ele passar a ler da API.
  function read(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
- const data=preview?read(draftKey):read(mainKey)
+ // Conteúdo publicado vem da API (na prévia do painel, o rascunho). Sem resposta, fica o texto original do HTML.
+ let data={},carregando
+ function carregar(){
+  carregando??=board?Promise.resolve():fetch(preview?'/api/diretoria/site/previa':'/api/publico/site',
+   {credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout?.(3000)})
+   .then(r=>r.ok?r.json():null)
+   .then(r=>{
+    // Sem nada publicado o PHP manda [] em vez de {}.
+    if(r?.data&&typeof r.data==='object'&&!Array.isArray(r.data))data=r.data
+   },()=>{})
+   .then(listas)
+  return carregando
+ }
  const schema={
   capa:['Capa','main',['h1','h1 em','main section p','.actions .join-link','.actions a:last-child'],['Título','Destaque','Apresentação','Botão principal','Botão do Instagram'],'main video'],
   sobre:['Sobre a ASPIE','#sobre',['.about-copy .eyebrow','#about-title span','#about-title em','.intro','.detail','#join','#talk'],['Seção','Título','Destaque','Introdução','Descrição','Botão de associação','Botão de contato']],
@@ -190,12 +203,15 @@ const siteContent=(()=>{
   const prop=el.tagName==='VIDEO'?'poster':'src'
   const set=url=>{if(el.dataset.asset===id&&el.getAttribute(prop)!==url)el[prop]=url}
   if(id.startsWith('/assets/'))return set(new URL(id.slice(1),siteBase).href)
+  if(id.startsWith('/api/publico/site/fotos/'))return set(new URL(id,location.origin).href)
   if(!id.startsWith('photo:'))return
   if(!urls.has(id))urls.set(id,file(id).then(blob=>URL.createObjectURL(blob)))
   urls.get(id).then(set).catch(()=>{el.alt='Imagem indisponível'})
  }
  const get=sel=>document.querySelector(sel)
- if(!board&&get('#sobre')){
+ // Listas de fotos da home: precisam estar no lugar antes de script.js e feedbacks.js duplicarem as faixas.
+ function listas(){
+  if(board||!get('#sobre'))return
   if(data.sobre?.items)for(const [sel,key] of [['.grande','photo'],['.pequena','second']]){
    get('.gallery '+sel).replaceChildren(...items('sobre').map((x,i)=>{
     const img=new Image();image(img,x[key]);img.alt='';if(!i)img.className='current';return img
@@ -215,7 +231,8 @@ const siteContent=(()=>{
    }))
   }
  }
- function finish(){
+ function finish(){return carregar().then(aplicar)}
+ function aplicar(){
   const plans=!!get('.plans-cover')
   const apply=()=>{
    if(document.documentElement.lang!=='pt-BR')return
@@ -240,5 +257,5 @@ const siteContent=(()=>{
    }
   }
  }
- return {mainKey,draftKey,read,data,schema,originals,isPlan,items,file,image,finish}
+ return {mainKey,draftKey,read,get data(){return data},carregar,schema,originals,isPlan,items,file,image,finish}
 })()
