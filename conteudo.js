@@ -142,7 +142,13 @@ const siteContent=(()=>{
  const board=!!document.querySelector('#siteEditor')
  const preview=window.parent!==window&&location.search==='?previa'&&sessionStorage.getItem('aspie-demo')==='board'
  function read(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
- const data=preview?read(draftKey):read(mainKey)
+ // Prévia do painel (iframe com ?previa): os rascunhos vêm da API, só para a diretoria.
+ // shortcut: XHR síncrono porque o resto do arquivo lê "data" na hora; trocar quando o site carregar o conteúdo de forma assíncrona.
+ function previa(){
+  try{const r=new XMLHttpRequest();r.open('GET','/api/diretoria/site/previa',false);r.setRequestHeader('Accept','application/json');r.send();return r.status===200?JSON.parse(r.responseText).data||{}:{}}
+  catch{return {}}
+ }
+ const data=preview?previa():read(mainKey)
  const schema={
   capa:['Capa','main',['h1','h1 em','main section p','.actions .join-link','.actions a:last-child'],['Título','Destaque','Apresentação','Botão principal','Botão do Instagram'],'main video'],
   sobre:['Sobre a ASPIE','#sobre',['.about-copy .eyebrow','#about-title span','#about-title em','.intro','.detail','#join','#talk'],['Seção','Título','Destaque','Introdução','Descrição','Botão de associação','Botão de contato']],
@@ -190,6 +196,7 @@ const siteContent=(()=>{
   const prop=el.tagName==='VIDEO'?'poster':'src'
   const set=url=>{if(el.dataset.asset===id&&el.getAttribute(prop)!==url)el[prop]=url}
   if(id.startsWith('/assets/'))return set(new URL(id.slice(1),siteBase).href)
+  if(id.startsWith('/api/'))return set(id)
   if(!id.startsWith('photo:'))return
   if(!urls.has(id))urls.set(id,file(id).then(blob=>URL.createObjectURL(blob)))
   urls.get(id).then(set).catch(()=>{el.alt='Imagem indisponível'})

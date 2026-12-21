@@ -1,5 +1,5 @@
 function setupSiteEditor({$,show,modal,content}){
- const C=siteContent,root=$('#siteEditor'),nav=$('#siteNav')
+ const C=siteContent,root=$('#siteEditor'),nav=$('#siteNav'),A=aspieApi,K=aspieConteudo,base='/api/diretoria/site'
  const groups={
   sobre:['Pares de fotos','par de fotos',{photo:'Foto maior',second:'Foto menor'},2],
   eventos:['Fotos do carrossel','foto',{photo:'Foto'},2],
@@ -45,11 +45,19 @@ function setupSiteEditor({$,show,modal,content}){
  }
  const get=id=>draft[id]||originals[id]
  const changed=()=>keys.filter(id=>JSON.stringify(live[id]||originals[id])!==JSON.stringify(get(id)))
- function save(id,next){
-  const update={...draft,[id]:next}
-  if(JSON.stringify(next)===JSON.stringify(originals[id]))delete update[id]
-  try{localStorage.setItem(C.draftKey,JSON.stringify(update))}catch{alert('Espaço insuficiente para salvar o rascunho.');return false}
-  draft=update;draw();return true
+ // Guarda a seção que a API devolveu (rascunho nulo = texto original do HTML).
+ function keep(s){
+  const next={...draft};if(s.rascunho)next[s.secao]=s.rascunho;else delete next[s.secao];draft=next
+  if(s.publicado!==undefined){const l={...live};if(s.publicado)l[s.secao]=s.publicado;else delete l[s.secao];live=l}
+ }
+ function say(text){const el=root.querySelector('.pgstatus');if(el)el.textContent=text}
+ // Salva o rascunho da seção na API. Devolve true ou a mensagem de erro.
+ async function save(id,next){
+  say('Salvando…')
+  try{
+   const r=await A.put(base+'/secoes/'+id,{conteudo:JSON.stringify(next)===JSON.stringify(originals[id])?null:next})
+   keep(r.data);draw();return true
+  }catch(err){say(err.message);return err.message}
  }
  function leaveForm(){
   return !root.querySelector('form[data-dirty]')||confirm('Descartar a edição ainda não salva?')
@@ -61,10 +69,11 @@ function setupSiteEditor({$,show,modal,content}){
   if(!active){nav.removeAttribute('aria-current');root.replaceChildren();return}
   $('#inicio').hidden=true;$('#home').removeAttribute('aria-current');nav.setAttribute('aria-current','page')
   document.title='Página do site | ASPIE'
-  live=C.read(C.mainKey);draft=localStorage.getItem(C.draftKey)?C.read(C.draftKey):structuredClone(live)
-  if(originals)return draw()
-  root.innerHTML='<p>Carregando conteúdo do site…</p>'
-  load().then(value=>{originals=value;if(!root.hidden)draw()}).catch(()=>{root.innerHTML='<p>Não foi possível carregar as seções. Recarregue a página.</p>'})
+  if(!originals)K.estado(root,'Carregando conteúdo do site…')
+  Promise.all([originals||load(),A.get(base+'/secoes')]).then(([value,r])=>{
+   originals=value;({live,draft}=K.secoes(r.data))
+   if(!root.hidden)draw()
+  }).catch(err=>K.estado(root,'Não foi possível carregar as seções. '+(err instanceof A.ApiErro?err.message:'Recarregue a página.'),route,'pgbtn'))
  }
  function draw(){
   const id=selected,[name,,,labels,photo]=C.schema[id],pending=changed(),x=get(id),group=groups[id]
@@ -72,16 +81,22 @@ function setupSiteEditor({$,show,modal,content}){
   root.innerHTML=`<div class="pghead"><div><div class="label">Conteúdo institucional</div><h2>Página do site</h2></div>
    <div class="pgtools">${btn('Pré-visualizar','preview','eye')}${btn('Publicar alterações'+(pending.length?' · '+pending.length:''),'publish blue')}</div></div>
    <div class="pggrid"><div class="pgnav"><div class="label">Página inicial</div>${menu(false)}<div class="label">Planos</div>${menu(true)}</div>
-   <div class="pgwork"><section><div class="pghead"><h2>${name}</h2><small class="pgstatus">${pending.includes(id)?'Rascunho salvo':'No site'}</small></div>
+   <div class="pgwork"><section><div class="pghead"><h2>${name}</h2><small class="pgstatus" role="status">${pending.includes(id)?'Rascunho salvo':'No site'}</small></div>
    <div class="pgtabs">${labels.length?btn(photo?'Textos e imagem':'Textos','fields'):''}${group?btn(group[0]+' · '+x.items.length,'collection'):''}</div><div id="pgbody"></div>
-   </section><div class="pgfoot"><small>${svg('lock')} Layout protegido · Edição local em português</small>${pending.includes(id)?btn('Descartar alterações desta seção','discard'):''}</div></div></div>`
+   </section><div class="pgfoot"><small>${svg('lock')} Layout protegido · Edição em português</small>${pending.includes(id)?btn('Descartar alterações desta seção','discard'):''}</div></div></div>`
   root.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>select(b.dataset.section))
   const selectedButton=root.querySelector('[data-section][aria-pressed=true]')
   if(selectedButton.parentElement.scrollWidth>selectedButton.parentElement.clientWidth)selectedButton.parentElement.scrollLeft=selectedButton.offsetLeft-16
   root.querySelector('.publish').disabled=!pending.length
   root.querySelector('.publish').onclick=()=>publish(pending)
   root.querySelector('.preview').onclick=()=>{const f=root.querySelector('form');if(f?.dataset.dirty){f.requestSubmit();if(f.isConnected)return}preview()}
-  if(root.querySelector('.discard'))root.querySelector('.discard').onclick=()=>{if(confirm('Descartar o rascunho de '+name+'?'))save(id,live[id]||originals[id])}
+  if(root.querySelector('.discard'))root.querySelector('.discard').onclick=async()=>{
+   if(!confirm('Descartar o rascunho de '+name+'?'))return
+   // Seção nunca salva na API (só difere do HTML no painel) não tem rascunho para descartar.
+   if(!draft[id])return save(id,live[id]||originals[id])
+   say('Descartando…')
+   try{keep((await A.delete(base+'/secoes/'+id+'/rascunho')).data);draw()}catch(err){say(err.message)}
+  }
   root.querySelectorAll('.pgtabs button').forEach(b=>{
    const i=Number(b.classList.contains('collection'));b.setAttribute('aria-pressed',tab===i);b.onclick=()=>{if(leaveForm()){tab=i;draw()}}
   })
@@ -95,10 +110,12 @@ function setupSiteEditor({$,show,modal,content}){
  }
  function publish(ids){
   show('Publicar alterações?')
-  content.innerHTML='<p>'+ids.map(k=>C.schema[k][0]).join(' · ')+'</p><p>A versão do site neste navegador será atualizada. A publicação para todos os visitantes depende da conexão com o servidor.</p>'+btn('Publicar neste navegador','blue')
-  content.querySelector('button').onclick=()=>{
-   try{localStorage.setItem(C.mainKey,JSON.stringify(draft))}catch{return alert('Não foi possível publicar neste navegador.')}
-   live=structuredClone(draft);modal.close();draw();aspieAdmin.log('Página do site','Publicou conteúdo local',ids.map(k=>C.schema[k][0]).join(', '))
+  content.innerHTML='<p>'+ids.map(k=>C.schema[k][0]).join(' · ')+'</p><p>As alterações valem para todos os visitantes do site assim que forem publicadas.</p><p role="status"></p>'+btn('Publicar no site','blue')
+  const go=content.querySelector('button'),msg=content.querySelector('[role=status]')
+  go.onclick=async()=>{
+   go.disabled=true;msg.textContent='Publicando…'
+   try{(await A.post(base+'/publicar',{secoes:ids})).data.forEach(keep);modal.close();draw();say('Publicado no site.')}
+   catch(err){msg.textContent=err.message;go.disabled=false}
   }
  }
  function preview(){
@@ -154,7 +171,7 @@ function setupSiteEditor({$,show,modal,content}){
   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.9))
   if(!blob)throw Error()
-  const id='photo:'+crypto.randomUUID();await C.file(id,blob);return id
+  return (await K.enviar(A,base+'/fotos','foto',new File([blob],'foto.webp',{type:'image/webp'}))).data.url
  }
  function library(pick){
   const dlg=document.createElement('dialog');dlg.className='pgphotos'
@@ -206,7 +223,7 @@ function setupSiteEditor({$,show,modal,content}){
     if(!input.files.length)return
     f.querySelectorAll('input[type=file]').forEach(x=>x.disabled=true);submit.disabled=true;msg.textContent='Preparando imagem…'
     try{v[k]=await upload(input.files[0]);dirty();C.image(img,v[k]);img.hidden=false;msg.textContent='Imagem pronta. Salve o rascunho.'}
-    catch{msg.textContent='Não foi possível carregar a imagem. Confira o formato, tamanho e espaço disponível.'}
+    catch(err){msg.textContent=err instanceof A.ApiErro?err.message:'Não foi possível carregar a imagem. Confira o formato e o tamanho.'}
     finally{input.value='';f.querySelectorAll('input[type=file]').forEach(x=>x.disabled=false);submit.disabled=false}
    }
   })
@@ -217,7 +234,8 @@ function setupSiteEditor({$,show,modal,content}){
     if(!images.includes(k))v[k]=f.elements[k].value.trim()
     if(!v[k]){msg.textContent='Preencha o campo '+fields[k]+'.';return}
    }
-   if(commit(v)&&dialog)modal.close()
+   submit.disabled=true
+   commit(v).then(ok=>{submit.disabled=false;if(ok!==true)msg.textContent=ok;else if(dialog)modal.close()})
   }
  }
  addEventListener('hashchange',route);route()
