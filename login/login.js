@@ -1,9 +1,9 @@
 const $=s=>document.querySelector(s)
 const identifier=$('#identifier'), password=$('#password'), show=$('#show'), error=$('#error')
 const messages={
- 'pt-BR':['Mostrar senha','Ocultar senha','Informe um e-mail válido ou seu CPF com 11 dígitos.','Digite sua senha.','Confira o CPF: os dígitos não conferem.','Entrando…','E-mail confirmado. Entre com sua senha.','Senha alterada. Entre com a nova senha.','Convite aceito. Entre com o e-mail do convite e a senha que você criou.','Lembrar de mim'],
- en:['Show password','Hide password','Enter a valid email address or an 11-digit CPF.','Enter your password.','Check your CPF: the digits do not match.','Signing in…','Email confirmed. Sign in with your password.','Password changed. Sign in with your new password.','Invitation accepted. Sign in with the invited email and the password you created.','Remember me'],
- es:['Mostrar contraseña','Ocultar contraseña','Ingresa un correo válido o tu CPF de 11 dígitos.','Ingresa tu contraseña.','Revisa tu CPF: los dígitos no coinciden.','Entrando…','Correo confirmado. Ingresa con tu contraseña.','Contraseña cambiada. Ingresa con la nueva contraseña.','Invitación aceptada. Ingresa con el correo de la invitación y la contraseña que creaste.','Recordarme']
+ 'pt-BR':['Mostrar senha','Ocultar senha','Informe um e-mail válido ou seu CPF com 11 dígitos.','Digite sua senha.','Confira o CPF: os dígitos não conferem.','Entrando…','E-mail confirmado. Entre com sua senha.','Senha alterada. Entre com a nova senha.','Convite aceito. Entre com o e-mail do convite e a senha que você criou.','Lembrar de mim','Acesso bloqueado. Fale com a diretoria da ASPIE.'],
+ en:['Show password','Hide password','Enter a valid email address or an 11-digit CPF.','Enter your password.','Check your CPF: the digits do not match.','Signing in…','Email confirmed. Sign in with your password.','Password changed. Sign in with your new password.','Invitation accepted. Sign in with the invited email and the password you created.','Remember me','Access blocked. Please contact the ASPIE board.'],
+ es:['Mostrar contraseña','Ocultar contraseña','Ingresa un correo válido o tu CPF de 11 dígitos.','Ingresa tu contraseña.','Revisa tu CPF: los dígitos no coinciden.','Entrando…','Correo confirmado. Ingresa con tu contraseña.','Contraseña cambiada. Ingresa con la nueva contraseña.','Invitación aceptada. Ingresa con el correo de la invitación y la contraseña que creaste.','Recordarme','Acceso bloqueado. Habla con la dirección de ASPIE.']
 }
 let lang='pt-BR'
 try{const saved=localStorage.getItem('aspie-lang');if(Object.hasOwn(messages,saved))lang=saved}catch{}
@@ -31,6 +31,7 @@ const form=$('form'), submit=$('.submit'), params=new URLSearchParams(location.s
 const aviso=['verificado','senha','convite'].findIndex(k=>params.get(k)==='1')
 function say(text,ok=false){error.textContent=text;error.classList.toggle('ok',ok)}
 if(aviso>=0)say(m[6+aviso],true)
+if(params.get('bloqueado')==='1')say(m[10])
 // Retorno pedido pela página que mandou para cá (?retorno= ou, se outra tela redirecionou por cima, o guardado na aba).
 const retorno=params.get('retorno')||sessionStorage.getItem('aspie-retorno')
 function entrar(pessoa){

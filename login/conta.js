@@ -18,6 +18,8 @@ const aspieConta=(()=>{
 
  const $=s=>document.querySelector(s)
  const params=new URLSearchParams(location.search)
+ // Token e e-mail do link ficam só na memória: tira da barra de endereço e do histórico.
+ if(location.search)history.replaceState(null,'',location.pathname+location.hash)
  const error=$('#error')
  const login=new URL('login/',aspieApi.raiz).href
  function say(texto,ok=false){error.textContent=texto;error.classList.toggle('ok',ok)}
@@ -124,8 +126,8 @@ const aspieConta=(()=>{
    })
    // Só libera depois de conferir a sessão; 401 manda para o login e volta para cá.
    botao.disabled=true
-   await aspieApi.get('/api/auth/eu')
-   botao.disabled=false
+   try{await aspieApi.get('/api/auth/eu')}
+   finally{botao.disabled=false}
   }
  }
  const pagina=paginas[document.body.dataset.conta]

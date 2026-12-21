@@ -1,6 +1,8 @@
 const aspieAgenda=(()=>{
  const key='aspie:agenda:1'
- const member='m:42',board='d:Pablo Inisio'
+ // Chaves da pessoa logada: associada pelo número (como em diretoria/calendario.js), diretoria pelo nome.
+ const pessoa=aspieSessao.pessoa()
+ const member='m:'+(pessoa?.associada?.numero??''),board='d:'+(pessoa?.nome||'')
  const seed={id:'regional',names:['Encontro regional','Encuentro regional','Regional meeting'],date:'2026-12-19',time:'15:00',city:'Curitiba',format:'Presencial',place:'',signup:'',about:'Encontro presencial de associados',audience:'all',people:[],notify:false}
  const rows=()=>JSON.parse(localStorage.getItem(key)||'null')??[{id:seed.id,live:seed}]
  const pad=n=>String(n).padStart(2,'0')

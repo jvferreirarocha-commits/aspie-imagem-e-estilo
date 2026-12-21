@@ -41,7 +41,14 @@ const aspieSessao=(()=>{
  // Posição da modalidade na ordem das telas (0 efetivo, 1 estudante, 2 afiliado, 3 honorário); -1 se não houver.
  const indiceModalidade=pessoa=>['efetivo','estudante','afiliado','honorario'].indexOf(String(pessoa?.associada?.modalidade||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,''))
 
- const publico={estadoSessao,destino,podeVer,podeEditar,primeiroNome,iniciais,numeroFormatado,indiceModalidade}
+ // Por que a associada está sem acesso, para o texto da tela de renovação (o backend só libera em_dia e carencia).
+ const semAcesso=pessoa=>{const s=pessoa?.associada?.situacao;return ['pendente','suspensa','cancelada'].includes(s)?s:'vencida'}
+
+ // Dados pessoais que as telas de demonstração guardam no localStorage (perfil, foto, notas, mensagens).
+ // O localStorage é do navegador, não da conta: some no logout e quando outra pessoa entra.
+ const chavePessoal=k=>k.startsWith('aspie-demo-')||k==='aspie:mensagens:1'||k==='aspie:002:board:1:photo'
+
+ const publico={estadoSessao,destino,podeVer,podeEditar,primeiroNome,iniciais,numeroFormatado,indiceModalidade,semAcesso,chavePessoal}
  if(typeof window!=='object')return publico
 
  const area=document.currentScript?.dataset.area
@@ -49,15 +56,28 @@ const aspieSessao=(()=>{
  function pessoa(){
   try{return JSON.parse(sessionStorage.getItem(CHAVE))}catch{return null}
  }
- function guardar(p){sessionStorage.setItem(CHAVE,JSON.stringify(p))}
+ function apagarDadosLocais(){
+  try{for(const k of Object.keys(localStorage))if(chavePessoal(k))localStorage.removeItem(k)}catch{}
+ }
+ function guardar(p){
+  try{
+   if(localStorage.getItem('aspie-dono')!==String(p?.id)){apagarDadosLocais();localStorage.setItem('aspie-dono',String(p?.id))}
+  }catch{}
+  sessionStorage.setItem(CHAVE,JSON.stringify(p))
+ }
  function limpar(){
   for(const k of [CHAVE,'aspie-demo','aspie-member-preview'])sessionStorage.removeItem(k)
+  apagarDadosLocais()
+  try{localStorage.removeItem('aspie-dono')}catch{}
  }
+ // Conta bloqueada: o servidor já derrubou a sessão (403 do middleware 'ativo'); o login explica.
+ function bloqueado(){limpar();location.replace(login()+'?bloqueado=1')}
  async function sair(todas=false){
   try{
    await api.post(todas?'/api/auth/sair-de-todas':'/api/auth/logout',undefined,{redirecionar:false})
    localStorage.setItem('aspie-sessao-fim',String(Date.now()))
   }catch(erro){
+   if(erro.status===403){bloqueado();return true}
    // 401: a sessão já tinha acabado. Outro erro: a sessão continua no servidor, então não finge que saiu.
    if(erro.status!==401){alert('Não foi possível sair. '+erro.message);return false}
   }
@@ -86,8 +106,8 @@ const aspieSessao=(()=>{
     guardar(r.data)
     location.reload()
    },erro=>{
-    // 401 já foi para o login. Sem conexão: fica com a sessão guardada; as próximas chamadas mostram o erro.
-    if(erro.status!==401&&erro.status!==0)alert(erro.message)
+    // 401 já foi para o login. Rede, 429 ou 5xx: fica com a sessão guardada, sem alerta; as próximas chamadas mostram o erro.
+    if(erro.status===403)bloqueado()
    })
   }
  }

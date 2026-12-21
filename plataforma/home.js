@@ -343,7 +343,7 @@ function render(){
  label('#next',t('Próximo mês','Next month','Mes siguiente'))
  label('#expand',t('Ampliar carteirinha','Expand member card','Ampliar credencial'))
  label('#closeView',t('Fechar','Close','Cerrar'))
- q('#kind').textContent=t(['Membro efetivo','Membro estudante','Membro afiliado','Membro honorário'],['Full member','Student member','Affiliate member','Honorary member'],['Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario'])[Math.max(0,aspieSessao.indiceModalidade(aspieSessao.pessoa()))]
+ q('#kind').textContent=t(['Membro efetivo','Membro estudante','Membro afiliado','Membro honorário'],['Full member','Student member','Affiliate member','Honorary member'],['Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario'])[aspieSessao.indiceModalidade(aspieSessao.pessoa())]??aspieSessao.pessoa()?.associada?.modalidade??''
  q('.demo').textContent=t('Demonstração','Demo','Demostración')
  q('#number').textContent='ASPIE  •  '+aspieSessao.numeroFormatado(aspieSessao.pessoa()?.associada?.numero)
  q('.member h2').textContent=aspieSessao.pessoa()?.nome||''

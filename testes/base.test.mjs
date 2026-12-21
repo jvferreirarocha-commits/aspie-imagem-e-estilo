@@ -78,6 +78,17 @@ test('estado da tela por área e pessoa', ()=>{
  assert.equal(sessao.estadoSessao(null,'plataforma'),null)
 })
 
+test('motivo da falta de acesso vem da situação, não só de emDia', ()=>{
+ assert.equal(sessao.semAcesso({associada:{situacao:'vencida',emDia:false}}),'vencida')
+ for(const s of ['pendente','suspensa','cancelada'])assert.equal(sessao.semAcesso({associada:{situacao:s,emDia:false}}),s)
+ assert.equal(sessao.semAcesso(vencida),'vencida')
+})
+
+test('só dados pessoais do localStorage são apagados na troca de conta', ()=>{
+ for(const k of ['aspie-demo-nickname','aspie-demo-photo','aspie-demo-email','aspie-demo-tel','aspie-demo-address','aspie-demo-note-01.12.2026','aspie:mensagens:1','aspie:002:board:1:photo'])assert.equal(sessao.chavePessoal(k),true,k)
+ for(const k of ['aspie-lang','aspie:admin:config','aspie:agenda:1','aspie-sessao-fim','aspie-dono'])assert.equal(sessao.chavePessoal(k),false,k)
+})
+
 test('destino depois do login respeita a área da pessoa', ()=>{
  assert.equal(sessao.destino(associada,null),'/plataforma/')
  assert.equal(sessao.destino(diretor,null),'/diretoria/')

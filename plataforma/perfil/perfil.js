@@ -5,7 +5,7 @@ document.documentElement.lang=t('pt-BR','en','es')
 const prefix='aspie-demo-'
 const fields={
  nickname:[t('Apelido','Nickname','Apodo'),'','text'],
- email:[t('E-mail','Email','Correo electrónico'),'marina@example.com','email'],
+ email:[t('E-mail','Email','Correo electrónico'),aspieSessao.pessoa()?.email||'','email'],
  tel:[t('Telefone','Phone','Teléfono'),'(41) 90000-0000','tel']
 }
 const title=t('Editar perfil','Edit profile','Editar perfil')
@@ -14,7 +14,7 @@ $('h1').textContent=title
 $('a span').textContent=t('Voltar à Home','Back to Home','Volver a Home')
 $('aside span').textContent=t('Seu perfil.','Your profile.','Tu perfil.')
 $('aside em').textContent=t('Sua identidade na ASPIE.','Your identity at ASPIE.','Tu identidad en ASPIE.')
-$('#plan').textContent=t(['Membro efetivo','Membro estudante','Membro afiliado','Membro honorário'],['Full member','Student member','Affiliate member','Honorary member'],['Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario'])[Math.max(0,aspieSessao.indiceModalidade(aspieSessao.pessoa()))]
+$('#plan').textContent=t(['Membro efetivo','Membro estudante','Membro afiliado','Membro honorário'],['Full member','Student member','Affiliate member','Honorary member'],['Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario'])[aspieSessao.indiceModalidade(aspieSessao.pessoa())]??aspieSessao.pessoa()?.associada?.modalidade??''
 $('#name').textContent=aspieSessao.pessoa()?.nome||''
 $('#photo').setAttribute('aria-label',t('Alterar foto','Change photo','Cambiar foto'))
 $('#discard').textContent=t('Descartar','Discard','Descartar')
