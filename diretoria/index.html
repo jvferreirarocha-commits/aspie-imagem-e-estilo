@@ -7,6 +7,8 @@
 <title>Painel da diretoria | ASPIE</title>
 <link rel="stylesheet" href="../plataforma/portal.css?v=85">
 <link rel="stylesheet" href="painel.css?v=91">
+<script defer src="../api.js?v=1"></script>
+<script defer src="../sessao.js?v=1" data-area="diretoria"></script>
 <script defer src="../plataforma/catalogo.js?v=75"></script>
 <link rel="stylesheet" href="../endereco.css">
 <link rel="stylesheet" href="associados.css?v=75">
@@ -18,8 +20,8 @@
 <script defer src="../cupons.js?v=76"></script>
 <script defer src="financeiro.js?v=96"></script>
 <link rel="stylesheet" href="admin.css?v=96">
-<script defer src="../associacao.js?v=77"></script>
-<script defer src="admin.js?v=96"></script>
+<script defer src="../associacao.js?v=78"></script>
+<script defer src="admin.js?v=97"></script>
 <link rel="stylesheet" href="pagina.css?v=78">
 <script defer src="../conteudo.js?v=99"></script>
 <script defer src="pagina.js?v=97"></script>
@@ -36,13 +38,13 @@
 <script defer src="revista.js?v=83"></script>
 <link rel="stylesheet" href="calendario.css?v=93">
 <script defer src="../plataforma/agenda.js?v=82"></script>
-<script defer src="calendario.js?v=93"></script>
+<script defer src="calendario.js?v=94"></script>
 <link rel="stylesheet" href="../plataforma/novidades.css?v=84">
 <link rel="stylesheet" href="novidades.css?v=90">
-<script defer src="../plataforma/novidades.js?v=84"></script>
+<script defer src="../plataforma/novidades.js?v=85"></script>
 <script defer src="novidades.js?v=90"></script>
-<script defer src="../plataforma/mensagens.js?v=89"></script>
-<script defer src="painel.js?v=91"></script>
+<script defer src="../plataforma/mensagens.js?v=90"></script>
+<script defer src="painel.js?v=92"></script>
 <link rel="stylesheet" href="../plataforma/menu-motion.css">
 <link rel="stylesheet" href="menu.css?v=96">
 <link rel="stylesheet" href="../plataforma/mensagens.css?v=89">
@@ -69,10 +71,10 @@
 <a id="settings" href="../plataforma/configuracoes/" aria-label="Configurações">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.55 2.4 1.8.78 2.13-1.3 2.8 2.8-1.3 2.12.78 1.8L23 11v3l-2.4.55-.78 1.8 1.3 2.13-2.8 2.8-2.12-1.3-1.8.78L14 23h-4l-.55-2.4-1.8-.78-2.13 1.3-2.8-2.8 1.3-2.12-.78-1.8L1 14v-3l2.4-.55.78-1.8-1.3-2.13 2.8-2.8 2.12 1.3 1.8-.78Z"/><circle cx="12" cy="12.5" r="3.8"/></svg>
 </a>
-<div><button id="profile" aria-label="Conta da diretoria" aria-expanded="false">PI</button>
-<div class="panel" id="account" hidden><strong>Pablo Inisio</strong><button id="changePhoto">Trocar foto de perfil</button><button id="drafts">Meus rascunhos</button><button id="exit">Sair</button></div></div></div>
+<div><button id="profile" aria-label="Conta da diretoria" aria-expanded="false"></button>
+<div class="panel" id="account" hidden><strong></strong><button id="changePhoto">Trocar foto de perfil</button><button id="drafts">Meus rascunhos</button><button id="exit">Sair</button></div></div></div>
 </header>
-<nav id="sidebar"><div class="boardLinks"><p id="greeting">Olá, Pablo!</p>
+<nav id="sidebar"><div class="boardLinks"><p id="greeting"></p>
 <a id="home" aria-current="page" href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/><path class="door" d="M9 14h6v7H9Z"/></svg>Home</a>
 <a id="msgLink" href="#mensagens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1.6-5A9 9 0 1 1 21 11Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.4"/></svg>Mensagens<b hidden></b></a>
 <a id="newsLink" href="#novidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h14v16q0 2 2 2H6q-2 0-2-2V3zm14 5h3v11q0 2-1 2"/><g class="newsLines"><path d="M8 8h6"/><path d="M8 12h6"/><path d="M8 16h3"/></g></svg>Novidades</a>

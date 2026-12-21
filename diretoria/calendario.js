@@ -14,7 +14,7 @@ function setupBoardCalendar({$,members,render}){
  function people(){
   const team=siteContent.read(siteContent.mainKey).time?.items||siteContent.originals.time
   const directors=team.map(p=>({id:'d:'+p.name,name:p.name,detail:p.role,group:'board'}))
-  if(!directors.some(p=>p.id===A.board))directors.unshift({id:A.board,name:'Pablo Inisio',detail:'Conta atual',group:'board'})
+  if(!directors.some(p=>p.id===A.board))directors.unshift({id:A.board,name:aspieSessao.pessoa()?.nome||'',detail:'Conta atual',group:'board'})
   const list=JSON.parse(localStorage.getItem('aspie:002:members:v1')||'null')?.members||members
   return [...directors,...list.map(m=>({id:'m:'+m.id,name:m.name,detail:'ASPIE · '+String(m.id).padStart(6,'0')+' · '+m.city,group:'members',email:m.email}))]
  }

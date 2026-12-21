@@ -21,7 +21,7 @@ if(isOverdue){
       <defs><path id="thread" d="M-30 142 C50 46 136 175 292 8"/></defs>
       ${Array.from({length:18},(_,i)=>'<use href="#thread" transform="translate(0 '+(i*3-25)+') rotate('+(-i*.6)+' 130 79)"/>').join('')}
      </svg>
-     <span>ASPIE &nbsp; • &nbsp; 000 042</span>
+     <span>ASPIE &nbsp; • &nbsp; ${aspieSessao.numeroFormatado(aspieSessao.pessoa()?.associada?.numero)}</span>
     </div>
     <div class="seal"><svg viewBox="0 0 32 32"><rect x="6" y="14" width="20" height="15" rx="4"/><path d="M10 14V9a6 6 0 0 1 12 0v5M16 20v3"/><circle cx="16" cy="20" r=".85"/></svg></div>
    </div>

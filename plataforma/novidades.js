@@ -137,8 +137,7 @@ if(document.querySelector('#homeNews')&&sessionStorage.getItem('aspie-demo')==='
  let data={revision:-1,rows:[]},posts=[]
  function paint(){
   const l=N.lang()
-  const member=JSON.parse(localStorage.getItem('aspie:002:members:v1')||'null')?.members?.find(m=>m.id===42)
-  posts=N.live(data,!member?.status)
+  posts=N.live(data,aspieSessao.pessoa()?.associada?.emDia!==false)
   root.replaceChildren()
   root.hidden=!posts.length;more.hidden=!posts.length
   document.querySelector('.empty-news').hidden=!!posts.length

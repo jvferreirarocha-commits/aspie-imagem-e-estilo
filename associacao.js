@@ -4,7 +4,7 @@ const aspieAdmin=(()=>{
  const base={prices:[{annual:39990,monthly:3990},{annual:49990,monthly:4990}],days:15,reminders:'30, 7, 1',suspend:true,dispute:true,mail:[true,true,true,true],topics:['Consultoria','Estilo','Beleza','Carreira','Coloração pessoal','Marketing','Negócios','Visagismo'],phone:'4137987798',instagram:'aspie.br',target:15}
  const config=()=>({...base,...read('config',{})})
  const mask=s=>String(s??'').replace(/[\w.+-]+@[\w.-]+/g,'•••@•••').replace(/(?:\d[.() /-]*){9,}/g,'••••')
- function log(module,action,detail='',before='',after='',who='Pablo Inisio',source='Diretoria'){
+ function log(module,action,detail='',before='',after='',who=globalThis.aspieSessao?.pessoa()?.nome||'',source='Diretoria'){
   const events=read('events',[])
   events.unshift({time:Date.now(),module,action:mask(action),detail:mask(detail),before:mask(before),after:mask(after),who,source})
   write('events',events)
@@ -16,9 +16,10 @@ const aspieAdmin=(()=>{
   return d.toLocaleDateString('pt-BR')
  }
  function request(type){
-  if(open().some(x=>x.name==='Marina Costa'&&x.type===type))return
+  const name=globalThis.aspieSessao?.pessoa()?.nome||''
+  if(open().some(x=>x.name===name&&x.type===type))return
   if(!confirm('Registrar o pedido de '+type.toLowerCase()+' neste navegador? Nenhum dado será apagado ou enviado.'))return
-  if(write('requests',[{type,name:'Marina Costa',id:crypto.randomUUID(),time:Date.now()},...requests()]))log('LGPD','Solicitou '+type.toLowerCase(),'Área do associado','','','Marina Costa','Associados')
+  if(write('requests',[{type,name,id:crypto.randomUUID(),time:Date.now()},...requests()]))log('LGPD','Solicitou '+type.toLowerCase(),'Área do associado','','',name,'Associados')
  }
  function links(){
   const c=config()

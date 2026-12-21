@@ -175,7 +175,7 @@ function setupAdmin({$,render,show,modal,content,brl}){
   ${modules.map((m,j)=>'<div class="adperm"><span>'+m+'</span>'+levels.map((s,k)=>`<label><input type="radio" name="m${j}" value="${k}" aria-label="${m} · ${s}" ${role.permissions[j]===k?'checked':''} ${i?'':'disabled'}></label>`).join('')+'</div>').join('')}</div>
   ${hint(i?'O perfil fica salvo para a futura integração com as contas da diretoria.':'O acesso da Presidência é protegido para evitar bloqueios do painel.')}${i?footer():''}</form></section>
   <section><div class="adtop"><h2>Quem tem este cargo</h2>${button('＋ Preparar convite','invite')}</div>
-  ${i?'':'<div class="adrow">Pablo Inisio <span class="adtag">Conta atual</span></div>'}
+  ${i?'':'<div class="adrow">'+esc(aspieSessao.pessoa()?.nome)+' <span class="adtag">Conta atual</span></div>'}
   ${role.invites.map(email=>'<div class="adrow"><span>'+esc(email)+' · Pendente</span>'+button('Remover','remove')+'</div>').join('')}
   ${i&&!role.invites.length?'<p>Nenhuma pessoa vinculada.</p>':''}</section>`
   if(i){

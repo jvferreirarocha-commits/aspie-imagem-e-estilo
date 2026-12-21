@@ -34,7 +34,7 @@ window.aspieChat=(()=>{
   let r=rows.find(r=>r.id===id)
   if(!r){
    if(board)throw Error()
-   r={id,member,name:document.querySelector('#account strong').textContent.trim()||'Marina Costa',topic,title,items:[]}
+   r={id,member,name:document.querySelector('#account strong').textContent.trim()||aspieSessao.pessoa()?.nome||'',topic,title,items:[]}
    rows.push(r)
   }
   r.last=Date.now();r.unread=other

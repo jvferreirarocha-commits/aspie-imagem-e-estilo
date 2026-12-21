@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s)
 const access=()=>sessionStorage.getItem('aspie-demo')==='board'
 if(!access()){location.replace('../login/');return}
+const pessoa=aspieSessao.pessoa()
 document.body.hidden=false
 const lang=localStorage.getItem('aspie-lang')
 const locale=['en','es'].includes(lang)?lang:'pt-BR'
@@ -42,8 +43,7 @@ addEventListener('pageshow',()=>{if(access())document.body.hidden=false;else loc
 const labels=[
  ['h1','Board dashboard','Panel de la dirección'],
  ['#viewMember span','View as member','Ver como asociado'],
- ['#greeting','Hello, Pablo!','¡Hola, Pablo!'],
- ['#drafts','My drafts','Mis borradores'],['#exit','Sign out','Salir'],
+  ['#drafts','My drafts','Mis borradores'],['#exit','Sign out','Salir'],
  ['.priorities h2','Needs your attention','Requiere tu atención'],
  ['.card h2','Members in good standing','Miembros al día'],
  ['#all','View all','Ver todos'],['#inicio>section:nth-child(3) h2','Stalled registrations','Registros pendientes'],
@@ -54,6 +54,14 @@ for(const [selector,en,es] of labels){
  el.textContent=t(el.textContent,en,es)
 }
 document.title=$('h1').textContent+' | ASPIE'
+$('#greeting').textContent=t('Olá','Hello','¡Hola')+', '+aspieSessao.primeiroNome(pessoa)+'!'
+$('#account strong').textContent=pessoa?.nome||''
+$('#profile').textContent=aspieSessao.iniciais(pessoa?.nome)
+// Menu só com os módulos que o cargo pode ver. A API também recusa (403) o que estiver fora da permissão.
+for(const [seletor,modulos] of [['#msgLink','contatos'],['#newsLink','novidades'],['#agendaLink','calendario'],['#peopleNav','associados solicitacoes'],['#peopleLink','associados'],['#peopleSub,#peopleFold','solicitacoes'],['#lessonsLink','aulas'],['#clubLink','beneficios'],['#photosLink','galeria'],['#pressLink','revista'],['#payNav,#paySub','financeiro'],['#siteNav','paginas'],['#adminNav,#adminSub','administracao']]){
+ if(modulos.split(' ').some(m=>aspieSessao.podeVer(pessoa,m)))continue
+ for(const el of document.querySelectorAll(seletor))el.style.setProperty('display','none','important')
+}
 $('#calendar').firstChild.textContent=t('Abrir calendário ','Open calendar ','Abrir calendario ')
 $('.growth').lastChild.textContent=t('14 novos no mês','14 new this month','14 nuevos este mes')
 document.querySelectorAll('.stats span').forEach((el,i)=>{
@@ -87,10 +95,11 @@ viewMember.onclick=()=>{
  if(!tab){alert(t('Permita a abertura de uma nova aba para visualizar a área do associado.','Allow pop-ups to preview the member area.','Permite abrir una pestaña para ver el área del asociado.'));return}
  tab.sessionStorage.setItem('aspie-demo','1')
  tab.sessionStorage.setItem('aspie-member-preview','1')
+ tab.sessionStorage.setItem('aspie-sessao',JSON.stringify(pessoa))
  tab.opener=null
  tab.location.replace(new URL('../plataforma/#home',location.href).href)
 }
-$('#exit').onclick=()=>{sessionStorage.removeItem('aspie-demo');location.replace('../login/')}
+$('#exit').onclick=()=>aspieSessao.sair()
 for(let n=0;n<22;n++){
  const line=document.createElementNS('http://www.w3.org/2000/svg','use')
  line.setAttribute('href','#sweep')
@@ -352,8 +361,8 @@ function drafts(){
  add(content,'div').dataset.newsDrafts='1'
 }
 $('#drafts').onclick=drafts
-const permissions={board:[0,1,2,3,4]}
-permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":location.hash="novidades/nova",''))
+// Atalhos de criação só para quem edita o módulo: novidade, aula, evento, cobrança, associado.
+;['novidades','aulas','calendario','financeiro','associados'].flatMap((m,i)=>aspieSessao.podeEditar(pessoa,m)?[i]:[]).forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":location.hash="novidades/nova",''))
 function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
 ledger.start()
@@ -366,6 +375,7 @@ setupBoardCalendar({$,members,render})
 setupNewsBoard({$,state,save})
 aspieChat.start(render)
 const quick=$('#quickBtn')
+if(!$('#actions').children.length)$('#quick').style.display='none'
 function shortcuts(open){
  $('#actions').hidden=!open
  quick.setAttribute('aria-expanded',open)

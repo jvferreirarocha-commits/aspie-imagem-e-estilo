@@ -90,18 +90,14 @@ $('#backBoard').onclick=()=>{
  window.close()
  setTimeout(()=>alert('Feche esta aba para voltar ao painel da diretoria.'),250)
 }
-$('#logout').onclick=()=>{
- sessionStorage.removeItem('aspie-member-preview')
- sessionStorage.removeItem('aspie-demo')
- location.replace('../login/')
-}
+$('#logout').onclick=()=>aspieSessao.sair()
 function renderProfile(){
  const nickname=JSON.parse(localStorage.getItem('aspie-demo-nickname')||'null')?.value
- const name=nickname||'Marina Costa'
- $('#account strong').textContent=name
+ const pessoa=aspieSessao.pessoa()
+ $('#account strong').textContent=nickname||pessoa?.nome||''
  const lang=document.documentElement.lang
  const hello=lang==='en'?'Hello':lang==='es'?'¡Hola':'Olá'
- $('#greeting').textContent=hello+', '+(nickname||'Marina')+'!'
+ $('#greeting').textContent=hello+', '+(nickname||aspieSessao.primeiroNome(pessoa))+'!'
  const photo=localStorage.getItem('aspie-demo-photo')
  if(photo?.startsWith('data:image/jpeg;base64,')){
   const img=new Image()

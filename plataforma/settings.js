@@ -1,5 +1,7 @@
 const board=sessionStorage.getItem('aspie-demo')==='board'
 const $=selector=>document.querySelector(selector)
+const pessoa=aspieSessao.pessoa()
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function exitSettings(){
  sessionStorage.removeItem('aspie-demo')
  location.replace('../../login/')
@@ -42,7 +44,7 @@ function categories(){
   $('#detail').innerHTML='<article><h2>'+titles[current]+'</h2>'+(panels[current]?.()||'')+'</article>'
   if(!board)for(const btn of document.querySelectorAll('[data-request]'))btn.onclick=()=>{aspieAdmin.request(btn.dataset.request);show()}
   if(!board)for(const btn of document.querySelectorAll('[data-request]')){
-   const entry=aspieAdmin.requests().find(r=>r.name==='Marina Costa'&&r.type===btn.dataset.request)
+   const entry=aspieAdmin.requests().find(r=>r.name===pessoa?.nome&&r.type===btn.dataset.request)
    if(entry?.result){
     const msg=document.createElement('p')
     msg.textContent='Última análise · '+entry.result+(entry.reason?' · '+entry.reason:'')
@@ -50,10 +52,7 @@ function categories(){
    }
   }
   if(current===2)alertsControl.mount($('#detail h2'))
-  if(current===0)$('#end').onclick=()=>{
-   if(!board)localStorage.setItem('aspie-demo-end',Date.now())
-   exitSettings()
-  }
+  if(current===0)$('#end').onclick=()=>aspieSessao.sair(true)
   if(current===3){
    $('select').value=document.documentElement.lang
    $('select').onchange=e=>{
@@ -75,19 +74,20 @@ function categories(){
 }
 const demo=()=>'<span class="fixture">'+t('Demonstração','Demo','Demostración')+'</span>'
 function requestButton(type,label){
- const x=aspieAdmin.requests().find(r=>r.name==='Marina Costa'&&r.type===type)
+ const x=aspieAdmin.requests().find(r=>r.name===pessoa?.nome&&r.type===type)
  return '<button class="setting" data-request="'+type+'" '+(x&&!x.result?'disabled':'')+'>'+label+'<small>'+(x?(x.result?'Análise concluída':'Em análise'):'→')+'</small></button>'
 }
 function privacy(){
  return requestButton('Cópia de dados','Solicitar cópia dos meus dados')+'<p>Os pedidos ficam neste navegador. A entrega de arquivos depende da conexão com o servidor.</p>'
 }
 function account(){
- if(board)return '<p>Pablo Inisio · '+t('Diretoria','Board','Dirección')+'</p><button id="end" class="setting">'+t('Sair','Sign out','Salir')+' →</button>'
+ const senha='<a id="manage" href="../../login/senha/">'+t('Alterar senha','Change password','Cambiar contraseña')+'<span>→</span></a>'
+ const sairTodas='<button id="end" class="setting">'+t('Sair de todas as sessões','Sign out of all sessions','Cerrar todas las sesiones')+'<span>→</span></button>'
+ if(board)return '<p>'+esc(pessoa?.nome)+' · '+esc(pessoa?.cargo?.nome||t('Diretoria','Board','Dirección'))+'</p>'+senha+sairTodas
  const later=t('Indisponível na demonstração','Unavailable in demo','No disponible en la demostración')
  const actions=t(['Alterar senha','Dispositivos conectados','Histórico de acessos','Solicitar exclusão da conta'],['Change password','Connected devices','Login history','Request account deletion'],['Cambiar contraseña','Dispositivos conectados','Historial de accesos','Solicitar eliminación de la cuenta'])
  return '<a id="manage" href="../perfil/">'+t('Editar perfil','Edit profile','Editar perfil')+'<span>→</span></a>'+
- actions.map((a,i)=>i===3?requestButton('Exclusão de conta',a):'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+
- '<button id="end" class="setting">'+t('Sair de todas as abas neste navegador','Sign out of all tabs in this browser','Cerrar sesión en todas las pestañas de este navegador')+'<span>→</span></button>'
+ actions.map((a,i)=>i===0?senha.replace('id="manage"','class="setting"'):i===3?requestButton('Exclusão de conta',a):'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+sairTodas
 }
 function payment(now=new Date()){
  // Demonstration only. The fifth installment is due on December 20 in São Paulo.
