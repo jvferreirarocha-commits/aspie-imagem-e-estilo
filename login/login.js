@@ -1,9 +1,9 @@
 const $=s=>document.querySelector(s)
 const identifier=$('#identifier'), password=$('#password'), show=$('#show'), error=$('#error')
 const messages={
- 'pt-BR':['Mostrar senha','Ocultar senha','Informe um e-mail válido ou seu CPF com 11 dígitos.','Digite sua senha.','Acesso de demonstração. Confira o login e a senha.'],
- en:['Show password','Hide password','Enter a valid email address or an 11-digit CPF.','Enter your password.','Demo access. Check your login and password.'],
- es:['Mostrar contraseña','Ocultar contraseña','Ingresa un correo válido o tu CPF de 11 dígitos.','Ingresa tu contraseña.','Acceso de demostración. Revisa tu usuario y contraseña.']
+ 'pt-BR':['Mostrar senha','Ocultar senha','Informe um e-mail válido ou seu CPF com 11 dígitos.','Digite sua senha.','Confira o CPF: os dígitos não conferem.','Entrando…','E-mail confirmado. Entre com sua senha.','Senha alterada. Entre com a nova senha.','Convite aceito. Entre com o e-mail do convite e a senha que você criou.','Lembrar de mim'],
+ en:['Show password','Hide password','Enter a valid email address or an 11-digit CPF.','Enter your password.','Check your CPF: the digits do not match.','Signing in…','Email confirmed. Sign in with your password.','Password changed. Sign in with your new password.','Invitation accepted. Sign in with the invited email and the password you created.','Remember me'],
+ es:['Mostrar contraseña','Ocultar contraseña','Ingresa un correo válido o tu CPF de 11 dígitos.','Ingresa tu contraseña.','Revisa tu CPF: los dígitos no coinciden.','Entrando…','Correo confirmado. Ingresa con tu contraseña.','Contraseña cambiada. Ingresa con la nueva contraseña.','Invitación aceptada. Ingresa con el correo de la invitación y la contraseña que creaste.','Recordarme']
 }
 let lang='pt-BR'
 try{const saved=localStorage.getItem('aspie-lang');if(Object.hasOwn(messages,saved))lang=saved}catch{}
@@ -15,7 +15,7 @@ const copy={
 if(copy){
  document.documentElement.lang=lang
  document.title=copy[1]+' | ASPIE'
- document.querySelectorAll('.back span,h1,.lead,label,.forgot,.submit,.register span,#signup,aside span,aside em').forEach((el,i)=>el.textContent=copy[i])
+ document.querySelectorAll('.back span,h1,.lead,label[for],.forgot,.submit,.register span,#signup,aside span,aside em').forEach((el,i)=>el.textContent=copy[i])
  identifier.placeholder=copy[11]
  password.placeholder=copy[12]
 }
@@ -26,23 +26,50 @@ show.onclick=()=>{
  show.setAttribute('aria-label',m[Number(visible)])
  show.setAttribute('aria-pressed',String(visible))
 }
-$('form').oninput=()=>{error.textContent=''}
-$('form').onsubmit=e=>{
+$('.remember span').textContent=m[9]
+const form=$('form'), submit=$('.submit'), params=new URLSearchParams(location.search)
+const aviso=['verificado','senha','convite'].findIndex(k=>params.get(k)==='1')
+function say(text,ok=false){error.textContent=text;error.classList.toggle('ok',ok)}
+if(aviso>=0)say(m[6+aviso],true)
+// Retorno pedido pela página que mandou para cá (?retorno= ou, se outra tela redirecionou por cima, o guardado na aba).
+const retorno=params.get('retorno')||sessionStorage.getItem('aspie-retorno')
+function entrar(pessoa){
+ sessionStorage.removeItem('aspie-retorno')
+ sessionStorage.removeItem('aspie-member-preview')
+ aspieSessao.guardar(pessoa)
+ location.replace(new URL(aspieSessao.destino(pessoa,retorno,aspieApi.raiz.pathname),location.origin).href)
+}
+// Já tem sessão (aba nova, ou voltou ao login): segue direto.
+aspieApi.get('/api/auth/eu',{redirecionar:false}).then(r=>entrar(r.data),erro=>{
+ if(erro.status!==401)say(erro.message)
+})
+form.oninput=()=>{
+ say('')
+ for(const el of form.querySelectorAll('[aria-invalid]'))el.removeAttribute('aria-invalid')
+}
+form.onsubmit=async e=>{
  e.preventDefault()
  const value=identifier.value.trim()
- const demo=['000','001','002'].includes(value)
- if(demo && password.value==='000'){
+ const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+ const cpf=!email&&aspieCpf.pareceCpf(value)&&aspieCpf.digitos(value).length===11
+ if(!email&&!cpf){say(m[2]);identifier.setAttribute('aria-invalid','true');identifier.focus();return}
+ if(cpf&&!aspieCpf.valido(value)){say(m[4]);identifier.setAttribute('aria-invalid','true');identifier.focus();return}
+ if(!password.value){say(m[3]);password.setAttribute('aria-invalid','true');password.focus();return}
+ submit.disabled=true
+ const label=submit.textContent
+ submit.textContent=m[5]
+ try{
+  const r=await aspieApi.post('/api/auth/login',{identificador:value,senha:password.value,lembrar:$('#remember').checked},{redirecionar:false})
   password.value=''
-  sessionStorage.removeItem('aspie-member-preview')
-  sessionStorage.setItem('aspie-demo',value==='002'?'board':value==='001'?'overdue':'1')
-  location.assign(value==='002'?'../diretoria/':'../plataforma/')
-  return
- }
- if(!demo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&!/^([0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/.test(value)){
-  error.textContent=m[2];identifier.focus()
- }else if(!password.value){
-  error.textContent=m[3];password.focus()
- }else{
-  password.value='';error.textContent=m[4]
+  entrar(r.data)
+ }catch(erro){
+  say(erro.message)
+  if(erro.status===422){
+   password.value=''
+   if(!aspieApi.marcarErros(form,erro))identifier.focus()
+  }
+ }finally{
+  submit.disabled=false
+  submit.textContent=label
  }
 }

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'self'; base-uri 'none'">
+<title>Alterar senha | ASPIE</title>
+<link rel="stylesheet" href="../../login/login.css?v=98">
+<script defer src="../../api.js?v=1"></script>
+<script defer src="../../sessao.js?v=1"></script>
+<script defer src="../../login/conta.js?v=1"></script>
+<script defer src="../../cookies.js?v=1"></script>
+</head>
+<body class="form-page" data-conta="trocar">
+<main>
+<section aria-labelledby="title">
+<a class="back" href="../../plataforma/configuracoes/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar às configurações</span></a>
+<div class="access">
+<h1 id="title">Alterar senha</h1>
+<p class="lead">Ao salvar, as outras sessões da sua conta são encerradas. Esta continua aberta.</p>
+<form novalidate>
+<div><label for="atual">Senha atual</label><input type="password" id="atual" name="senhaAtual" required autocomplete="current-password" aria-describedby="error"></div>
+<div><label for="senha">Nova senha</label><input type="password" id="senha" name="senha" required minlength="8" autocomplete="new-password" aria-describedby="regra error"><p class="hint" id="regra">Mínimo de 8 caracteres, com pelo menos uma letra e um número.</p></div>
+<div><label for="confirmacao">Repita a nova senha</label><input type="password" id="confirmacao" name="senhaConfirmacao" required autocomplete="new-password" aria-describedby="error"></div>
+<div id="error" role="status"></div>
+<button class="submit" type="submit">Salvar nova senha</button>
+</form>
+</div>
+</section>
+<aside>
+<svg class="lines" viewBox="0 0 700 900" preserveAspectRatio="none" aria-hidden="true">
+<path d="M-50 95 Q320 390 590 -50 M-50 116 Q320 406 610 -50 M-50 620 C190 905 410 250 790 268 M-50 640 C220 935 430 260 790 288 M110 980 C170 522 688 826 770 282"/>
+</svg>
+<img src="../../assets/aspie.webp" alt="ASPIE — Associação dos Profissionais de Imagem e Estilo">
+<p><span>A imagem nos une.</span><br><em>O futuro, construímos juntos.</em></p>
+</aside>
+</main>
+</body></html>

@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'self'; base-uri 'none'">
 <title>Entrar | ASPIE</title>
-<link rel="stylesheet" href="login.css?v=97">
-<script defer src="login.js?v=85"></script>
+<link rel="stylesheet" href="login.css?v=98">
+<script defer src="../cpf.js?v=1"></script>
+<script defer src="../api.js?v=1"></script>
+<script defer src="../sessao.js?v=1"></script>
+<script defer src="login.js?v=86"></script>
+<script defer src="../cookies.js?v=1"></script>
 </head>
 <body>
 <main>
@@ -15,15 +19,16 @@
 <div class="access">
 <h1 id="title">Login</h1>
 <p class="lead">Acesse sua área na ASPIE.</p>
-<form novalidate autocomplete="off">
+<form novalidate>
 <label for="identifier">E-mail ou CPF</label>
-<input id="identifier" type="text" autocapitalize="none" spellcheck="false" placeholder="Digite seu e-mail ou CPF" required aria-describedby="error">
+<input id="identifier" name="identificador" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Digite seu e-mail ou CPF" required aria-describedby="error">
 <label for="password">Senha</label>
 <div class="password">
-<input id="password" type="password" placeholder="Digite sua senha" required aria-describedby="error">
+<input id="password" name="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha" required aria-describedby="error">
 <button type="button" id="show" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m4 4 16 16"/></svg></button>
 </div>
-<a class="forgot" href="../recuperar-senha/">Esqueceu sua senha?</a>
+<div class="options"><label class="remember"><input type="checkbox" id="remember"> <span>Lembrar de mim</span></label>
+<a class="forgot" href="../recuperar-senha/">Esqueceu sua senha?</a></div>
 <div id="error" role="status"></div>
 <button class="submit" type="submit">Entrar</button>
 </form>
