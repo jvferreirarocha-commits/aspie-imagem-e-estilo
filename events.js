@@ -8,8 +8,8 @@
  }).observe(media);
  const strings={
   'pt-BR':[$('.events-copy .eyebrow').textContent,$('#events-heading span').textContent,$('#events-heading em').textContent,$('.events-copy p').textContent,'Conheça nossos eventos','Ativar som','Silenciar','Jornada ASPIE em São Paulo'],
-  es:['Eventos y experiencias','Donde se encuentran los profesionales.','Y comienzan nuevas historias.','En los congresos y talleres de ASPIE, la conversación que empieza en una charla continúa durante el café. De ese intercambio entre colegas nacen ideas para las consultas, colaboraciones y amistades.','Conoce nuestros eventos','Activar sonido','Silenciar','Jornada ASPIE en São Paulo'],
-  en:['Events and experiences','Where professionals meet.','And new stories begin.','At ASPIE conferences and workshops, conversations that begin during a talk continue over coffee. Those exchanges spark ideas for client consultations, collaborations and friendships.','Explore our events','Unmute','Mute','ASPIE gathering in São Paulo']
+  es:['Eventos y experiencias','Donde se encuentran los profesionales.','Y comienzan nuevas historias.','En los congresos y en la Experiência ASPIE, la conversación que empieza en una charla continúa durante el café. De ese intercambio entre colegas nacen ideas para las consultas, colaboraciones y amistades.','Conoce nuestros eventos','Activar sonido','Silenciar','Jornada ASPIE en São Paulo'],
+  en:['Events and experiences','Where professionals meet.','And new stories begin.','At ASPIE conferences and Experiência ASPIE events, conversations that begin during a talk continue over coffee. Those exchanges spark ideas for client consultations, collaborations and friendships.','Explore our events','Unmute','Mute','ASPIE gathering in São Paulo']
  };
  function controls(){
   const words=strings[document.documentElement.lang];

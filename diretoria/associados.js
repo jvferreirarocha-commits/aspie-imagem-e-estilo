@@ -456,7 +456,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,ren
    const right=box(split,'contact')
    for(const v of ['CPF '+mask(r),r.tel,r.email,r.city])add(right,'div',v)
    if(r.reason)add(right,'p',r.reason)
-   const checks=[['Formação em Consultoria de Imagem','140 horas ou mais','Nome igual ao cadastro'],['Matrícula em Consultoria de Imagem','Curso com 140 horas ou mais','Nome igual ao cadastro'],['Atuação em área correlata','Vínculo com imagem ou estilo'],['60 anos ou mais','15 anos ou mais de atuação','Avaliação da diretoria']][r.type]
+   const checks=[['Formação em Consultoria de Imagem','140 horas ou mais','Nome igual ao cadastro'],['Comprovante de matrícula','Curso de Consultoria de Imagem, Estilo ou Moda','Nome igual ao cadastro'],['Atuação em área correlata','Vínculo com imagem ou estilo'],['60 anos ou mais','15 anos ou mais de atuação','Avaliação da diretoria']][r.type]
    const controls=group(area,'bar decisions')
    const next=()=>{selected=rows[(rows.indexOf(r)+1)%rows.length].id;draw()}
    if(stage===0){

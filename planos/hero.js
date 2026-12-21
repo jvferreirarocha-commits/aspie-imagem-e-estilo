@@ -21,13 +21,13 @@ const parts=[...members.querySelectorAll('.eyebrow,h2 span,h2 em,p,.guide span,d
 const categories={
  'pt-BR':parts.map(part=>part.textContent),
  en:['Membership categories','Find your place','at ASPIE','Are you studying image consulting, working with clients or pursuing a related profession? Find the category that fits your training and experience.','Ask our team',
- 'Student Member','For students enrolled in an image consulting course of at least 140 hours. Please provide proof of enrollment from your school.',
  'Full Member','For practicing image consultants with a certificate showing at least 140 hours of training in image consulting.',
+ 'Student Member','For students of image consulting, styling or fashion. Please provide proof of enrollment from your school.',
  'Affiliate Member','For professionals in related fields who help people develop their personal image or style.',
  'Honorary Member','Recognition for emeritus members aged 60 or older with at least 15 years of experience in image consulting.'],
  es:['Modalidades de asociación','Encuentra tu','lugar en ASPIE','¿Estudias asesoría de imagen, ya atiendes a clientes o trabajas en un área afín? Consulta qué categoría corresponde a tu formación y experiencia.','Consulta con el equipo',
- 'Miembro Estudiante','Para quienes cursan una formación en asesoría de imagen de al menos 140 horas. Presenta un comprobante de matrícula emitido por tu centro de estudios.',
  'Miembro Efectivo','Para profesionales en activo que cuentan con un certificado de al menos 140 horas de formación en asesoría de imagen.',
+ 'Miembro Estudiante','Para quienes se forman en asesoría de imagen, estilismo o moda. Presenta un comprobante de matrícula emitido por tu centro de estudios.',
  'Miembro Afiliado','Para profesionales de áreas afines que ayudan a otras personas a desarrollar su imagen personal o su estilo.',
  'Miembro Honorario','Reconocimiento para miembros eméritos de 60 años o más con al menos 15 años de experiencia en asesoría de imagen.']
 }

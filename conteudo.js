@@ -32,9 +32,9 @@ const siteOriginal=(()=>{
     "She shapes how ASPIE presents itself, plans campaigns, tracks results and promotes events on the website and social media."
   ],
   "Dani Lachter": [
-    "Ouve o que os associados querem aprender e reúne especialistas e instituições de ensino para oferecer cursos, oficinas e mentorias.",
-    "Escucha lo que los miembros quieren aprender y reúne a especialistas e instituciones educativas para ofrecer cursos, talleres y mentorías.",
-    "She listens to what members want to learn and brings in experts and schools to offer courses, workshops and mentoring."
+    "Ouve o que os associados querem aprender e reúne especialistas e instituições de ensino para oferecer cursos, encontros online e mentorias.",
+    "Escucha lo que los miembros quieren aprender y reúne a especialistas e instituciones educativas para ofrecer cursos, encuentros en línea y mentorías.",
+    "She listens to what members want to learn and brings in experts and schools to offer courses, online sessions and mentoring."
   ],
   "Duda Cezar": [
     "Leva à diretoria as demandas dos associados de diferentes estados, busca parceiros locais e apoia os encontros regionais da ASPIE.",
@@ -63,7 +63,7 @@ const siteOriginal=(()=>{
    ['Benefícios de ser associado','Mais conexões.','Mais possibilidades.','Benefício anterior','Próximo benefício'],
    ['Networking','profissional','Conheça colegas de todo o Brasil e troque indicações para novos projetos.'],
    ['Eventos e','congressos','Encontre especialistas e debata tendências de imagem, moda e beleza.'],
-   ['Capacitação','contínua','Aprenda novas técnicas em oficinas e leve a prática para seus atendimentos.'],
+   ['Capacitação','contínua','Aprenda novas técnicas nos encontros online e aplique-as nos seus atendimentos.'],
    ['Visibilidade','profissional','Apresente seu trabalho a outros profissionais nos encontros da ASPIE.'],
    ['Parcerias','exclusivas','Conheça marcas parceiras e descubra oportunidades para associados.'],
    ['Fortalecimento','da categoria','Some sua voz à de quem trabalha pelo reconhecimento da profissão.']
@@ -72,7 +72,7 @@ const siteOriginal=(()=>{
    ['Beneficios de ser socio','Más conexiones.','Más posibilidades.','Beneficio anterior','Siguiente beneficio'],
    ['Networking','profesional','Conoce a colegas de todo Brasil e intercambia contactos para nuevos proyectos.'],
    ['Eventos y','congresos','Conoce a especialistas y debate tendencias de imagen, moda y belleza.'],
-   ['Formación','continua','Aprende técnicas en talleres y aplícalas en tus consultas.'],
+   ['Formación','continua','Aprende técnicas en los encuentros en línea y aplícalas en tus consultas.'],
    ['Visibilidad','profesional','Presenta tu trabajo a otros profesionales en los encuentros de ASPIE.'],
    ['Alianzas','exclusivas','Conoce a marcas colaboradoras y descubre oportunidades para socios.'],
    ['Fortalecer','el sector','Suma tu voz a quienes trabajan por el reconocimiento de la profesión.']
@@ -81,7 +81,7 @@ const siteOriginal=(()=>{
    ['Membership benefits','More connections.','More possibilities.','Previous benefit','Next benefit'],
    ['Professional','networking','Meet peers across Brazil and exchange referrals for new projects.'],
    ['Events and','conferences','Meet experts and discuss trends in image, fashion and beauty.'],
-   ['Continuing','education','Learn new techniques in workshops and use them in client consultations.'],
+   ['Continuing','education','Learn new techniques in online sessions and use them in client consultations.'],
    ['Professional','visibility','Showcase your work to fellow professionals at ASPIE events.'],
    ['Exclusive','partnerships','Meet partner brands and discover opportunities for members.'],
    ['A stronger','profession','Join fellow members in advocating for recognition of your profession.']
@@ -104,31 +104,31 @@ const siteOriginal=(()=>{
  const copy={
  'pt-BR':[
  ['Dúvidas comuns','Perguntas','frequentes','Associar-se','Entre em contato','Três participantes conversam em um evento da ASPIE'],
- ['Quais são os benefícios de se associar à ASPIE?','Você participa de encontros online mensais e de grupos de networking no WhatsApp, tem acesso à programação da sua unidade e recebe um cupom de 10% de desconto na Studio Immagine.'],
+ ['Quais são os benefícios de se associar à ASPIE?','Você participa de encontros online mensais e de grupos de networking no WhatsApp, além de acompanhar a programação da sua unidade. No Clube de Benefícios, você tem 10% de desconto na Studio Immagine e acesso às ofertas de outras marcas parceiras.'],
  ['Como faço para me associar?','Separe os documentos exigidos para a sua modalidade. Clique em “Entrar” no canto superior direito do site e selecione “Cadastre-se”. Preencha seus dados, escolha a modalidade e envie os documentos. Você só receberá o link de pagamento após a aprovação da ASPIE.'],
  ['Como funciona o desconto na Studio Immagine?','Associados recebem um cupom de 10% de desconto na Studio Immagine, que produz materiais para consultoria de imagem e coloração pessoal. O desconto não vence e pode ser usado quantas vezes você quiser. Consulte a seção Benefícios na área do associado.'],
  ['Como são os encontros online?','Uma vez por mês, os associados participam de um encontro online de uma hora. Convidados e palestrantes do setor compartilham técnicas e experiências da prática profissional.'],
- ['A ASPIE realiza eventos presenciais?','Sim. Cada unidade organiza um encontro anual para aproximar os profissionais da região. A ASPIE também promove eventos maiores, como o Congresso ASPIE.'],
+ ['A ASPIE realiza eventos presenciais?','Sim. O Congresso ASPIE e a Experiência ASPIE fazem parte da programação presencial. Consulte as condições de inscrição e os valores de cada evento.'],
  ['Onde consulto o calendário de eventos?','Para saber as datas dos próximos encontros online e presenciais, clique em “Entre em contato” e peça a programação à equipe pelo WhatsApp.'],
  ['Como funciona o networking entre associados?','No grupo de WhatsApp da ASPIE, você pode trocar experiências com outros profissionais, discutir desafios dos atendimentos e encontrar colegas para desenvolver parcerias.'],
  ['Como funcionam as unidades da ASPIE?','As unidades reúnem profissionais de uma mesma região. Cada uma tem seu próprio grupo de WhatsApp e organiza encontros locais. Entre em contato para saber qual unidade atende sua região.']],
  en:[
  ['Common questions','Frequently asked','questions','Join ASPIE','Contact us','Three participants talking at an ASPIE event'],
- ['What are the benefits of joining ASPIE?','Members have access to monthly online sessions, WhatsApp networking groups, local activities and a 10% discount code for Studio Immagine.'],
+ ['What are the benefits of joining ASPIE?','Members have access to monthly online sessions, WhatsApp networking groups, and local activities. The Benefits Club offers 10% off at Studio Immagine and special offers from other partners.'],
  ['How do I join?','Gather the required documents. Click “Sign in” at the top right, then select “Cadastre-se” to register. Enter your details, choose your membership category and upload your documents. You will receive a payment link only after ASPIE approves your application.'],
  ['How does the Studio Immagine discount work?','Members receive a 10% discount code for Studio Immagine, a supplier of image consulting and personal color analysis materials. The discount never expires and can be used repeatedly. See Benefits in the member area.'],
  ['What are the online sessions like?','Every month, members meet online for an hour with guest speakers who share techniques and experiences from their work.'],
- ['Does ASPIE hold in-person events?','Yes. Each local unit holds an annual gathering. We also organize larger events such as the ASPIE Congress.'],
+ ['Does ASPIE hold in-person events?','Yes. In-person events include the ASPIE Congress and Experiência ASPIE. Check the registration terms and fees for each event.'],
  ['Where can I find the event calendar?','Select “Contact us” to request dates for upcoming online and in-person events via WhatsApp.'],
  ['How do members network?','Our WhatsApp group is a place to share experiences, discuss challenges in client work and find colleagues for joint projects.'],
  ['How do local units work?','Each unit connects professionals in the same area through its own WhatsApp group and local events. Contact us to find your nearest unit.']],
  es:[
  ['Dudas comunes','Preguntas','frecuentes','Asociarse','Contáctanos','Tres participantes conversan en un evento de ASPIE'],
- ['¿Qué beneficios tiene asociarse a ASPIE?','Tendrás acceso a encuentros mensuales en línea, grupos de networking en WhatsApp, actividades de tu unidad y un cupón del 10 % de descuento en Studio Immagine.'],
+ ['¿Qué beneficios tiene asociarse a ASPIE?','Tendrás acceso a encuentros mensuales en línea, grupos de networking en WhatsApp, y actividades de tu unidad. El Club de Beneficios ofrece un 10 % de descuento en Studio Immagine y promociones de otras marcas asociadas.'],
  ['¿Cómo puedo asociarme?','Prepara los documentos requeridos. Haz clic en “Entrar” en la esquina superior derecha y selecciona “Cadastre-se” para registrarte. Completa tus datos, elige la modalidad y envía los documentos. Solo recibirás el enlace de pago después de que ASPIE apruebe tu solicitud.'],
  ['¿Cómo funciona el descuento en Studio Immagine?','Los socios reciben un cupón del 10 % de descuento en Studio Immagine, que fabrica materiales de asesoría de imagen y colorimetría personal. El descuento no caduca y se puede usar tantas veces como quieras. Consulta Beneficios en el área de socios.'],
  ['¿Cómo son los encuentros en línea?','Cada mes, los socios participan en una sesión de una hora con invitados del sector que comparten técnicas y experiencias profesionales.'],
- ['¿ASPIE organiza eventos presenciales?','Sí. Cada unidad organiza un encuentro anual en su zona. También celebramos eventos más grandes, como el Congreso ASPIE.'],
+ ['¿ASPIE organiza eventos presenciales?','Sí. Organizamos el Congreso ASPIE y la Experiência ASPIE. Consulta las condiciones de inscripción y los precios de cada evento.'],
  ['¿Dónde puedo consultar el calendario de eventos?','Pulsa “Contáctanos” para pedir por WhatsApp las fechas de los próximos encuentros en línea y presenciales.'],
  ['¿Cómo puedo conectar con otros socios?','En el grupo de WhatsApp de ASPIE puedes intercambiar experiencias, compartir dudas sobre las consultas y encontrar colegas para colaborar.'],
  ['¿Cómo funcionan las unidades de ASPIE?','Cada unidad reúne a profesionales de la misma zona, tiene su propio grupo de WhatsApp y organiza encuentros locales. Contáctanos para conocer la unidad más cercana.']]
@@ -154,7 +154,7 @@ const siteContent=(()=>{
   faq:['Perguntas frequentes','#faq',['#faq .eyebrow','#faq-title span','#faq-title em','.faq-cta .join-link','.faq-cta a:last-child'],['Seção','Título','Destaque','Botão de associação','Botão de contato'],'.faq-photo img'],
   rodape:['Rodapé','#rodape',['.foot-invite h2 span','.foot-invite h2 em','.foot-photo a'],['Título','Destaque','Botão'],'.foot-photo img'],
   planos:['Capa de Planos','.plans-hero',['.plans-hero h1 span','.plans-hero em','.plans-hero p'],['Título','Destaque','Descrição'],'.plans-cover'],
-  modalidades:['Modalidades','#modalidades',['.members-copy .eyebrow','#members-title span','#members-title em','.members-copy p',...[1,2,3,4].map(i=>'.member-type:nth-child('+i+') dd')],['Seção','Título','Destaque','Introdução','Estudante','Efetivo','Afiliado','Honorário']],
+  modalidades:['Modalidades','#modalidades',['.members-copy .eyebrow','#members-title span','#members-title em','.members-copy p',...[2,1,3,4].map(i=>'.member-type:nth-child('+i+') dd')],['Seção','Título','Destaque','Introdução','Estudante','Efetivo','Afiliado','Honorário']],
   etapas:['Como se associar','#como-se-associar',['#steps-title span','#steps-title em',...[1,2,3,4].flatMap(i=>['h3','p'].map(el=>'#como-se-associar li:nth-child('+i+') '+el))],['Título','Destaque',...[1,2,3,4].flatMap(i=>['Passo '+i,'Descrição '+i])]],
   certificacoes:['Certificações','#certificacoes',['#cert-title span','#cert-title em','.cert-copy p'],['Título','Destaque','Descrição'],'#certificacoes img'],
   convite:['Convite','#junte-se',['#join-title span','#join-title em','.invite-copy p'],['Título','Destaque','Descrição'],'#junte-se img']

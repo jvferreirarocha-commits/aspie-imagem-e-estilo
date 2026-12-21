@@ -9,7 +9,7 @@
 .billing button[aria-pressed=false]:hover{background:#ffffff18;color:white}
 .price-grid{max-width:1120px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,2.4vw,42px);margin:clamp(32px,3vw,60px) auto 0}
 .price-card{display:flex;flex-direction:column;text-align:left;border-radius:26px;background:var(--ivory);color:#102441;padding:clamp(26px,2.75vw,52px);box-shadow:0 20px 42px #03172f30}
-.price-card:last-child{background:linear-gradient(140deg,#e4efff,#f5f9ff 55%)}
+.price-card[data-plan="effective"]{background:linear-gradient(140deg,#e4efff,#f5f9ff 55%)}
 .price-card h3{font:400 clamp(27px,2.35vw,42px)/1.2 Playfair,Georgia,serif;letter-spacing:-.035em;margin:0}
 .price-info{margin:22px 0;color:#104faf}
 .price-info div{display:flex;align-items:baseline;gap:8px;font:500 clamp(19px,1.6vw,26px)/1 Arial,sans-serif}
@@ -19,9 +19,9 @@
 .price-card li{display:flex;gap:14px;align-items:baseline}
 .price-card li:before{content:"";flex:none;width:12px;height:6px;border:solid #104faf;border-width:0 0 2px 2px;transform:translateY(-3px) rotate(-45deg)}
 .price-extra{margin-top:auto;border-top:1px solid #10244130;padding-top:18px;color:#425065;font:400 15px/1.5 Arial,sans-serif;min-height:88px}
-.price-extra b{display:inline-block;background:#d5e5fd;color:#0a407f;border-radius:18px;font:600 13px/1.7 Arial,sans-serif;padding:0 9px;margin-right:7px}
+.certIncluded b{display:inline-block;background:#d5e5fd;color:#0a407f;border-radius:18px;font:600 13px/1.7 Arial,sans-serif;padding:0 9px;margin-left:4px;white-space:nowrap}
 .price-card :is(button:disabled,.join-link){margin-top:22px;border:1px solid #104faf;background:transparent;color:#104faf;font:500 16px Arial,sans-serif}
-.price-card:last-child :is(button:disabled,.join-link){background:#104faf;color:white}
+.price-card[data-plan="effective"] :is(button:disabled,.join-link){background:#104faf;color:white}
 @media(max-width:800px){
  #valores{padding-inline:6vw}
  #prices-title{font-size:clamp(34px,7vw,49px)}
@@ -31,3 +31,9 @@
  .price-info strong{font-size:clamp(41px,11vw,54px)}
  .price-extra{min-height:0}
 }
+
+.price-card li{display:block;position:relative;padding-left:28px}
+.price-card li:before{position:absolute;left:0;top:.48em}
+.price-card .certIncluded,.price-card .certExcluded{font-weight:600}
+.price-card .certExcluded:before{width:15px;height:15px;top:.24em;border:0;transform:none;background:linear-gradient(45deg,transparent 44%,#b43a3a 45% 55%,transparent 56%),linear-gradient(-45deg,transparent 44%,#b43a3a 45% 55%,transparent 56%)}
+.price-card li small{display:block;margin-top:4px;font-size:.86em;line-height:1.45;color:#46566d}
