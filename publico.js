@@ -122,9 +122,15 @@ const aspiePublico=(()=>{
  }
 
  // Troca os links de WhatsApp e Instagram da página pelos das configurações públicas (o HTML traz os atuais como reserva).
+ // O número mostrado no rodapé vem de whatsappFormatado ("+55 41 3798-7798").
  function aplicarContatos(contato){
   const {whatsapp,instagram}=linksContato(contato)
-  if(whatsapp)for(const a of document.querySelectorAll('a[href^="https://wa.me/"]'))a.href=a.href.replace(/^https:\/\/wa\.me\/\d+/,whatsapp)
+  const fone=typeof contato?.whatsappFormatado==='string'?contato.whatsappFormatado.trim():''
+  if(whatsapp)for(const a of document.querySelectorAll('a[href^="https://wa.me/"]')){
+   a.href=a.href.replace(/^https:\/\/wa\.me\/\d+/,whatsapp)
+   const rotulo=a.querySelector('small')?.parentElement
+   if(rotulo&&fone)rotulo.lastChild.textContent=fone
+  }
   if(instagram)for(const a of document.querySelectorAll('a[href^="https://www.instagram.com/"]')){
    a.href=instagram.url
    const rotulo=a.querySelector('small')?.parentElement
