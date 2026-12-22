@@ -59,20 +59,7 @@ test('parcelas da assinatura limitadas ao ciclo', ()=>{
  assert.equal(conta.parcelas(null),null)
 })
 
-test('próximos compromissos juntam eventos, aulas e lembretes por dia', ()=>{
- const eventos=[{names:['Encontro','Encuentro','Meeting'],date:'2027-01-21',time:'15:00'},{names:['Antigo'],date:'2026-12-01',time:'10:00'}]
- const aulas=[{title:'Coloração',start:'2027-01-21T19:30:00-03:00',recording:null},{title:'Gravada',start:'2027-01-05T10:00:00-03:00',recording:'https://zoom.us/r'}]
- const lembretes=[{dia:'2027-01-02',texto:'Levar a paleta'}]
- assert.deepEqual(conta.proximos({eventos,aulas,lembretes},'2027-01-01'),[
-  {dia:'2027-01-02',texto:'Levar a paleta'},
-  {dia:'2027-01-21',texto:'15:00 · Encontro · 19:30 · Coloração'}])
- assert.equal(conta.proximos({eventos},'2027-01-01','en')[0].texto,'15:00 · Meeting')
- assert.deepEqual(conta.proximos({},'2027-01-01'),[])
-})
-
-test('um lembrete por dia e pedido LGPD mais recente', ()=>{
- const m=conta.lembretesPorDia([{id:1,dia:'2027-01-02',texto:'a'},{id:2,dia:'2027-01-02',texto:'b'}])
- assert.equal(m.get('2027-01-02').id,1)
+test('pedido LGPD mais recente', ()=>{
  const pedidos=[{tipo:'copia',situacao:'aberto'},{tipo:'copia',situacao:'concluido'},{tipo:'exclusao',situacao:'recusado'}]
  assert.equal(conta.ultimoPedido(pedidos,'copia').situacao,'aberto')
  assert.equal(conta.pedidoAberto(pedidos,'copia'),true)

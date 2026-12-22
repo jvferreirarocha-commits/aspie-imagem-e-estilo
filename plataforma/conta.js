@@ -55,26 +55,6 @@ const aspieConta=(()=>{
   return {total,pagas,restantes:total-pagas,valor:assinatura.valor}
  }
 
- // Nome do evento no idioma da tela (names = [pt, es, en]).
- const nomeEvento=(e,lang)=>e?.names?.[({es:1,en:2})[lang]||0]||e?.names?.[0]||''
-
- // Próximos compromissos da home: eventos, aulas e lembretes de hoje em diante, juntos por dia, em ordem.
- function proximos({eventos=[],aulas=[],lembretes=[]},hoje,lang='pt-BR',limite=2){
-  const dias=new Map()
-  const juntar=(d,texto)=>{if(d&&d>=hoje&&texto)dias.set(d,[...(dias.get(d)||[]),texto])}
-  for(const e of eventos)juntar(e.date,[e.time,nomeEvento(e,lang)].filter(Boolean).join(' · '))
-  for(const a of aulas)if(!a.recording)juntar(String(a.start||'').slice(0,10),String(a.start||'').slice(11,16)+' · '+a.title)
-  for(const l of lembretes)juntar(l.dia,l.texto)
-  return [...dias].sort((a,b)=>a[0]<b[0]?-1:1).slice(0,limite).map(([d,textos])=>({dia:d,texto:textos.join(' · ')}))
- }
-
- // O front guarda um lembrete por dia (a API aceita mais): fica o primeiro de cada dia.
- function lembretesPorDia(lista){
-  const m=new Map()
-  for(const l of lista||[])if(!m.has(l.dia))m.set(l.dia,l)
-  return m
- }
-
  // Pedido LGPD mais recente de um tipo (a API devolve do mais novo para o mais antigo).
  const ultimoPedido=(pedidos,tipo)=>(pedidos||[]).find(p=>p.tipo===tipo)||null
  const pedidoAberto=(pedidos,tipo)=>ultimoPedido(pedidos,tipo)?.situacao==='aberto'
@@ -82,7 +62,7 @@ const aspieConta=(()=>{
  // Link de notificação: só caminho do próprio site.
  const linkAviso=link=>api.caminhoSeguro(link)
 
- const publico={iso,dia,dataCurta,dinheiro,telefone,telefoneDigitos,especialidades,linkPagamento,motivo,podePagar,nomeSituacao,parcelas,nomeEvento,proximos,lembretesPorDia,ultimoPedido,pedidoAberto,linkAviso}
+ const publico={iso,dia,dataCurta,dinheiro,telefone,telefoneDigitos,especialidades,linkPagamento,motivo,podePagar,nomeSituacao,parcelas,ultimoPedido,pedidoAberto,linkAviso}
  if(typeof window!=='object')return publico
 
  // Ficha da própria associada, pedida uma vez por página (portal, home e renovação usam).
@@ -92,16 +72,6 @@ const aspieConta=(()=>{
   ficha.catch(()=>{ficha=null})
   return ficha
  }
- // Todas as páginas de uma lista (lembretes, cobranças). shortcut: para em 10 páginas, suficiente para o uso pessoal.
- async function todas(url){
-  const saida=[]
-  for(let page=1;page<=10;page++){
-   const r=await api.get(url+(url.includes('?')?'&':'?')+'page='+page)
-   saida.push(...(r.data||[]))
-   if(!r.meta||page>=r.meta.last_page)break
-  }
-  return saida
- }
- return {...publico,perfil,todas}
+ return {...publico,perfil}
 })()
 if(typeof module==='object')module.exports=aspieConta
