@@ -3,8 +3,10 @@ if(isOverdue){
  const support=document.querySelector('#support')
  const renewal=new URL(support.href)
  // Vencida e suspensa por atraso voltam pagando; pendente, suspensa por outro motivo e cancelada têm texto próprio.
- // A sessão traz a situação; suspensaPor e a cobrança vêm da API logo abaixo.
- let motivo=aspieSessao.semAcesso(aspieSessao.pessoa()),cobranca=null,podeRenovar=false,incompleto=false
+ // A sessão (/api/auth/eu) traz a situação e suspensaPor; a cobrança vem da API logo abaixo.
+ const associada=aspieSessao.pessoa()?.associada
+ const motivo=aspieConta.motivo(associada?.situacao,associada?.suspensaPor)
+ let cobranca=null,podeRenovar=false,incompleto=false
  const atraso=()=>aspieConta.podePagar(motivo)
  const whatsapp=()=>{
   renewal.searchParams.set('text',atraso()?'Olá, ASPIE! Gostaria de renovar minha assinatura e regularizar a mensalidade em atraso. Podem me enviar o link de pagamento?':'Olá, ASPIE! Estou sem acesso à área da associada e gostaria de entender minha situação.')
@@ -89,11 +91,6 @@ if(isOverdue){
  new MutationObserver(renderRenewal).observe(document.documentElement,{attributeFilter:['lang']})
  document.body.classList.add('suspended')
  document.body.hidden=false
- // Cada resposta vale sozinha: o perfil dá o motivo, o financeiro dá a cobrança. Sem elas, fica o texto da sessão e o WhatsApp, com aviso.
- Promise.allSettled([aspieConta.perfil(),aspieApi.get('/api/associada/financeiro')]).then(([f,fin])=>{
-  if(f.status==='fulfilled')motivo=aspieConta.motivo(f.value.situacao,f.value.suspensaPor)
-  if(fin.status==='fulfilled'){cobranca=fin.value.data?.proxima||null;podeRenovar=!!fin.value.data?.podeRenovar}
-  incompleto=f.status==='rejected'||fin.status==='rejected'
-  renderRenewal()
- })
+ // O financeiro dá a cobrança. Sem ele, fica o WhatsApp, com aviso.
+ aspieApi.get('/api/associada/financeiro').then(r=>{cobranca=r.data?.proxima||null;podeRenovar=!!r.data?.podeRenovar},()=>{incompleto=true}).then(renderRenewal)
 }

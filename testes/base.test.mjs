@@ -61,7 +61,7 @@ test('formata CPF enquanto a pessoa digita', ()=>{
  assert.equal(cpf.pareceCpf('ana@x.com'),false)
 })
 
-const associada={nome:'Ana Lima',cargo:null,permissoes:{},associada:{numero:42,apelido:'',modalidade:'Estudante',emDia:true}}
+const associada={nome:'Ana Lima',cargo:null,permissoes:{},associada:{numero:42,apelido:'',modalidade:'Estudante',modalidadeSlug:'estudante',emDia:true}}
 const vencida={...associada,associada:{...associada.associada,emDia:false}}
 const diretor={nome:'Bia Souza',cargo:{slug:'eventos'},permissoes:{calendario:'editar',associados:'ver',financeiro:'sem_acesso'},associada:null}
 
@@ -78,12 +78,6 @@ test('estado da tela por área e pessoa', ()=>{
  assert.equal(sessao.estadoSessao({...diretor,associada:associada.associada},'configuracoes','board'),'board')
  assert.equal(sessao.estadoSessao({...diretor,associada:associada.associada},'configuracoes','1'),'1')
  assert.equal(sessao.estadoSessao(null,'plataforma'),null)
-})
-
-test('motivo da falta de acesso vem da situação, não só de emDia', ()=>{
- assert.equal(sessao.semAcesso({associada:{situacao:'vencida',emDia:false}}),'vencida')
- for(const s of ['pendente','suspensa','cancelada'])assert.equal(sessao.semAcesso({associada:{situacao:s,emDia:false}}),s)
- assert.equal(sessao.semAcesso(vencida),'vencida')
 })
 
 test('dados das telas no localStorage são apagados na troca de conta; preferências ficam', ()=>{
@@ -121,7 +115,9 @@ test('permissões, nome, iniciais, número e modalidade', ()=>{
  assert.equal(sessao.numeroFormatado(1234567),'1234 567')
  assert.equal(sessao.numeroFormatado(undefined),'')
  assert.equal(sessao.indiceModalidade(associada),1)
- assert.equal(sessao.indiceModalidade({associada:{modalidade:'Honorário'}}),3)
+ assert.equal(sessao.indiceModalidade({associada:{modalidade:'Honorário',modalidadeSlug:'honorario'}}),3)
+ // O nome pode mudar no painel; a posição sai do slug.
+ assert.equal(sessao.indiceModalidade({associada:{modalidade:'Efetivo',modalidadeSlug:'nova'}}),-1)
  assert.equal(sessao.indiceModalidade(diretor),-1)
 })
 

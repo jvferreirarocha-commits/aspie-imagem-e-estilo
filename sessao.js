@@ -40,17 +40,14 @@ const aspieSessao=(()=>{
  const numeroFormatado=n=>Number.isInteger(n)&&n>=0?String(n).padStart(6,'0').replace(/^(\d+)(\d{3})$/,'$1 $2'):''
 
  // Posição da modalidade na ordem das telas (0 efetivo, 1 estudante, 2 afiliado, 3 honorário); -1 se não houver.
- const indiceModalidade=pessoa=>['efetivo','estudante','afiliado','honorario'].indexOf(String(pessoa?.associada?.modalidade||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,''))
-
- // Por que a associada está sem acesso, para o texto da tela de renovação (o backend só libera em_dia e carencia).
- const semAcesso=pessoa=>{const s=pessoa?.associada?.situacao;return ['pendente','suspensa','cancelada'].includes(s)?s:'vencida'}
+ const indiceModalidade=pessoa=>['efetivo','estudante','afiliado','honorario'].indexOf(pessoa?.associada?.modalidadeSlug)
 
  // O localStorage é do navegador, não da conta: tudo o que as telas guardam com o prefixo aspie: ou aspie-
  // some no logout e quando outra pessoa entra. Ficam só as preferências de interface e as chaves da própria sessão.
  const PREFERENCIAS=new Set(['aspie-lang','aspie-cookies','aspie-demo-text','aspie-board-text','aspie-demo-notifications','aspie-board-notifications','aspie-dono','aspie-sessao-fim'])
  const chavePessoal=k=>/^aspie[:-]/.test(k)&&!PREFERENCIAS.has(k)
 
- const publico={estadoSessao,destino,podeVer,podeEditar,primeiroNome,iniciais,numeroFormatado,indiceModalidade,semAcesso,chavePessoal}
+ const publico={estadoSessao,destino,podeVer,podeEditar,primeiroNome,iniciais,numeroFormatado,indiceModalidade,chavePessoal}
  if(typeof window!=='object')return publico
 
  const area=document.currentScript?.dataset.area
