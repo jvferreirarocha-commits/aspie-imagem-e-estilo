@@ -66,9 +66,10 @@ function erroNoCampo(erro,input){
 const refresh={}
 for(const [key,[label,type,ler]] of Object.entries(fields)){
  const box=$('#'+key)
- box.innerHTML='<div class="row"><input autocomplete="off"><button><svg aria-hidden="true"><use/></svg></button></div>'
+ box.innerHTML='<div class="row"><input><button><svg aria-hidden="true"><use/></svg></button></div>'
  const input=box.querySelector('input'),button=box.querySelector('button')
  input.type=type
+ input.autocomplete={nickname:'nickname',email:'email',tel:'tel-national'}[key]||'off'
  input.maxLength=key==='nickname'?40:key==='tel'?24:key==='skills'?660:254
  if(key==='nickname')input.placeholder=t('Como quer ser chamado?','How should we call you?','¿Cómo te llamamos?')
  {
@@ -103,6 +104,8 @@ for(const [key,[label,type,ler]] of Object.entries(fields)){
   icon()
  }
  refresh[key]=reset
+ // Só leitura até a ficha chegar: sem ela, gravar mandaria valor sem relação com o perfil.
+ reset()
  function edit(){
   if(!ficha)return
   input.readOnly=false
@@ -117,6 +120,7 @@ for(const [key,[label,type,ler]] of Object.entries(fields)){
  }
  input.onblur=()=>{if(!changed())reset()}
  button.onclick=()=>{
+  if(!ficha)return
   if(!changed()){edit();return}
   const valor=paraApi(key,input.value)
   if(valor===undefined||input.validity.typeMismatch){
@@ -133,38 +137,62 @@ for(const [key,[label,type,ler]] of Object.entries(fields)){
   $('#confirmPassword').hidden=!email
   $('#password').value=''
   $('#password').required=email
-  modal.onclose=()=>{if(!modal.dataset.salvando)reset()}
+  erroModal('')
+  // Fechar sem gravar devolve o valor salvo; com erro 422 o campo fica com o valor digitado e marcado.
+  modal.onclose=()=>{if(!modal.dataset.salvando&&!input.hasAttribute('aria-invalid'))reset()}
   $('#save').onclick=async()=>{
-   if(email&&!$('#password').value){$('#password').setAttribute('aria-invalid','true');$('#password').focus();return}
+   const senha=$('#password')
+   if(email&&!senha.value){erroModal(t('Digite sua senha atual para confirmar.','Enter your current password to confirm.','Escribe tu contraseña actual para confirmar.'),senha);return}
+   erroModal('')
    $('#save').disabled=true
    modal.dataset.salvando='1'
    say(t('Salvando…','Saving…','Guardando…'))
+   let r
    try{
-    if(email){
-     const r=await aspieApi.post('/api/associada/perfil/email',{email:valor,senha:$('#password').value})
-     modal.close()
-     aplicar(await conta.perfil(true))
-     say(r?.message||t('Enviamos um link de confirmação para o novo e-mail.','We sent a confirmation link to the new email.','Enviamos un enlace de confirmación al nuevo correo.'))
-    }else{
-     modal.close()
-     aplicar((await aspieApi.patch('/api/associada/perfil',{[nomesApi[key]]:valor})).data)
-     say(t('Alteração salva.','Change saved.','Cambio guardado.'))
-    }
-    button.focus()
+    r=email?await aspieApi.post('/api/associada/perfil/email',{email:valor,senha:senha.value}):await aspieApi.patch('/api/associada/perfil',{[nomesApi[key]]:valor})
    }catch(erro){
-    if(email&&erro.errors?.senha){say(erro.message);$('#password').setAttribute('aria-invalid','true');$('#password').focus();return}
-    modal.close()
-    erroNoCampo(erro,input)
-   }finally{
     $('#save').disabled=false
     delete modal.dataset.salvando
-    if(!modal.open&&!input.hasAttribute('aria-invalid'))reset()
+    say('')
+    if(email&&erro.errors?.senha){erroModal(erro.message,senha);return}
+    if(erro.status===422||!modal.open){
+     // 422: o erro é do valor; o diálogo fecha e o campo fica marcado, com o que foi digitado.
+     input.setAttribute('aria-invalid','true')
+     modal.close()
+     erroNoCampo(erro,input)
+     return
+    }
+    // Rede, 429, 5xx: o diálogo continua aberto, com o valor digitado, para tentar de novo.
+    erroModal(erro.message,$('#save'))
+    return
    }
+   $('#save').disabled=false
+   delete modal.dataset.salvando
+   modal.close()
+   if(email){
+    const ok=r?.message||t('Enviamos um link de confirmação para o novo e-mail.','We sent a confirmation link to the new email.','Enviamos un enlace de confirmación al nuevo correo.')
+    say(ok)
+    // O pedido já valeu: falha ao recarregar a ficha não é falha ao gravar.
+    try{aplicar(await conta.perfil(true))}
+    catch{reset();say(ok+' '+t('Atualize a página para ver o e-mail aguardando confirmação.','Reload the page to see the email awaiting confirmation.','Recarga la página para ver el correo pendiente de confirmación.'))}
+   }else{
+    aplicar(r.data)
+    say(t('Alteração salva.','Change saved.','Cambio guardado.'))
+   }
+   button.focus()
   }
   modal.showModal()
  }
 }
-$('#password').oninput=()=>$('#password').removeAttribute('aria-invalid')
+// Erro dentro do diálogo modal: o #status fica atrás dele, inerte.
+function erroModal(texto,foco){
+ $('#modalErro').textContent=texto
+ const senha=$('#password')
+ if(foco===senha)senha.setAttribute('aria-invalid','true')
+ else senha.removeAttribute('aria-invalid')
+ foco?.focus()
+}
+$('#password').oninput=()=>{$('#password').removeAttribute('aria-invalid');$('#modalErro').textContent=''}
 $('#discard').onclick=()=>modal.close()
 $('#photo').onclick=()=>$('#file').click()
 $('#file').onchange=async e=>{
@@ -199,17 +227,19 @@ $('#removePhoto').onclick=async()=>{
  }catch(erro){say(erro.message)}
 }
 $('#directoryInput').onchange=async e=>{
- const input=e.target,ligado=input.checked
+ const input=e.target,ligado=input.checked,tinhaFoco=document.activeElement===input
  input.disabled=true
  try{
   aplicar((await aspieApi.patch('/api/associada/perfil',{aceiteDiretorio:ligado})).data)
   say(ligado?t('Você aparece no diretório público.','You are listed in the public directory.','Apareces en el directorio público.'):t('Você saiu do diretório público.','You left the public directory.','Saliste del directorio público.'))
  }catch(erro){input.checked=!ligado;say(erro.message)}
- finally{input.disabled=false}
+ finally{input.disabled=false;if(tinhaFoco)input.focus()}
 }
 
 // Endereço: a API pede bairro, cidade e UF; o ViaCEP (endereco.js) preenche quando acha o CEP.
 const address=addressFields($('#profileAddress'))
+$('#street').autocomplete='address-line1'
+$('#complement').autocomplete='address-line2'
 const extras={bairro:t('Bairro','Neighborhood','Barrio'),cidade:t('Cidade','City','Ciudad'),uf:t('UF','State','Estado')}
 for(const [id,label] of Object.entries(extras)){
  if($('#'+id))continue

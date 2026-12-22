@@ -45,6 +45,8 @@ dialog::backdrop{background:#06183388;backdrop-filter:blur(4px)}
 h2{font-size:32px;margin:12px 0}
 b{overflow-wrap:anywhere;color:#104faf}
 dialog p{color:#425065}
+#modalErro{margin:12px 0 0;font-size:.875rem;color:#b3261e}
+#modalErro:empty{display:none}
 footer{display:flex;gap:10px;margin-top:24px}
 footer button{width:auto;flex:1;border-radius:30px;border:1px solid #104faf}
 @media(max-width:760px){
