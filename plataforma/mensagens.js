@@ -1,11 +1,13 @@
+// Associada: conversas com a diretoria pela API (/api/mensagens, docs/api/comunicacao.md).
+// Painel da diretoria (board): ainda no localStorage deste navegador.
 window.aspieChat=(()=>{
  const link=document.querySelector('#msgLink'),board=!!document.querySelector('#inicio')
- const key='aspie:mensagens:1',member='000',side=board?'board':'member',other=board?'member':'board'
+ const key='aspie:mensagens:1',member='novo',side=board?'board':'member',other=board?'member':'board'
  const root=document.createElement(board?'div':'dialog')
  root.id='inbox';root.hidden=board
  root.setAttribute('aria-label','Mensagens')
  const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 4 18 8-18 8 3-8zM6 12h15"/></svg>'
- root.innerHTML=`<div class="imTitle"><h2>Mensagens</h2><small>Conversas salvas apenas neste navegador</small>${board?'':'<button type="button" aria-label="Fechar">×</button>'}</div>
+ root.innerHTML=`<div class="imTitle"><h2>Mensagens</h2><small>${board?'Conversas salvas apenas neste navegador':'Conversas com a diretoria da ASPIE'}</small>${board?'':'<button type="button" aria-label="Fechar">×</button>'}</div>
  <div class="imShell"><div class="imLeft"><div class="imTools"><input type="search" aria-label="Buscar conversas" placeholder="Buscar conversas">
  ${board?'<div><button aria-pressed="true">Todas</button><button aria-pressed="false">Sem resposta</button></div>':'<button id="imNew">＋ Falar com a diretoria</button>'}</div>
  <div class="imList"></div></div>
@@ -15,7 +17,8 @@ window.aspieChat=(()=>{
  <small role="alert"></small></div></div>`
  document.querySelector(board?'main':'body').append(root)
  const q=s=>root.querySelector(s),list=q('.imList'),log=q('.imLog'),field=q('textarea'),search=q('input')
- const read=()=>JSON.parse(localStorage.getItem(key)||'[]').filter(r=>board||r.member===member).sort((a,b)=>b.last-a.last)
+ let conversas=[]
+ const read=()=>(board?JSON.parse(localStorage.getItem(key)||'[]'):conversas).slice().sort((a,b)=>b.last-a.last)
  const pending=()=>read().filter(r=>r.items.at(-1).by==='member')
  const active=()=>board?!root.hidden:root.open
  let current='',only=false,refresh=()=>{}
@@ -26,9 +29,33 @@ window.aspieChat=(()=>{
  function badge(){
   const b=link.querySelector('b'),n=board?pending().length:read().filter(r=>r.unread==='member').length
   b.hidden=!n;b.textContent=n
+  link.setAttribute('aria-label',n?'Mensagens, '+n+(n===1?' conversa não lida':' conversas não lidas'):'Mensagens')
+ }
+ const trocar=c=>{conversas=[...conversas.filter(r=>r.id!==c.id),c]}
+ async function carregar(){
+  try{
+   const lista=(await aspieConteudo.lista('/api/mensagens')).map(aspieConteudo.conversa)
+   // Mantém as mensagens já abertas se a conversa não mudou.
+   conversas=lista.map(c=>{const velha=conversas.find(r=>r.id===c.id);return velha?.completa&&velha.last===c.last?{...velha,unread:c.unread}:c})
+   q('[role=alert]').textContent=''
+  }catch(erro){q('[role=alert]').textContent=erro.message}
+  badge()
+  if(active())draw()
+ }
+ async function abrirConversa(id){
+  try{trocar(aspieConteudo.conversa((await aspieApi.get('/api/mensagens/'+id)).data))}
+  catch(erro){q('[role=alert]').textContent=erro.message;return}
+  if(current===id)draw()
+ }
+ async function enviar(topic,title,text){
+  const r=await aspieApi.post('/api/mensagens',{topico:aspieConteudo.topico(topic),titulo:title,texto:text.trim()})
+  const c=aspieConteudo.conversa(r.data)
+  trocar(c);badge()
+  return c.id
  }
  function send(topic,title,text){
   if(!text.trim())return
+  if(!board)return enviar(topic,title,text)
   const rows=JSON.parse(localStorage.getItem(key)||'[]')
   const id=board?current:member+':'+topic
   let r=rows.find(r=>r.id===id)
@@ -83,10 +110,21 @@ window.aspieChat=(()=>{
   }
   add(head,'strong',board?selected?.name:'Diretoria ASPIE')
   add(head,'small',selected?.title||topics.get(current)||'Assuntos gerais')
+  if(!board&&selected&&!selected.completa){
+   add(log,'p','Carregando a conversa…','imDate').setAttribute('role','status')
+   abrirConversa(current)
+   return
+  }
   if(selected?.unread===side&&active()&&!document.hidden){
-   const all=JSON.parse(localStorage.getItem(key))
-   all.find(r=>r.id===current).unread=''
-   localStorage.setItem(key,JSON.stringify(all));badge()
+   if(board){
+    const all=JSON.parse(localStorage.getItem(key))
+    all.find(r=>r.id===current).unread=''
+    localStorage.setItem(key,JSON.stringify(all))
+   }else{
+    selected.unread=''
+    aspieApi.post('/api/mensagens/'+current+'/lida').catch(()=>{selected.unread=side;badge()})
+   }
+   badge()
   }
   let date=''
   for(const item of selected?.items||[]){
@@ -99,12 +137,18 @@ window.aspieChat=(()=>{
   log.scrollTop=log.scrollHeight
  }
  field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();q('form').requestSubmit()}}
- q('form').onsubmit=e=>{
+ q('form').onsubmit=async e=>{
   e.preventDefault()
   if(!current||!field.value.trim())return
-  const r=read().find(r=>r.id===current)
-  try{send(r?.topic||current.slice(member.length+1),r?.title||topics.get(current)||'Assuntos gerais',field.value)}
-  catch{q('[role=alert]').textContent='Não foi possível salvar. Tente novamente.';return}
+  const r=read().find(r=>r.id===current),botao=q('form button')
+  botao.disabled=true
+  try{
+   const id=await send(r?.topic||current.slice(member.length+1),r?.title||topics.get(current)||'Assuntos gerais',field.value)
+   if(!board&&id!==current){drafts.delete(current);current=id}
+  }catch(erro){
+   q('[role=alert]').textContent=board?'Não foi possível salvar. Tente novamente.':erro.message
+   return
+  }finally{botao.disabled=false}
   field.value='';choose(current);field.focus()
  }
  search.oninput=draw
@@ -113,12 +157,16 @@ window.aspieChat=(()=>{
   if(title)topics.set(id,title)
   if(!root.open)root.showModal()
   search.value='';choose(id||'')
+  if(!board)carregar()
  }
  if(!board){
-  link.onclick=e=>{e.preventDefault();open(read().length?'':member+':geral')}
+  // A conversa geral que já existe continua; senão, começa uma nova.
+  const geral=()=>read().find(r=>r.topic==='geral')?.id||member+':geral'
+  link.onclick=e=>{e.preventDefault();open(read().length?'':geral())}
   q('.imTitle button').onclick=()=>root.close()
-  q('#imNew').onclick=()=>open(member+':geral')
-  badge()
+  q('#imNew').onclick=()=>open(geral())
+  carregar()
+  setInterval(()=>{if(!document.hidden)carregar()},60000)
  }
  function start(fn){
   refresh=fn
@@ -141,6 +189,6 @@ window.aspieChat=(()=>{
   addEventListener('hashchange',route);route();badge()
  }
  addEventListener('storage',e=>{if(e.key===key){badge();refresh();if(active())draw()}})
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active())draw()})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active())board?draw():carregar()})
  return {pending,start,open,send}
 })()
