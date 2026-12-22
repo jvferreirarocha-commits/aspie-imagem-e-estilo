@@ -4,7 +4,8 @@
  const $=s=>document.querySelector(s)
  const form=$('.filtros'),estado=$('.estado'),lista=$('.resultados'),paginas=$('.paginas'),sugestoes=$('#especialidades')
  const vistas=new Set()
- let pagina=1,ultima=1,pedido=0
+ // vista: última página mostrada com sucesso, para voltar a ela se a troca de página falhar.
+ let pagina=1,ultima=1,pedido=0,vista=1
 
  function el(tag,texto,classe){const n=document.createElement(tag);if(texto)n.textContent=texto;if(classe)n.className=classe;return n}
  function cartao(p){
@@ -36,6 +37,9 @@
    const dados=Array.isArray(r?.data)?r.data:[]
    ultima=Math.max(1,r?.meta?.last_page||1)
    const total=r?.meta?.total??dados.length
+   // Página além da última (ex.: ?page=9999 no link): vai para a última.
+   if(!dados.length&&pagina>ultima){pagina=ultima;return buscar(mudouFiltro)}
+   vista=pagina
    lista.replaceChildren(...dados.map(cartao))
    estado.textContent=total?total+(total===1?' profissional encontrado.':' profissionais encontrados.'):'Nenhum profissional encontrado com esses filtros. Tente outra cidade ou limpe a busca.'
    paginas.hidden=ultima<=1
@@ -47,8 +51,9 @@
    if(!mudouFiltro&&primeiro){primeiro.tabIndex=-1;primeiro.focus()}
   }catch(erro){
    if(atual!==pedido)return
-   lista.replaceChildren()
-   paginas.hidden=true
+   // Troca de página que falhou: fica a lista e a paginação de antes, para tentar de novo.
+   if(mudouFiltro){lista.replaceChildren();paginas.hidden=true}
+   else pagina=vista
    estado.textContent=erro.status===422?'Confira os filtros: '+erro.message:'Não foi possível carregar o diretório. '+erro.message
   }finally{
    if(atual===pedido)lista.removeAttribute('aria-busy')
