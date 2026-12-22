@@ -315,13 +315,13 @@ function registrations(){
  const tabsEl=$('#tabs'),list=$('#stalled'),d=painel.parados
  tabsEl.replaceChildren();list.replaceChildren()
  if(!d){add(list,'p',painel.erroParados||t('Carregando cadastros parados…','Loading stalled registrations…','Cargando registros pendientes…'),painel.erroParados?'error':'');return}
- const grupos=[['pagouIncompleto',t('Pagou, cadastro incompleto','Paid, incomplete','Pagó, registro incompleto')],['aprovadoSemPagamento',t('Aprovado, não pagou','Approved, unpaid','Aprobado, sin pago')]]
+ const grupos=[['pagouIncompleto',t('Pagou, cadastro incompleto','Paid, incomplete','Pagó, registro incompleto')],['aprovadoSemPagamento',t('Aguardando pagamento','Awaiting payment','Esperando pago')]]
  grupos.forEach(([k,v],i)=>button(tabsEl,v+' · '+d[k].length,()=>{tab=i;registrations()},'').setAttribute('aria-pressed',i===tab))
  const itens=d[grupos[tab][0]]
  if(!itens.length)add(list,'p',t('Nenhum cadastro parado.','No stalled registrations.','No hay registros pendientes.'))
  for(const item of itens){
   const dias=item.diasParado===1?t(' dia',' day',' día'):t(' dias',' days',' días')
-  const info=tab?t('Aprovação em ','Approved on ','Aprobación el ')+day(item.desde)+t(' · Pagamento pendente',' · Awaiting payment',' · Pago pendiente'):t('Parado há ','Stalled for ','Pendiente hace ')+item.diasParado+dias+(item.pendencia?' · '+item.pendencia:'')
+  const info=tab?t('Na etapa de pagamento desde ','At the payment step since ','En la etapa de pago desde ')+day(item.desde):t('Parado há ','Stalled for ','Pendiente hace ')+item.diasParado+dias+(item.pendencia?' · '+item.pendencia:'')
   const line=row(list,item.nome,item.modalidade+' · '+info,aspieSessao.iniciais(item.nome))
   line.firstChild.classList.add('avatar')
   if(item.ultimoLembrete)add(line.children[1],'small',t('Último lembrete em ','Last reminder on ','Último recordatorio el ')+G.dataHora(item.ultimoLembrete)+' · '+item.lembretes+t(' no total',' in total',' en total'))
