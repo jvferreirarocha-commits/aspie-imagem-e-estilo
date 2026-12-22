@@ -55,3 +55,4 @@
 #club :focus-visible{outline:2px solid #397ac0;outline-offset:2px}
 @container(max-width:850px){.clubGrid{grid-template-columns:minmax(0,1fr)}.clubPublish{position:static}}
 @container(max-width:550px){.clubFields{grid-template-columns:minmax(0,1fr)}.clubLogo label:first-child{flex-basis:100%}#club .clubBtn{font-size:.8rem;padding:8px 12px}#clubLang{gap:3px}#club #clubLang button{padding:6px 9px}}
+#clubOrderMsg{margin:0 8px 0 0;font-size:.8rem}#clubOrderMsg:empty{display:none}

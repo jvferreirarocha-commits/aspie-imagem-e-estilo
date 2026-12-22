@@ -33,7 +33,7 @@ function setupNewsBoard({$,state,save}){
    N.el(b,'strong','',p.pt.title||'Sem título')
    N.el(b,'small','',N.labels.pt[p.kind]+' · '+N.date({published:r.updated},'pt'))
    N.el(b,'span',r.live?'nbPublished':'',status(r)+(r.live?.pin?' · Fixado':''))
-   b.onclick=()=>select(r)
+   b.onclick=()=>{select(r);K.focar(q('#nbList [aria-pressed=true]'))}
   }
   if(!box.children.length)N.el(box,'p','',term?'Nenhum resultado.':tab===3?'Nenhum rascunho.':'Ainda não há publicações nesta categoria.')
  }
@@ -49,7 +49,7 @@ function setupNewsBoard({$,state,save}){
    if(kind==='delete'&&x.id)await A.delete(base+'/'+x.id)
   }catch(err){error=err}
   finally{busy=false;root.inert=false}
-  if(error&&!saved){say(error.message);if(error.errors?.['pt.title']||error.errors?.['pt.body'])q('[data-nb=pt]')?.click();return}
+  if(error&&!saved){say(error.message);if(error.errors?.['pt.title']||error.errors?.['pt.body'])q('[data-nb=pt]')?.click();K.focar(q('#nbStatus'));return}
   dirty=false;term=''
   const id=kind==='delete'&&!error?null:x.id
   await reload(id,error?(kind==='publish'&&saved?'Rascunho salvo, mas não publicado. ':'')+error.message:{draft:'Rascunho salvo.',publish:'Publicado na Home.',hide:'Retirado da Home.',delete:'Rascunho excluído.'}[kind])
@@ -115,7 +115,7 @@ function setupNewsBoard({$,state,save}){
   q('#nbStatus').textContent=msg
   all('.nbFilters button').forEach((b,i)=>{
    b.setAttribute('aria-pressed',i===tab)
-   b.onclick=()=>{if(!leave())return;dirty=false;tab=i;term='';select(filtered()[0])}
+   b.onclick=()=>{if(!leave())return;dirty=false;tab=i;term='';select(filtered()[0]);K.focar(q('.nbFilters [aria-pressed=true]'))}
   })
   on('new',()=>{select();if(!dirty)q('[name=headline]').focus()})
   function translate(l){
@@ -167,7 +167,7 @@ function setupNewsBoard({$,state,save}){
      added.push((await K.enviar(A,base+'/'+x.id+'/arquivos','arquivo',ready,{tipo:kind})).data)
     }
    }catch(err){say((added.length?added.length+' de '+list.length+' enviados. ':'')+(err instanceof A.ApiErro?err.message:'Selecione uma imagem válida em JPG, PNG ou WebP.'))}
-   finally{busy=false;root.inert=false}
+   finally{busy=false;root.inert=false;K.focar(q('#nbStatus'))}
    if(!added.length)return
    if(kind==='imagem')x.photo=added[0];else x.files.push(...added)
    files();mark()
@@ -191,6 +191,7 @@ function setupNewsBoard({$,state,save}){
   on('hide',()=>{if(confirm('Retirar da Home e guardar como rascunho?'))persist('hide')})
   on('delete',()=>{if(confirm('Excluir o rascunho “'+(x.pt.title||'Sem título')+'”?'))persist('delete')})
   list();translate('pt');files()
+  if(msg)K.focar(q('#nbStatus'))
  }
  async function route(){
   const [path,id]=location.hash.split('/'),serial=++token

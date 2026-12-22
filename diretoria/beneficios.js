@@ -2,6 +2,7 @@ function setupClub({$}){
  const root=$('#club'),nav=$('#clubLink'),C=partnerClub,A=aspieApi,K=aspieConteudo,base='/api/diretoria/beneficios'
  let rows,current,x,lang,dirty=false,drag,reading=false
  const el=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
+ const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
  const field=(name,label,hint='',type='text',attrs='')=>`<label>${label}<input name="${name}" type="${type}" placeholder="${hint}" maxlength="120" ${attrs}></label>`
  const btn=(name,label,css='')=>`<button type="button" data-action="${name}" class="clubBtn ${css}">${label}</button>`
  const status=r=>!r.live?'Rascunho':C.expired(r.live)?'Vencido':r.draft?'Publicado · em edição':'Publicado'
@@ -9,10 +10,10 @@ function setupClub({$}){
  const empty=()=>({name:'',texts:['','',''],address:'',logo:null,site:'',instagram:'',whatsapp:'',email:'',discount:10,usage:'unlimited',expires:'',code:'',notify:true})
  function safeLeave(){return !reading&&(!dirty||confirm('Descartar as alterações ainda não salvas?'))}
  // Chamada à API com a tela travada; depois recarrega a lista e abre o benefício (id).
- async function persist(fn,id,done){
+ async function persist(fn,id,done,where='#clubMsg'){
   if(reading)return
   reading=true;root.inert=true
-  const msg=el('#clubMsg');if(msg)msg.textContent='Salvando…'
+  const msg=el(where);if(msg)msg.textContent='Salvando…'
   let error
   try{const r=await fn();id=r?.data?.id??id}catch(err){error=err}
   finally{reading=false;root.inert=false}
@@ -20,10 +21,11 @@ function setupClub({$}){
    if(msg)msg.textContent=error.message
    const k=Object.keys(error.errors||{})[0],field=k&&root.querySelector('[name="'+CSS.escape({'texts.0':'about'}[k]||k)+'"]')
    if(field){if(k==='texts.0')el('#clubLang button')?.click();field.setAttribute('aria-invalid','true');field.focus()}
+   else K.focar(msg)
    if(!error.saved)return
   }
   dirty=false
-  await load(id,error?'Rascunho salvo, mas não publicado. '+error.message:done)
+  await load(id,error?'Rascunho salvo, mas não publicado. '+error.message:done,error?'#clubMsg':where)
  }
  // Salva o rascunho: cria (POST) na primeira vez, depois PUT.
  async function store(){
@@ -31,10 +33,10 @@ function setupClub({$}){
   current.id=r.data.id
   return r
  }
- async function load(id,message=''){
+ async function load(id,message='',where='#clubMsg'){
   try{rows=(await A.get(base)).data.map(K.registro)}
   catch(err){K.estado(root,'Não foi possível carregar os benefícios. '+err.message,route,'clubBtn');return}
-  select(id);if(message)el('#clubMsg').textContent=message
+  select(id);if(message){el(where).textContent=message;K.focar(el(where))}
  }
  function select(id){
   current=rows.find(r=>r.id===id)||rows[0]
@@ -43,13 +45,13 @@ function setupClub({$}){
  }
  function move(from,to){
   if(from===to||to<0||from<0||to>=rows.length||!safeLeave())return
-  if(rows.some(r=>!r.id))return el('#clubMsg').textContent='Salve o rascunho do novo benefício antes de mudar a ordem.'
+  if(rows.some(r=>!r.id))return el('#clubOrderMsg').textContent='Salve o rascunho do novo benefício antes de mudar a ordem.'
   const next=rows.slice();next.splice(to,0,...next.splice(from,1))
-  persist(()=>A.put(base+'/ordem',{ids:next.map(r=>r.id)}),current.id,'Ordem salva.')
+  persist(()=>A.put(base+'/ordem',{ids:next.map(r=>r.id)}),current.id,'Ordem salva: '+label(rows[from])+' na posição '+(to+1)+' de '+rows.length+'.','#clubOrderMsg')
  }
  function draw(){
   root.innerHTML=`<div class="clubRow"><div><div class="label">Clube de benefícios</div><h2>Benefícios</h2></div>${btn('new','＋ Novo benefício','navy')}</div>
-   <div class="clubRow clubNav"><div id="clubTabs"></div>${rows.length>1?'<div class="clubOrder"><button aria-label="Mover para a esquerda">←</button><button aria-label="Mover para a direita">→</button></div>':''}</div>
+   <div class="clubRow clubNav"><div id="clubTabs"></div>${rows.length>1?'<div class="clubOrder"><p id="clubOrderMsg" role="status"></p><button type="button" aria-label="Mover '+E(label(current))+' para a esquerda">←</button><button type="button" aria-label="Mover '+E(label(current))+' para a direita">→</button></div>':''}</div>
    <div id="clubPreview" aria-label="Prévia do voucher"></div>
    <form id="clubForm" class="clubGrid" novalidate>
     <section><div class="clubRow"><h2>Dados do parceiro</h2><div id="clubLang">${['Português','Español','English'].map((l,i)=>btn(i,l)).join('')}</div></div>
@@ -80,7 +82,7 @@ function setupClub({$}){
   const index=rows.indexOf(current)
   rows.forEach((r,i)=>{
    const b=document.createElement('button');b.className='clubBtn';b.textContent=label(r);b.title=status(r);b.draggable=rows.length>1
-   b.setAttribute('aria-pressed',r===current);b.onclick=()=>{if(current!==r&&safeLeave())select(r.id)}
+   b.setAttribute('aria-pressed',r===current);b.onclick=()=>{if(current!==r&&safeLeave()){select(r.id);K.focar(el('#clubTabs [aria-pressed=true]'))}}
    b.ondragstart=()=>drag=i;b.ondragover=e=>e.preventDefault()
    b.ondrop=e=>{e.preventDefault();move(drag,i)}
    el('#clubTabs').append(b)

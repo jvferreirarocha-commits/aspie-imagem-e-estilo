@@ -60,7 +60,7 @@ function setupPress({$}){
    if(kind==='delete'&&row.id)await A.delete(base+'/'+row.id)
   }catch(err){error=err}
   finally{pending=false;root.querySelector('.prLayout').inert=false}
-  if(error&&!saved){say(error.message);return}
+  if(error&&!saved){say(error.message);K.focar(q('#prStatus'));return}
   dirty=false
   await load(kind==='delete'&&!error?null:row.id,error?(kind==='publish'?'Rascunho salvo, mas não publicado. ':'')+error.message:{draft:'Rascunho salvo.',publish:'Edição publicada.',hide:'Edição retirada do acervo.',delete:'Acervo atualizado.'}[kind])
  }
@@ -111,7 +111,7 @@ function setupPress({$}){
    const issue=latest(r),b=document.createElement('button')
    b.type='button';b.setAttribute('aria-pressed',r.id===row.id)
    b.innerHTML=`<div></div><div><small>${E(issue.label||label(issue))}</small><strong>${E(issue.title||'Nova edição')}</strong><span>${r.id===newest&&!r.draft?'Última edição':state(r)}</span></div>`
-   cover(b.firstChild,issue);shelf.append(b);b.onclick=()=>select(r)
+   cover(b.firstChild,issue);shelf.append(b);b.onclick=()=>{select(r);K.focar(q('.prList [aria-pressed=true]'))}
    if(r.id===row.id){shelf.scrollLeft=b.offsetLeft;shelf.scrollTop=b.offsetTop}
   }
   cover(q('.prCover'),x)
@@ -126,11 +126,15 @@ function setupPress({$}){
    sync();if(!valid(x.url))return alert('Informe o link HTTPS externo da revista animada.')
    viewer.read(x,n)
   }
+  if(message)K.focar(q('#prStatus'))
   action('test',()=>test())
-  action('new',()=>select({}))
+  action('new',()=>{select({});K.focar(q('[name=title]'))})
   const move=(i,j)=>{
    if(j<0||j>=x.articles.length)return
    x.articles.splice(j,0,...x.articles.splice(i,1));change();stories()
+   // O foco segue o artigo movido, no mesmo botão (ou no outro, se este ficou desativado).
+   const [up,down]=q('#prStories').children[j].querySelectorAll('.prTools button'),same=j<i?up:down
+   K.focar(same.disabled?(same===up?down:up):same)
   }
   function stories(){
    const box=q('#prStories')
