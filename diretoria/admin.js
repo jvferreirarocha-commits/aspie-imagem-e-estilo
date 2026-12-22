@@ -42,7 +42,8 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  }
  // Carregando e erro, com aviso para leitor de tela. Devolve null se falhou (o erro já está na tela).
  async function carregar(alvo,pedido,repetir){
-  const minha=rota
+  // Só a carga mais recente desenha: trocar de aba no meio de uma carga descarta a anterior.
+  const minha=++rota
   alvo.setAttribute('aria-busy','true')
   alvo.innerHTML='<p role="status">Carregando…</p>'
   try{
@@ -94,8 +95,9 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  const tabs=['Modalidades e valores','Carência e suspensão','E-mails automáticos','Listas e categorias','Dados da associação']
  const icons=['M3 5h18v14H3zM3 10h18M7 15h4','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2','M3 5h18v14H3zM3 6l9 7 9-7','M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11','M3 20h18M5 20V9h14v11M3 9l9-6 9 6M9 13v4m6-4v4']
  const mails={recebimento_cadastro:'Recebimento do cadastro',aprovacao:'Aprovação da associação',lembrete_vencimento:'Lembrete de vencimento',confirmacao_pagamento:'Confirmação de pagamento'}
- let tipos
+ let tipos,abaAtual
  async function settings(i=0){
+  abaAtual=i
   const panel=split(tabs,i,settings,icons)
   if(i===0)return modalidades(panel)
   const r=await carregar(panel,()=>api.get('/api/diretoria/configuracoes'),()=>settings(i))
@@ -184,7 +186,8 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
    const mudou=G.mudancas(c,depois)
    if(!Object.keys(mudou).length)return notice('Nenhuma alteração para salvar.')
    await api.patch('/api/diretoria/configuracoes',mudou)
-   await settings(i);notice('Alterações salvas.')
+   notice('Alterações salvas.')
+   if(abaAtual===i&&location.hash==='#administracao')await settings(i)
   })
  }
  async function modalidades(panel){
