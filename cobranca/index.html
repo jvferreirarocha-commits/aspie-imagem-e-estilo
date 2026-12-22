@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'self'; base-uri 'none'">
+<title>Inscrição e pagamento | ASPIE</title>
+<link rel="stylesheet" href="../login/login.css?v=98">
+<link rel="stylesheet" href="cobranca.css?v=1">
+<script defer src="../api.js?v=3"></script>
+<script defer src="cobranca.js?v=1"></script>
+<script defer src="../cookies.js?v=1"></script>
+</head>
+<body class="form-page">
+<main>
+<section aria-labelledby="title">
+<a class="back" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar ao site</span></a>
+<div class="access">
+<h1 id="title">Inscrição</h1>
+<p class="lead" id="lead">Carregando a cobrança…</p>
+<dl id="resumo" hidden></dl>
+<div id="aviso" role="status" tabindex="-1"></div>
+<button class="submit" type="button" id="tentar" hidden>Tentar de novo</button>
+<form id="inscricao" novalidate hidden>
+<div><label for="nome">Nome completo</label><input type="text" id="nome" name="name" required maxlength="120" autocomplete="name" aria-describedby="error"></div>
+<div><label for="email">E-mail</label><input type="email" id="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" aria-describedby="emailAviso error"><p class="hint" id="emailAviso">Enviamos para este e-mail o link que confirma a inscrição.</p></div>
+<div><label for="documento">CPF ou CNPJ</label><input type="text" id="documento" name="document" required maxlength="18" inputmode="numeric" autocomplete="off" aria-describedby="error"></div>
+<div id="error" role="status"></div>
+<button class="submit" type="submit">Quero me inscrever</button>
+</form>
+<div id="pagamento" hidden>
+<h2 id="pagamentoTitulo" tabindex="-1">Pagamento</h2>
+<a class="submit button-link" id="pagar" target="_blank" rel="noopener noreferrer" hidden>Pagar agora<span class="sr-only"> (abre a página de pagamento do Asaas em nova aba)</span></a>
+<div id="pix" hidden>
+<img id="qr" alt="QR Code do Pix" width="200" height="200" hidden>
+<label for="pixCodigo">Pix copia e cola</label>
+<div class="pix-linha"><input type="text" id="pixCodigo" readonly><button type="button" class="link" id="copiar">Copiar código</button></div>
+</div>
+<p class="hint" id="porEmail" hidden>O link de pagamento também foi enviado para o seu e-mail.</p>
+</div>
+</div>
+</section>
+<aside>
+<svg class="lines" viewBox="0 0 700 900" preserveAspectRatio="none" aria-hidden="true">
+<path d="M-50 95 Q320 390 590 -50 M-50 116 Q320 406 610 -50 M-50 620 C190 905 410 250 790 268 M-50 640 C220 935 430 260 790 288 M110 980 C170 522 688 826 770 282"/>
+</svg>
+<img src="../assets/aspie.webp" alt="ASPIE — Associação dos Profissionais de Imagem e Estilo">
+<p><span>A imagem nos une.</span><br><em>O futuro, construímos juntos.</em></p>
+</aside>
+</main>
+</body></html>
