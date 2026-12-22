@@ -8,20 +8,38 @@ function setupSchool({q,t,key,calendar}){
  const state=c=>c.meuEstado
  const escape=s=>String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
  const safeUrl=s=>{try{const u=new URL(s,location.href);return (u.protocol==='https:'||u.origin===location.origin)&&!u.username&&!u.password?u.href:''}catch{return ''}}
+ // Fora da tela de aulas (ex.: "Confirmar presença" no calendário) o #ls-msg não existe: usa um aviso fixo na página.
+ const avisoGeral=document.createElement('div')
+ avisoGeral.setAttribute('role','status')
+ document.body.append(avisoGeral)
  function avisar(texto){
-  const msg=q('#ls-msg')
-  if(!msg)return
+  const msg=q('#ls-msg')||avisoGeral
+  if(msg===avisoGeral)avisoGeral.style.cssText=texto?'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;max-width:min(90vw,480px);padding:12px 18px;border-radius:12px;background:#071e41;color:#fff':''
   msg.textContent=texto
-  clearTimeout(avisar.timer);avisar.timer=setTimeout(()=>msg.textContent='',4000)
+  clearTimeout(avisar.timer);avisar.timer=setTimeout(()=>{msg.textContent='';if(msg===avisoGeral)avisoGeral.style.cssText=''},4000)
  }
- async function carregar(){
-  carregando=true;falha=''
-  try{courses=(await aspieConteudo.lista('/api/aulas?per_page=100')).map(aspieConteudo.aula)}
-  catch(erro){falha=erro.message||'Não foi possível carregar as aulas.'}
+ // As capas são links assinados de 60 min: a lista é renovada em segundo plano antes disso.
+ let carregadaEm=0
+ async function carregar(renovar=false){
+  if(!renovar){carregando=true;falha=''}
+  try{
+   const novas=(await aspieConteudo.lista('/api/aulas?per_page=100')).map(aspieConteudo.aula)
+   // A aula aberta continua o mesmo objeto, para não perder o estado da tela nem o player.
+   courses=novas.map(n=>active&&String(n.id)===String(active.id)?active:n)
+   carregadaEm=Date.now();falha=''
+  }catch(erro){
+   if(renovar)return // a lista antiga continua na tela; tenta de novo no próximo ciclo
+   falha=erro.message||'Não foi possível carregar as aulas.'
+  }
   carregando=false
   calendar()
-  if(/^#aulas(\/|$)/.test(location.hash))route()
+  if(!/^#aulas(\/|$)/.test(location.hash))return
+  if(!renovar)route()
+  else if(!active&&q('#ls-list'))list()
  }
+ const renovarSeVelha=()=>{if(!document.hidden&&!carregando&&Date.now()-carregadaEm>45*60000)carregar(true)}
+ setInterval(renovarSeVelha,60000)
+ document.addEventListener('visibilitychange',renovarSeVelha)
  // Troca a aula da lista pela versão nova da API (estado e links temporários).
  function atualizar(c,dados){
   const nova=aspieConteudo.aula(dados)
@@ -62,8 +80,11 @@ function setupSchool({q,t,key,calendar}){
    const r=await aspieApi.put('/api/aulas/'+c.id+'/presenca',{ativo})
    c.meuEstado={...c.meuEstado,...r.data}
   }catch(erro){avisar(erro.message);return}
+  // Atualiza os botões no lugar, sem trocar o elemento focado; o calendário é redesenhado e o foco volta ao botão dele.
+  const foco=document.activeElement?.closest?.('[data-presence]'),noCalendario=foco&&!root.contains(foco)
   calendar()
-  root.querySelectorAll(`[data-presence="${c.id}"]`).forEach(b=>{b.outerHTML=rsvp(c)})
+  root.querySelectorAll(`[data-presence="${c.id}"]`).forEach(b=>{b.setAttribute('aria-pressed',!!state(c).yes);b.innerHTML=state(c).yes?check+'Presença confirmada':'Confirmar presença'})
+  if(noCalendario)[...document.querySelectorAll(`[data-presence="${c.id}"]`)].find(b=>!root.contains(b))?.focus()
   avisar(state(c).yes?'Presença confirmada.':'Confirmação cancelada.')
  }
  async function favoritar(c){
@@ -72,8 +93,11 @@ function setupSchool({q,t,key,calendar}){
    const r=await aspieApi.put('/api/aulas/'+c.id+'/favorita',{ativo})
    c.meuEstado={...c.meuEstado,...r.data}
   }catch(erro){avisar(erro.message);return}
-  if(!active&&filter===3)list()
-  else root.querySelectorAll(`[data-love="${c.id}"]`).forEach(x=>x.setAttribute('aria-pressed',state(c).love))
+  if(!active&&filter===3){
+   list()
+   // Na aba Favoritas o cartão some: o foco vai para o coração que ficou ou para a própria aba.
+   ;(root.querySelector(`[data-love="${c.id}"]`)||root.querySelector('[data-tab="3"]'))?.focus()
+  }else root.querySelectorAll(`[data-love="${c.id}"]`).forEach(x=>x.setAttribute('aria-pressed',state(c).love))
   avisar(state(c).love?'Aula adicionada às favoritas.':'Aula removida das favoritas.')
  }
  function calendarRow(c,parent){
@@ -194,6 +218,8 @@ function setupSchool({q,t,key,calendar}){
   }catch(erro){avisar(erro.message)}
  }
  // Vídeo do Mux por HLS nativo, com o token assinado da API. Grava o progresso e impede pular o que não foi assistido.
+ let sairDoPlayer=null
+ addEventListener('pagehide',()=>sairDoPlayer?.())
  async function player(c){
   const box=q('#ls-watch .ls-player')
   if(!box)return
@@ -202,16 +228,33 @@ function setupSchool({q,t,key,calendar}){
   try{dados=(await aspieApi.get('/api/aulas/'+c.id+'/player')).data}
   catch(erro){video.hidden=true;status.textContent=erro.message;return}
   if(!video.isConnected)return
+  // shortcut: só HLS nativo (Safari, iPhone, iPad e Chrome do Android); hls.js ou <mux-player> exigem dependência nova. Decidir antes do go-live.
   if(!video.canPlayType('application/vnd.apple.mpegurl')){
    video.hidden=true
-   status.textContent='Este navegador não reproduz o vídeo da aula. Abra a plataforma no Safari, no Edge ou no navegador do celular.'
+   status.textContent='Este navegador não reproduz o vídeo da aula. Abra a plataforma no Safari (Mac, iPhone ou iPad) ou no Chrome do celular Android.'
    return
   }
-  const id=encodeURIComponent(dados.playbackId)
-  let estado={...dados},ultimo=Date.now(),enviando=false
-  video.poster='https://image.mux.com/'+id+'/thumbnail.webp?token='+encodeURIComponent(dados.tokens.thumbnail)
-  video.src='https://stream.mux.com/'+id+'.m3u8?token='+encodeURIComponent(dados.tokens.video)
+  let estado={...dados},ultimo=Date.now(),enviando=false,tentativas=0
+  function fonte(d){
+   const id=encodeURIComponent(d.playbackId)
+   video.poster='https://image.mux.com/'+id+'/thumbnail.webp?token='+encodeURIComponent(d.tokens.thumbnail)
+   video.src='https://stream.mux.com/'+id+'.m3u8?token='+encodeURIComponent(d.tokens.video)
+  }
+  fonte(dados)
   status.textContent=''
+  // Token vencido ou rede caída: pede um token novo e volta ao mesmo ponto (até 2 vezes seguidas).
+  video.addEventListener('error',async()=>{
+   if(tentativas++>=2){status.textContent='Não foi possível reproduzir o vídeo. Recarregue a página para tentar de novo.';return}
+   status.textContent='O vídeo parou. Carregando de novo…'
+   const pos=video.currentTime||estado.pos||0
+   try{
+    const d=(await aspieApi.get('/api/aulas/'+c.id+'/player')).data
+    if(!video.isConnected)return
+    video.addEventListener('loadedmetadata',()=>{video.currentTime=pos;status.textContent=''},{once:true})
+    fonte(d)
+   }catch(erro){status.textContent=erro.message}
+  })
+  video.addEventListener('playing',()=>{tentativas=0})
   video.addEventListener('loadedmetadata',()=>{if(estado.pos&&estado.pos<video.duration-5)video.currentTime=estado.pos},{once:true})
   async function enviar(){
    if(enviando||!video.currentTime)return
@@ -225,6 +268,15 @@ function setupSchool({q,t,key,calendar}){
     }
     status.textContent=erro.message
    }finally{enviando=false}
+  }
+  // Ao fechar ou trocar de aba no meio da aula, o pause não chega a rodar: manda a posição com keepalive.
+  sairDoPlayer=()=>{
+   if(!video.currentTime||video.paused)return
+   const posicao=Math.floor(video.currentTime)
+   c.meuEstado={...c.meuEstado,pos:posicao}
+   fetch('/api/aulas/'+c.id+'/progresso',{method:'POST',keepalive:true,credentials:'same-origin',
+    headers:{Accept:'application/json','Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':aspieApi.lerCookie(document.cookie,'XSRF-TOKEN')||''},
+    body:JSON.stringify({posicao})}).catch(()=>{}) // a página está saindo: não há onde mostrar o erro
   }
   video.addEventListener('timeupdate',()=>{if(!video.paused&&Date.now()-ultimo>=10000)enviar()})
   video.addEventListener('pause',enviar)
@@ -314,6 +366,7 @@ function setupSchool({q,t,key,calendar}){
  }
  function route(){
   clearInterval(timer)
+  sairDoPlayer=null
   const show=/^#aulas(\/|$)/.test(location.hash)
   link.querySelector('span').textContent=t('Aulas','Classes','Clases')
   syncMenu()
