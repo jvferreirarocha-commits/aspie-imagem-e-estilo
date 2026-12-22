@@ -83,7 +83,7 @@ window.aspieChat=(()=>{
   const selected=rows.find(r=>r.id===current)
   for(const r of rows){
    const last=r.items.at(-1)
-   if(only&&last.by!=='member'||![r.name,r.title,...r.items.map(i=>i.text)].some(s=>s.toLowerCase().includes(term)))continue
+   if(only&&last.by!=='member'||![r.name,r.title,...r.items.map(i=>i.text)].some(s=>String(s||'').toLowerCase().includes(term)))continue
    const b=add(list,'button',''),name=board?r.name:r.title
    b.setAttribute('aria-pressed',current===r.id)
    add(b,'span',board?name.split(' ').slice(0,2).map(n=>n[0]).join(''):'A','imAvatar')
