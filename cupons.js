@@ -1,6 +1,8 @@
 // aspieCoupons: lista local usada pelo painel da diretoria (diretoria/financeiro.js) até ele ser ligado à API.
 function aspieCoupons(){
- return JSON.parse(localStorage.getItem('aspie:coupons:v1')||'null')||[
+ let salvos=null
+ try{salvos=JSON.parse(localStorage.getItem('aspie:coupons:v1')||'null')}catch{}
+ return salvos||[
  {code:'BEMVINDA',value:10,percent:true,expires:'2027-01-31',limit:50,used:12,mode:'Todas',active:true},
  {code:'ESTUDA50',value:5000,percent:false,expires:'',limit:0,used:3,mode:'Estudante',active:true},
  {code:'CONGRESSO',value:15,percent:true,expires:'2026-06-30',limit:40,used:40,mode:'Efetivo',active:true}
@@ -9,10 +11,12 @@ function aspieCoupons(){
 // Cadastro: o cupom é conferido na API (POST /api/publico/cupons/validar), nunca no navegador.
 const aspieCupom=(()=>{
  const reais=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
- // Texto do desconto a partir da resposta da API (valores da primeira cobrança, em centavos).
+ // Texto a partir da resposta da API, em centavos: anual e mensal são o valor da primeira cobrança já com desconto;
+ // descontoAnual e descontoMensal, o desconto.
  function textoCupom(d){
   if(!d)return ''
-  return 'Desconto na primeira cobrança: '+reais(d.anual)+' no plano anual ou '+reais(d.mensal)+' na primeira parcela do recorrente.'
+  const desconto=v=>Number.isFinite(v)?' (desconto de '+reais(v)+')':''
+  return 'Primeira cobrança com o cupom: '+reais(d.anual)+' no plano anual'+desconto(d.descontoAnual)+' ou '+reais(d.mensal)+' na primeira parcela do recorrente'+desconto(d.descontoMensal)+'.'
  }
  const normalizar=v=>String(v??'').trim().toUpperCase()
  return {textoCupom,normalizar}
