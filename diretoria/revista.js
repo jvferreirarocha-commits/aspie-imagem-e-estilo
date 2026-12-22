@@ -157,7 +157,7 @@ function setupPress({$}){
   }
   stories()
   action('delete',()=>{
-   const title=row.live?.title||row.draft?.title||'Sem título'
+   const title=x.title||row.live?.title||'Sem título'
    if(confirm('Excluir a revista “'+title+'” e todos os seus artigos da plataforma? A exclusão é imediata e inclui o rascunho desta edição.'))commit('delete')
   })
   // O rascunho pode ser criado no envio da capa: x precisa estar sempre igual ao formulário.
