@@ -209,6 +209,8 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   }
  }
  function drawProfile(m,mensagem=''){
+  // Resposta que chega depois de a pessoa ter saído da ficha não redesenha a tela.
+  if(!naRota('associados/'+m.id))return
   root.replaceChildren()
   btn(root,'← '+title,()=>goto('associados'),'link')
   const status=aviso(root,mensagem)
@@ -313,6 +315,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    if(digitos!==(m.telefone||''))dados.telefone=digitos||null
    const novo={cep:end.cep.value.replace(/\D/g,''),logradouro:end.logradouro.value.trim(),numero:end.numero.value.trim(),complemento:end.complemento.value.trim()||null,bairro:end.bairro.value.trim(),cidade:end.cidade.value.trim(),uf:end.uf.value}
    const vazio=Object.values(novo).every(v=>!v)
+   if(!vazio&&['cep','logradouro','numero','bairro','cidade','uf'].some(k=>!novo[k]))return 'Preencha CEP, rua, número, bairro, cidade e UF, ou deixe o endereço todo vazio.'
    const antigo=m.endereco?{cep:String(m.endereco.cep||''),logradouro:m.endereco.logradouro||'',numero:m.endereco.numero||'',complemento:m.endereco.complemento||null,bairro:m.endereco.bairro||'',cidade:m.endereco.cidade||'',uf:m.endereco.uf||''}:null
    if(vazio&&antigo)dados.endereco=null
    else if(!vazio&&JSON.stringify(novo)!==JSON.stringify(antigo))dados.endereco=novo
