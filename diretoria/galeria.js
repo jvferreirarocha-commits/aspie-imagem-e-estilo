@@ -27,11 +27,13 @@ function setupPhotos({$}){
   all('[data-year]').forEach(b=>b.onclick=()=>{year=b.dataset.year;library()})
   on('New',()=>edit())
   list()
+  if(message)K.focar(q('[role=status]'))
  }
  function back(message=''){
   if(busy||dirty&&!confirm('Descartar as alterações deste álbum?'))return
   for(const p of added)if(!rows.some(a=>a.photos.includes(p)))URL.revokeObjectURL(p.src)
   added=[];current=null;dirty=false;undo=[];selected.clear();library(message);$('main').scrollTop=0
+  if(!message)K.focar(q('h2'))
  }
  // Recarrega os álbuns da API.
  async function load(){rows=(await A.get(base)).data}
@@ -56,7 +58,7 @@ function setupPhotos({$}){
    const order=K.ordemDasFotos(a.photos,album.photos.map(p=>p.id))
    if(order.removidas.length||order.ids.join()!==album.photos.map(p=>p.id).join()){say('Salvando a ordem das fotos…');await A.put(base+'/'+a.id+'/fotos',order)}
    await load()
-  }catch(err){say(err.message);return}
+  }catch(err){say(err.message);root.inert=false;K.focar(q('#phState'));return}
   finally{busy=false;root.inert=false}
   dirty=false;year='';term=''
   back('Álbum salvo na galeria.')
@@ -76,7 +78,7 @@ function setupPhotos({$}){
   <label class="phDrop"><input type="file" multiple accept="image/jpeg,image/png,image/webp"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg><b>Adicionar fotos</b><small>Selecione ou arraste várias imagens · JPG, PNG e WebP</small></label>
   <div id="phProgress" role="status"></div>
   <div class="phFlex phTools">${btn('All','Selecionar todas')}${btn('Remove','Excluir','red')}${btn('Undo','Desfazer')}</div>
-  <div class="phGrid"></div><small>Abra uma foto para ampliar ou escolher a capa. Arraste as miniaturas para mudar a ordem.</small></section>
+  <div class="phGrid"></div><small>Abra uma foto para ampliar, mudar a ordem ou escolher a capa. Também é possível arrastar as miniaturas.</small></section>
   <section><h2>Dados do álbum</h2><form>
   ${field('title','Nome do álbum',e[3],'text','required')}${field('place','Cidade ou local',e[2],'text','required')}
   ${field('date','Data do evento',e[1].split('.').reverse().join('-'),'date',original&&!e[1]?'':'required')}
@@ -85,7 +87,7 @@ function setupPhotos({$}){
   ${toggle('featured','Destacar na galeria')}${toggle('rotate','Exibir em Momentos ASPIE')}
   <small>Apenas um álbum fica em destaque. A primeira foto é a capa.</small>
   ${original?btn('Delete','Excluir álbum','red'):''}</form></section></div>
-  <dialog aria-label="Visualizar foto"><div class="phBar"><span></span>${btn('Close','Fechar ×')}</div><img alt="Foto ampliada"><div class="phFlex">${btn('Prev','← Anterior')}${btn('Next','Próxima →')}${btn('Cover','Usar como capa','dark')}${btn('Trash','Excluir foto','red')}</div></dialog>`
+  <dialog aria-label="Visualizar foto"><div class="phBar"><span role="status"></span>${btn('Close','Fechar ×')}</div><img alt="Foto ampliada"><div class="phFlex">${btn('Prev','← Anterior')}${btn('Next','Próxima →')}${btn('Earlier','Mover para antes')}${btn('Later','Mover para depois')}${btn('Cover','Usar como capa','dark')}${btn('Trash','Excluir foto','red')}</div></dialog>`
   const form=q('form'),f=form.elements,box=q('dialog')
   const change=()=>{dirty=true;q('#phState').textContent='Alterações não salvas'}
   form.oninput=()=>{change();q('#phTitle').textContent=f.title.value.trim()||'Novo álbum';f.url.setCustomValidity('')}
@@ -102,7 +104,7 @@ function setupPhotos({$}){
   if(original)on('Delete',async()=>{
    if(busy||!confirm('Excluir “'+e[3]+'” e suas '+count(original.photos.length)+' da galeria? O álbum externo permanece intacto.'))return
    busy=true;root.inert=true;q('#phState').textContent='Excluindo…'
-   try{await A.delete(base+'/'+a.id);await load()}catch(err){q('#phState').textContent=err.message;return}
+   try{await A.delete(base+'/'+a.id);await load()}catch(err){q('#phState').textContent=err.message;root.inert=false;K.focar(q('#phState'));return}
    finally{busy=false;root.inert=false}
    dirty=false;back('Álbum excluído.')
   })
@@ -135,18 +137,25 @@ function setupPhotos({$}){
    q('#phCover').disabled=!index
    q('#phCover').textContent=index?'Usar como capa':'Capa atual'
    q('#phNext').hidden=q('#phPrev').hidden=a.photos.length<2
+   q('#phEarlier').disabled=!index;q('#phLater').disabled=index===a.photos.length-1
    if(!box.open)box.showModal()
   }
   on('Next',()=>view(index+1));on('Prev',()=>view(index-1));on('Close',()=>box.close())
   box.onkeydown=ev=>{if(ev.key==='ArrowRight')view(index+1);if(ev.key==='ArrowLeft')view(index-1)}
   on('Cover',()=>{box.close();move(index,0)})
+  // Alternativa ao arrasto (WCAG 2.5.7): move a foto aberta e continua nela.
+  for(const [id,step] of [['Earlier',-1],['Later',1]])on(id,()=>{
+   const to=index+step;if(busy||!a.photos[to])return
+   move(index,to);view(to)
+   K.focar(q('#ph'+(q('#ph'+id).disabled?(step<0?'Later':'Earlier'):id)))
+  })
   on('Trash',()=>remove(new Set([a.photos[index]])))
   on('All',()=>{selected=new Set(selected.size===a.photos.length?[]:a.photos);grid()})
   on('Remove',()=>remove(selected))
   on('Undo',()=>{if(!busy){a.photos=undo.pop();selected.clear();grid();change()}})
   function grid(){
    q('#phProgress').textContent=''
-   q('.phGrid').innerHTML=a.photos.map((p,i)=>`<div draggable="true" class="phTile"><button aria-label="Ampliar foto ${i+1}"><img loading="lazy" draggable="false" src="${p.src}" alt="">${i?'':'<small>Capa</small>'}</button><input type="checkbox" aria-label="Selecionar foto ${i+1}" ${selected.has(p)?'checked':''}></div>`).join('')
+   q('.phGrid').innerHTML=a.photos.map((p,i)=>`<div draggable="true" class="phTile"><button aria-label="Ampliar foto ${i+1}"><img loading="lazy" draggable="false" src="${E(p.src)}" alt="">${i?'':'<small>Capa</small>'}</button><input type="checkbox" aria-label="Selecionar foto ${i+1}" ${selected.has(p)?'checked':''}></div>`).join('')
    all('.phTile').forEach((tile,i)=>{
     tile.querySelector('button').onclick=()=>view(i)
     tile.querySelector('input').onchange=ev=>{const p=a.photos[i];if(ev.target.checked)selected.add(p);else selected.delete(p);update()}
@@ -184,6 +193,7 @@ function setupPhotos({$}){
   drop.ondragover=ev=>{ev.preventDefault();drop.classList.add('over')}
   drop.ondragleave=()=>drop.classList.remove('over')
   drop.ondrop=ev=>{ev.preventDefault();drop.classList.remove('over');upload([...ev.dataTransfer.files])}
+  K.focar(q('#phTitle'))
  }
  async function route(){
   const eventId=location.hash.split('#galeria/evento/')[1]
@@ -201,10 +211,12 @@ function setupPhotos({$}){
   try{await load()}catch(err){if(!current)K.estado(root,'Não foi possível carregar a galeria. '+err.message,route,'phBtn');return}
   if(current)return
   // Álbum novo a partir de um evento da agenda (#galeria/evento/<id>).
-  let meeting=null
-  if(eventId)try{meeting=(await A.get('/api/diretoria/eventos/'+encodeURIComponent(eventId))).data.live}catch{}
-  if(meeting&&['members','all'].includes(meeting.audience))edit(null,meeting)
-  else library()
+  let meeting=null,aviso=''
+  if(eventId)try{meeting=(await A.get('/api/diretoria/eventos/'+encodeURIComponent(eventId))).data.live}catch(err){aviso='Não foi possível abrir o evento da agenda. '+err.message}
+  if(current)return
+  if(meeting&&['members','all'].includes(meeting.audience))return edit(null,meeting)
+  if(eventId&&!aviso)aviso=meeting?'Este evento não é aberto às associadas. Crie o álbum pelo botão Novo álbum, se precisar.':'O evento da agenda não foi encontrado.'
+  library(aviso)
  }
  addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=true}})
  addEventListener('hashchange',route);route()
