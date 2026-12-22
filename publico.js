@@ -121,7 +121,18 @@ const aspiePublico=(()=>{
   }
  }
 
+ // Troca os links de WhatsApp e Instagram da página pelos das configurações públicas (o HTML traz os atuais como reserva).
+ function aplicarContatos(contato){
+  const {whatsapp,instagram}=linksContato(contato)
+  if(whatsapp)for(const a of document.querySelectorAll('a[href^="https://wa.me/"]'))a.href=a.href.replace(/^https:\/\/wa\.me\/\d+/,whatsapp)
+  if(instagram)for(const a of document.querySelectorAll('a[href^="https://www.instagram.com/"]')){
+   a.href=instagram.url
+   const rotulo=a.querySelector('small')?.parentElement
+   if(rotulo)rotulo.lastChild.textContent=instagram.nome
+  }
+ }
+
  return {indiceIdioma,dataBR,urlLocal,dataEvento,dataPublicacao,textoNovidade,nomeEvento,textoParceiro,linkSeguro,partesTexto,blocosTexto,
-  linkConfirmacao,avisoNewsletter,esperaToken,consultaDiretorio,codigoCarteirinha,linksContato}
+  linkConfirmacao,avisoNewsletter,esperaToken,consultaDiretorio,codigoCarteirinha,linksContato,aplicarContatos}
 })()
 if(typeof module==='object')module.exports=aspiePublico

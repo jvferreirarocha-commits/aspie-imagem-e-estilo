@@ -205,15 +205,7 @@
 
  // WhatsApp e Instagram das configurações públicas (o HTML traz os atuais como reserva).
  function contatos(){
-  api.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>{
-   const {whatsapp,instagram}=P.linksContato(r?.data?.contato)
-   if(whatsapp)for(const a of document.querySelectorAll('a[href^="https://wa.me/"]'))a.href=a.href.replace(/^https:\/\/wa\.me\/\d+/,whatsapp)
-   if(instagram)for(const a of document.querySelectorAll('a[href^="https://www.instagram.com/"]')){
-    a.href=instagram.url
-    const rotulo=a.querySelector('small')?.parentElement
-    if(rotulo)rotulo.lastChild.textContent=instagram.nome
-   }
-  },()=>{})
+  api.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>P.aplicarContatos(r?.data?.contato),()=>{})
  }
 
  function traduzir(){

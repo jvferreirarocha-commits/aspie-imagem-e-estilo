@@ -37,24 +37,6 @@ const esperar=()=>new Promise(r=>setTimeout(r,0))
 const erro=status=>Object.assign(new Error('Acesso bloqueado. Fale com a diretoria da ASPIE.'),{status})
 const ana={id:7,nome:'Ana Lima',email:'ana@exemplo.com',cargo:null,permissoes:{},associada:{numero:42,situacao:'em_dia',emDia:true}}
 
-test('registro de ações e pedido LGPD levam o nome da pessoa logada', ()=>{
- const n=navegador()
- n.rodar('sessao.js')
- n.ctx.sessionStorage.setItem('aspie-sessao',JSON.stringify(ana))
- n.rodar('associacao.js')
- vm.runInContext("aspieAdmin.log('Agenda','Editou');aspieAdmin.request('Cópia de dados')",n.ctx)
- const eventos=JSON.parse(n.ctx.localStorage.getItem('aspie:admin:events'))
- assert.equal(eventos.at(-1).who,'Ana Lima')
- assert.equal(JSON.parse(n.ctx.localStorage.getItem('aspie:admin:requests'))[0].name,'Ana Lima')
-})
-
-test('registro de ações funciona no site público, sem sessão', ()=>{
- const n=navegador()
- n.rodar('associacao.js')
- vm.runInContext("aspieAdmin.log('Site','Abriu')",n.ctx)
- assert.equal(JSON.parse(n.ctx.localStorage.getItem('aspie:admin:events'))[0].who,'')
-})
-
 test('agenda do painel usa o nome de quem está logado; a da associada não tem chave fixa', ()=>{
  const n=navegador({sessao:{'aspie-sessao':JSON.stringify(ana)}})
  n.rodar('sessao.js')

@@ -101,7 +101,11 @@ const aspieValores=(()=>{
  })
  new MutationObserver(render).observe(document.documentElement,{attributeFilter:['lang']})
  render()
- aspieApi.get('/api/publico/configuracoes').then(r=>{modalidades=r.data?.modalidades||[]},()=>{falhou=true}).finally(render)
+ aspieApi.get('/api/publico/configuracoes').then(r=>{
+  modalidades=r.data?.modalidades||[]
+  // WhatsApp e Instagram da pÃ¡gina vÃªm das mesmas configuraÃ§Ãµes (publico.js).
+  if(typeof aspiePublico==='object')aspiePublico.aplicarContatos(r.data?.contato)
+ },()=>{falhou=true}).finally(render)
  return publico
 })()
 if(typeof module==='object')module.exports=aspieValores
