@@ -264,17 +264,19 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
 </a>
 <dialog id="novidade-leitor" class="pub-leitor" aria-labelledby="novidade-leitor-titulo"></dialog>
 <dialog id="aviso-newsletter" class="pub-leitor" aria-labelledby="aviso-newsletter-titulo"></dialog>
-<script src="./conteudo.js?v=101"></script>
+<script src="./conteudo.js?v=102"></script>
 <script>
 // As seções da home leem o conteúdo publicado (API) ao começar: os scripts só rodam depois dele, na ordem.
-siteContent.carregar().then(()=>{
+// Se o conteúdo falhar, os scripts rodam do mesmo jeito, com o texto original.
+const iniciarHome=()=>{
  const lista=['faq.js?v=78','feedbacks.js?v=35','./language.js?v=35','script.js?v=99','benefits.js?v=78','events.js?v=99','team.js?v=78','trajectory.js?v=78']
  lista.forEach((src,i)=>{
   const s=document.createElement('script');s.src=src;s.async=false
   if(i===lista.length-1)s.onload=s.onerror=()=>siteContent.finish()
   document.body.append(s)
  })
-})
+}
+siteContent.carregar().then(iniciarHome,iniciarHome)
 </script>
 <script src="./api.js?v=1"></script>
 <script src="./publico.js?v=2"></script>

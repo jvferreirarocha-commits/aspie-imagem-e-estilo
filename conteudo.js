@@ -143,17 +143,19 @@ const siteContent=(()=>{
  const preview=window.parent!==window&&location.search==='?previa'&&sessionStorage.getItem('aspie-demo')==='board'
  // read e as chaves ficam para o painel (pagina.js, calendario.js) até ele passar a ler da API.
  function read(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
- // Conteúdo publicado vem da API (na prévia do painel, o rascunho). Sem resposta em 6 s, fica o texto original do HTML.
+ // Conteúdo publicado vem da API (na prévia do painel, o rascunho). Sem resposta em 2 s, fica o texto original do HTML.
  let data={},carregando
  function carregar(){
   carregando??=board?Promise.resolve():fetch(preview?'/api/diretoria/site/previa':'/api/publico/site',
-   {credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout?.(6000)})
+   {credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout?.(2000)})
    .then(r=>r.ok?r.json():null)
    .then(r=>{
     // Sem nada publicado o PHP manda [] em vez de {}.
     if(r?.data&&typeof r.data==='object'&&!Array.isArray(r.data))data=r.data
    },()=>{})
+   // Conteúdo mal formado não pode travar a home: carregar() sempre resolve.
    .then(listas)
+   .catch(erro=>console.error('Conteúdo do site ignorado:',erro))
   return carregando
  }
  const schema={
@@ -182,7 +184,8 @@ const siteContent=(()=>{
   trajetoria:siteOriginal.records.map(([file,date,place,title,es,en])=>({date:date.split('.').reverse().join('-'),place,title,es,en,photo:'/assets/trajetoria/'+file+'.webp?v=38'})),
   faq:siteOriginal.copy['pt-BR'].slice(1).map(([question,answer],i)=>({question,answer,ref:i+1}))
  }
- const items=id=>data[id]?.items||originals[id]
+ // Lista da API só se for array; item que não é objeto fica de fora.
+ const items=id=>{const lista=data[id]?.items;return Array.isArray(lista)?lista.filter(x=>x&&typeof x==='object'):originals[id]}
  let database
  const urls=new Map()
  function file(id,blob){
@@ -198,7 +201,7 @@ const siteContent=(()=>{
   }))
  }
  function image(el,id){
-  if(!el||!id)return
+  if(!el||typeof id!=='string'||!id)return
   el.dataset.asset=id
   const prop=el.tagName==='VIDEO'?'poster':'src'
   const set=url=>{if(el.dataset.asset===id&&el.getAttribute(prop)!==url)el[prop]=url}
@@ -212,16 +215,17 @@ const siteContent=(()=>{
  // Listas de fotos da home: precisam estar no lugar antes de script.js e feedbacks.js duplicarem as faixas.
  function listas(){
   if(board||!get('#sobre'))return
-  if(data.sobre?.items)for(const [sel,key] of [['.grande','photo'],['.pequena','second']]){
+  const lista=id=>Array.isArray(data[id]?.items)
+  if(lista('sobre'))for(const [sel,key] of [['.grande','photo'],['.pequena','second']]){
    get('.gallery '+sel).replaceChildren(...items('sobre').map((x,i)=>{
     const img=new Image();image(img,x[key]);img.alt='';if(!i)img.className='current';return img
    }))
   }
-  if(data.eventos?.items){
+  if(lista('eventos')){
    const set=get('.event-set'),original=set.firstElementChild
    set.replaceChildren(...items('eventos').map(x=>{const card=original.cloneNode(true);image(card.firstElementChild,x.photo);return card}))
   }
-  if(data.feedbacks?.items){
+  if(lista('feedbacks')){
    const group=get('.ao-group'),original=group.firstElementChild
    group.replaceChildren(...items('feedbacks').map(x=>{
     const fig=original.cloneNode(true),caption=fig.querySelector('figcaption')
