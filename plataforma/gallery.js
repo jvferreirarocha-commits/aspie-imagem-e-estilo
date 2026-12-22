@@ -11,10 +11,24 @@ function setupGallery({q,t,title:getTitle,fmt,fromRecord}){
   if(!albums.some(a=>a.ev[1].endsWith(filter)))filter=''
   route()
  }
- aspieApi.get('/api/galeria/favoritas').then(r=>{
-  favoritas=new Set(r.data||[])
-  if(location.hash==='#galeria/favoritas'&&!box.open)route()
- },()=>{})
+ // Até a lista chegar, o coração fica desabilitado: um PUT sobre estado desconhecido enganaria a associada.
+ let favoritasOk=false,favoritasErro='',tentou=false
+ function carregarFavoritas(){
+  favoritasErro=''
+  aspieApi.get('/api/galeria/favoritas').then(r=>{favoritas=new Set(r.data||[]);favoritasOk=true},erro=>{
+   favoritasErro=t('Não foi possível carregar suas favoritas. ','Could not load your favorites. ','No se pudieron cargar tus favoritas. ')+erro.message
+  }).then(()=>{
+   const like=box.open&&box.querySelector('[data-like]')
+   if(like){like.disabled=!favoritasOk;like.setAttribute('aria-pressed',saved(collection[index]))}
+   else if(location.hash==='#galeria/favoritas'||root.querySelector('[data-refav]')){
+    route()
+    if(tentou)(root.querySelector('[data-refav]')||root.querySelector('.g-back'))?.focus()
+    tentou=false
+   }else marcarCurtidas()
+  })
+ }
+ carregarFavoritas()
+ const marcarCurtidas=()=>root.querySelectorAll('[data-photo]').forEach(b=>b.classList.toggle('liked',!!collection[+b.dataset.photo]&&saved(collection[+b.dataset.photo])))
  const heart='<svg viewBox="0 0 24 24"><path d="M12 21 3.6 12.4C-2 6 6 0 12 6.5 18 0 26 6 20.4 12.4Z"/></svg>'
  const saved=p=>favoritas.has(p.id)
  const favorites=()=>t('Favoritas','Favorites','Favoritas')
@@ -25,7 +39,7 @@ function setupGallery({q,t,title:getTitle,fmt,fromRecord}){
   index=(i+collection.length)%collection.length
   const p=collection[index],many=collection.length>1
   box.innerHTML=`<div class="light-tools"><span aria-live="polite">${index+1} / ${collection.length}</span>
-  <button data-like aria-label="${favorites()}" aria-pressed="${saved(p)}">${heart}</button>
+  <button data-like aria-label="${favorites()}" aria-pressed="${saved(p)}" ${favoritasOk?'':'disabled'}>${heart}</button>
   <a download="ASPIE-${esc(p.ev[0])}-${p.id}" aria-label="${t('Baixar foto','Download photo','Descargar foto')}" href="${p.src}"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
   <button data-x aria-label="${t('Fechar','Close','Cerrar')}">×</button></div>
   <div class="light-stage"><img src="${p.src}" alt="${title(p.ev)}">
@@ -57,7 +71,7 @@ function setupGallery({q,t,title:getTitle,fmt,fromRecord}){
  box.ontouchstart=e=>touch=e.touches[0].clientX
  box.ontouchend=e=>{const dx=e.changedTouches[0].clientX-touch;if(Math.abs(dx)>60)view(index+(dx<0?1:-1))}
  box.onclick=e=>{if(e.target===box)box.close()}
- box.onclose=()=>{if(location.hash==='#galeria/favoritas')route();else root.querySelectorAll('[data-photo]').forEach(b=>b.classList.toggle('liked',collection[+b.dataset.photo]&&saved(collection[+b.dataset.photo])))}
+ box.onclose=()=>{if(location.hash==='#galeria/favoritas')route();else marcarCurtidas()}
  function albumPage(a){
   collection=a?a.photos:albums.flatMap(a=>a.photos).filter(saved)
   const urls=a?.url
@@ -65,10 +79,13 @@ function setupGallery({q,t,title:getTitle,fmt,fromRecord}){
   <div class="g-head"><div><span class="eyebrow">${a?meta(a.ev):'ASPIE'}</span>
   <h1>${a?title(a.ev):favorites()}</h1></div>
   ${urls?`<div class="g-links"><a href="${esc(urls)}" target="_blank" rel="noopener noreferrer">Google Fotos ↗</a></div>`:''}</div>
+  ${favoritasErro?'<p role="alert">'+esc(favoritasErro)+' <button type="button" data-refav>'+t('Tentar de novo','Try again','Intentar de nuevo')+'</button></p>':''}
   ${a?.credit?'<p class="g-credit">'+t('Fotografia','Photography','Fotografía')+' · '+esc(a.credit)+'</p>':''}
   <div class="g-grid">${collection.map((p,i)=>`<button data-photo="${i}" class="g-tile ${saved(p)?'liked':''}" aria-label="${title(p.ev)} · ${i+1}"><img loading="lazy" alt="" src="${p.src}">${heart}</button>`).join('')}</div>
   ${collection.length?'':'<p>'+t('Abra uma foto e toque no coração para salvá-la nas favoritas.','Open a photo and tap the heart to save it to your favorites.','Abre una foto y toca el corazón para guardarla en favoritas.')+'</p>'}`
   root.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>view(+b.dataset.photo))
+  const refav=root.querySelector('[data-refav]')
+  if(refav)refav.onclick=()=>{tentou=true;carregarFavoritas()}
  }
  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  function list(){
