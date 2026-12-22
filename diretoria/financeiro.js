@@ -69,8 +69,8 @@ function setupFinance({$,brl,now}){
  const today=iso(now), date=d=>d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''
  const when=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''
  const badge=x=>'<span class="fbadge b'+F.cor(x.status)+'">'+esc(x.statusName)+'</span>'
- // Link de inscrição não tem pagador (a API manda 'Cadastro indisponível' no nome).
- const payer=x=>x.status==='inscricoes'?'Link de inscrição':x.name
+ // Link de inscrição não tem pagador: a API manda name null.
+ const payer=x=>x.name??'Link de inscrição'
  const kind=x=>F.tipos[x.type]||x.type, method=x=>F.formas[x.method]||x.method
  // 502/503 do Asaas trazem mensagem útil; o api.js troca 5xx pela genérica.
  const why=e=>[502,503].includes(e.status)&&e.corpo?.message||e.message
@@ -316,7 +316,7 @@ function setupFinance({$,brl,now}){
    f.associada.oninput=()=>{
     f.associada.setCustomValidity('')
     const m=found.get(f.associada.value)
-    $('#fmatch').textContent=m?m.modalidade?.nome+' · '+m.email:''
+    $('#fmatch').textContent=m?m.modalidade+(m.temCpf?'':' · Sem CPF no cadastro: a cobrança não pode ser gerada.'):''
     clearTimeout(lookup)
     if(!m&&f.associada.value.trim().length>=2)lookup=setTimeout(searchMembers,300)
    }
@@ -325,11 +325,13 @@ function setupFinance({$,brl,now}){
    const term=f.associada?.value.trim()
    if(!term)return
    try{
-    const r=await api.get('/api/diretoria/associadas?per_page=10&busca='+encodeURIComponent(term))
+    // Busca do próprio financeiro: não pede a permissão Associados (D17).
+    const r=await api.get(BASE+'/associadas?busca='+encodeURIComponent(term))
     if(!form.isConnected)return
-    for(const m of r.data)found.set(m.nome+' · '+m.numeroFormatado,m)
-    if(f.associada?.value.trim()===term)$('#fnames').innerHTML=r.data.map(m=>'<option value="'+esc(m.nome+' · '+m.numeroFormatado)+'"></option>').join('')
-   }catch(e){if(form.isConnected)$('#fmatch').textContent=e.status===403?'Seu cargo não pode buscar associados. Peça acesso ao módulo Associados.':e.message}
+    const rotulo=m=>m.nome+' · '+aspieSessao.numeroFormatado(m.numero)
+    for(const m of r.data)found.set(rotulo(m),m)
+    if(f.associada?.value.trim()===term)$('#fnames').innerHTML=r.data.map(m=>'<option value="'+esc(rotulo(m))+'"></option>').join('')
+   }catch(e){if(form.isConnected)$('#fmatch').textContent=e.message}
   }
   btns.forEach((b,i)=>b.onclick=()=>choosePayer(i));choosePayer(evento?2:0)
   let recentToken=0
@@ -358,6 +360,7 @@ function setupFinance({$,brl,now}){
    if(!canEdit)return
    const amount=F.centavos(f.amount.value),m=payerKind==='associada'?found.get(f.associada.value):null
    if(payerKind==='associada'&&!m)return invalid(f.associada,'Escolha um associado da lista.')
+   if(m&&!m.temCpf)return invalid(f.associada,'Cadastro sem CPF: não é possível gerar a cobrança.')
    if(payerKind==='externo'){for(const k of ['name','email','document'])if(!f[k].value.trim()||!f[k].checkValidity())return invalid(f[k],k==='email'?'Informe um e-mail válido.':k==='name'?'Informe o nome.':'Informe o CPF ou CNPJ.')}
    if(!f.description.value.trim())return invalid(f.description,'Informe a descrição.')
    if(amount<500)return invalid(f.amount,'Informe um valor a partir de R$ 5,00, como 80,00.')
