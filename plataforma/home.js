@@ -11,17 +11,19 @@ const key=d=>[d.getDate(),d.getMonth()+1,d.getFullYear()].map(x=>String(x).padSt
 const title=e=>e[t(3,5,4)]
 const fromRecord=e=>{const [day,month,year]=e[1].split('.');return new Date(+year,month-1,+day)}
 // Lembretes pessoais, eventos e aulas vêm da API (um lembrete por dia, como a tela sempre mostrou).
-let notas=new Map(),agenda={eventos:[],aulas:[]},agendaEstado='carregando'
+// falhas: null enquanto carrega; depois, as fontes que não vieram (cada uma avisa, e sem lembretes não se cria lembrete).
+let notas=new Map(),agenda={eventos:[],aulas:[]},falhas=null
 const note=d=>notas.get(aspieConta.iso(d))?.texto||''
 async function carregarAgenda(){
  const hoje=aspieConta.iso(new Date())
  const [ev,au,le]=await Promise.allSettled([aspieConta.todas('/api/eventos?de='+hoje),aspieConta.todas('/api/aulas'),aspieConta.todas('/api/lembretes')])
  const valor=r=>r.status==='fulfilled'?r.value:[]
  agenda={eventos:valor(ev),aulas:valor(au)}
- notas=aspieConta.lembretesPorDia(valor(le))
- agendaEstado=[ev,au,le].every(r=>r.status==='rejected')?'erro':'ok'
+ if(le.status==='fulfilled')notas=aspieConta.lembretesPorDia(le.value)
+ falhas=['eventos','aulas','lembretes'].filter((_,i)=>[ev,au,le][i].status==='rejected')
  calendar()
 }
+const nomeFonte=f=>({eventos:t('eventos','events','eventos'),aulas:t('aulas','classes','clases'),lembretes:t('lembretes','reminders','recordatorios')})[f]
 const full=d=>fmt(d,{dateStyle:'full'})
 let selected=new Date(),featured=0
 const modal=q('#viewer'),body=q('#bodyView')
@@ -86,7 +88,13 @@ function brief(){
   button.onclick=()=>goCalendar(day)
   next.append(button)
  }
- if(!lista.length)next.textContent=agendaEstado==='carregando'?t('Carregando compromissos…','Loading events…','Cargando eventos…'):agendaEstado==='erro'?t('Não foi possível carregar seus compromissos.','Unable to load your events.','No se pudieron cargar tus eventos.'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
+ if(!lista.length)next.textContent=!falhas?t('Carregando compromissos…','Loading events…','Cargando eventos…'):falhas.length===3?t('Não foi possível carregar seus compromissos.','Unable to load your events.','No se pudieron cargar tus eventos.'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
+ if(falhas?.length&&falhas.length<3){
+  const aviso=document.createElement('small')
+  aviso.style.display='block'
+  aviso.textContent=t('Não foi possível carregar: ','Unable to load: ','No se pudo cargar: ')+falhas.map(nomeFonte).join(', ')+'.'
+  next.append(aviso)
+ }
  q('#quick span').textContent=note(now)?t('Editar lembrete de hoje','Edit today’s reminder','Editar recordatorio de hoy'):t('Lembrete para hoje','Reminder for today','Recordatorio para hoy')
 }
 q('#fold').onclick=()=>{
@@ -325,6 +333,24 @@ function openEvent(ev){
  openView(title(ev))
 }
 q('#add').onclick=()=>{
+ // Sem a lista de lembretes, um lembrete novo poderia duplicar o do dia: só deixa tentar carregar de novo.
+ if(!falhas||falhas.includes('lembretes')){
+  body.innerHTML='<div class="details"><h2></h2><p id="memoErro" role="alert"></p><button class="primary" type="button"></button></div>'
+  body.querySelector('h2').textContent=q('#add').title
+  q('#memoErro').textContent=falhas?t('Não foi possível carregar seus lembretes.','Unable to load your reminders.','No se pudieron cargar tus recordatorios.'):t('Seus lembretes ainda estão carregando.','Your reminders are still loading.','Tus recordatorios aún se están cargando.')
+  const tentar=body.querySelector('button')
+  tentar.textContent=t('Tentar de novo','Try again','Intentar de nuevo')
+  tentar.onclick=async()=>{
+   tentar.disabled=true
+   await carregarAgenda()
+   // Reabre depois do evento close, que limpa o conteúdo do diálogo.
+   modal.addEventListener('close',()=>q('#add').click(),{once:true})
+   modal.close()
+  }
+  openView(q('#add').title)
+  tentar.focus()
+  return
+ }
  body.innerHTML='<form class="details"><h2></h2><p></p><label for="memo"></label><input id="memo" maxlength="120" required autocomplete="off" aria-describedby="memoErro"><p id="memoErro" role="alert"></p><button class="primary"></button></form>'
  body.querySelector('h2').textContent=q('#add').title
  body.querySelector('p').textContent=full(selected)

@@ -4,7 +4,7 @@ if(isOverdue){
  const renewal=new URL(support.href)
  // Vencida e suspensa por atraso voltam pagando; pendente, suspensa por outro motivo e cancelada têm texto próprio.
  // A sessão traz a situação; suspensaPor e a cobrança vêm da API logo abaixo.
- let motivo=aspieSessao.semAcesso(aspieSessao.pessoa()),cobranca=null,podeRenovar=false
+ let motivo=aspieSessao.semAcesso(aspieSessao.pessoa()),cobranca=null,podeRenovar=false,incompleto=false
  const atraso=()=>aspieConta.podePagar(motivo)
  const whatsapp=()=>{
   renewal.searchParams.set('text',atraso()?'Olá, ASPIE! Gostaria de renovar minha assinatura e regularizar a mensalidade em atraso. Podem me enviar o link de pagamento?':'Olá, ASPIE! Estou sem acesso à área da associada e gostaria de entender minha situação.')
@@ -64,7 +64,7 @@ if(isOverdue){
   $('.renew-charge').hidden=!cobranca
   if(cobranca)$('.renew-charge').textContent=(cobranca.status==='em_atraso'?t('Cobrança em atraso: ','Overdue: ','Cobro vencido: '):t('Cobrança em aberto: ','Open payment: ','Cobro pendiente: '))+aspieConta.dinheiro(cobranca.amount)+' · '+t('vencimento ','due ','vencimiento ')+aspieConta.dataCurta(cobranca.due,document.documentElement.lang)
   $('#renew-link span').textContent=pagar?t('Pagar agora','Pay now','Pagar ahora'):renovar?t('Renovar assinatura','Renew membership','Renovar suscripción'):t('Falar com a ASPIE','Contact ASPIE','Hablar con ASPIE')
-  $('.renew-note').textContent=pagar?t('O pagamento abre na página segura do Asaas, em nova aba. O acesso volta quando ele for confirmado.','Payment opens on Asaas’s secure page in a new tab. Access returns once it is confirmed.','El pago se abre en la página segura de Asaas, en otra pestaña. El acceso vuelve cuando se confirme.'):renovar?t('Geramos a cobrança e levamos você à página de pagamento.','We create the payment and take you to the payment page.','Generamos el cobro y te llevamos a la página de pago.'):t('O atendimento é pelo WhatsApp da ASPIE.','Support is available via ASPIE’s WhatsApp.','La atención es por WhatsApp de ASPIE.')
+  $('.renew-note').textContent=(incompleto?t('Não foi possível carregar todos os dados da sua conta; atualize a página para tentar de novo. ','Unable to load all your account data; reload the page to try again. ','No se pudieron cargar todos los datos de tu cuenta; recarga la página para intentar de nuevo. '):'')+(pagar?t('O pagamento abre na página segura do Asaas, em nova aba. O acesso volta quando ele for confirmado.','Payment opens on Asaas’s secure page in a new tab. Access returns once it is confirmed.','El pago se abre en la página segura de Asaas, en otra pestaña. El acceso vuelve cuando se confirme.'):renovar?t('Geramos a cobrança e levamos você à página de pagamento.','We create the payment and take you to the payment page.','Generamos el cobro y te llevamos a la página de pago.'):t('O atendimento é pelo WhatsApp da ASPIE.','Support is available via ASPIE’s WhatsApp.','La atención es por WhatsApp de ASPIE.'))
  }
  // Renovar: a API cria a cobrança (o valor sai da modalidade) e devolve o link do Asaas.
  async function gerarCobranca(e){
@@ -89,11 +89,11 @@ if(isOverdue){
  new MutationObserver(renderRenewal).observe(document.documentElement,{attributeFilter:['lang']})
  document.body.classList.add('suspended')
  document.body.hidden=false
- // Sem a API, a tela continua com o texto da sessão e o WhatsApp.
- Promise.all([aspieConta.perfil(),aspieApi.get('/api/associada/financeiro')]).then(([f,fin])=>{
-  motivo=aspieConta.motivo(f.situacao,f.suspensaPor)
-  cobranca=fin.data?.proxima||null
-  podeRenovar=!!fin.data?.podeRenovar
+ // Cada resposta vale sozinha: o perfil dá o motivo, o financeiro dá a cobrança. Sem elas, fica o texto da sessão e o WhatsApp, com aviso.
+ Promise.allSettled([aspieConta.perfil(),aspieApi.get('/api/associada/financeiro')]).then(([f,fin])=>{
+  if(f.status==='fulfilled')motivo=aspieConta.motivo(f.value.situacao,f.value.suspensaPor)
+  if(fin.status==='fulfilled'){cobranca=fin.value.data?.proxima||null;podeRenovar=!!fin.value.data?.podeRenovar}
+  incompleto=f.status==='rejected'||fin.status==='rejected'
   renderRenewal()
- },()=>{})
+ })
 }
