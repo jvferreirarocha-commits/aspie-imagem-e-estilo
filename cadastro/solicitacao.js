@@ -54,16 +54,21 @@ const aspieSolicitacao=(()=>{
  }
  const MAX_BYTES=10*1024*1024
  const arquivoAceito=f=>!!f&&f.size<=MAX_BYTES&&['application/pdf','image/jpeg','image/png'].includes(f.type)
- const publico={etapaInfo,situacaoDoc,podeEnviar,urlSegura,valorTexto,passos,arquivoAceito}
+ // Consulta automática na etapa "validando": 'agendar' até o teto, 'esgotou' depois; fora dela, 'parar' (zera o contador).
+ const MAX_TENTATIVAS=20
+ const proximaConsulta=(etapa,tentativas)=>etapa!=='validando'?'parar':tentativas<MAX_TENTATIVAS?'agendar':'esgotou'
+ // O que a tela mostra, sem as URLs assinadas (mudam a cada consulta): igual = nada a redesenhar.
+ const assinatura=s=>JSON.stringify([s?.etapa,s?.pago,s?.motivo,s?.pagamentoUrl,(s?.documentosExigidos||[]).map(i=>[i.slug,i.documento?.situacao,i.documento?.arquivo?.nome,i.documento?.motivos])])
+ const publico={etapaInfo,situacaoDoc,podeEnviar,urlSegura,valorTexto,passos,arquivoAceito,proximaConsulta,assinatura}
  if(typeof document!=='object')return publico
 
  const $=s=>document.querySelector(s)
  const caixa=$('#request'),carregando=$('#carregando'),h1=$('h1')
  const URL_MINHA='/api/cadastro/minha-solicitacao'
- let espera=null,tentativas=0
+ let espera=null,tentativas=0,ultima=''
  const el=(tag,props={},...filhos)=>{const e=Object.assign(document.createElement(tag),props);e.append(...filhos);return e}
- const status=el('p',{id:'requestStatus',className:'hint'})
- status.setAttribute('role','status')
+ // Região live fixa no HTML (fora de #request, que é redesenhado), para o leitor de tela anunciar as mudanças.
+ const status=$('#requestStatus')
  function dizer(texto,ok=false){status.textContent=texto;status.classList.toggle('ok',ok)}
  function botao(texto,acao,classe='link'){
   const b=el('button',{type:'button',className:classe,textContent:texto})
@@ -90,7 +95,8 @@ const aspieSolicitacao=(()=>{
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
    svg.innerHTML='<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>'
-   const rotulo=el('label',{htmlFor:id,textContent:(item.documento?'Enviar outro arquivo':'Escolher arquivo')+' (PDF, JPG ou PNG, até 10 MB)'})
+   // O nome do documento entra no rótulo: com 2 ou mais documentos, cada campo diz qual arquivo recebe.
+   const rotulo=el('label',{htmlFor:id},(item.documento?'Enviar outro arquivo':'Escolher arquivo')+' (PDF, JPG ou PNG, até 10 MB)',el('span',{className:'sr-only',textContent:': '+item.nome}))
    input.onchange=()=>enviar(item,input)
    li.append(el('div',{className:'upload'},input,svg,rotulo))
   }
@@ -135,7 +141,11 @@ const aspieSolicitacao=(()=>{
 
  function mostrar(s){
   clearTimeout(espera)
+  dizer('')
+  ultima=assinatura(s)
   const info=etapaInfo(s)
+  // A tela da solicitação é só em português, mesmo com outro idioma escolhido no formulário.
+  caixa.parentElement.lang='pt-BR'
   h1.textContent='Sua solicitação'
   document.title='Sua solicitação | ASPIE'
   $('.lead').textContent='Modalidade '+s.modalidade.nome+'. Cada passo fica salvo: você pode sair e voltar depois.'
@@ -163,26 +173,53 @@ const aspieSolicitacao=(()=>{
   if(s.etapa==='aprovada')acoes.append(el('a',{className:'submit button-link',href:'../login/',textContent:'Entrar na plataforma'}))
   if(!['aprovada','recusada'].includes(s.etapa))acoes.append(botao('Atualizar situação',()=>carregar(true)))
   acoes.append(botao('Sair',()=>aspieSessao.sair()))
-  caixa.replaceChildren(...partes,status,acoes)
+  caixa.replaceChildren(...partes,acoes)
   carregando.hidden=true
   caixa.hidden=false
-  // Validador na fila: consulta de novo sozinho, por alguns minutos.
-  if(s.etapa==='validando'&&tentativas<20){tentativas++;espera=setTimeout(()=>carregar(),8000)}
+  agendar(s)
   return titulo
  }
+ const PAROU='Ainda estamos conferindo. Use "Atualizar situação" para ver se terminou.'
+ // Validador na fila: consulta de novo sozinho, por alguns minutos; depois avisa que parou.
+ function agendar(s){
+  const passo=proximaConsulta(s.etapa,tentativas)
+  if(passo==='parar')tentativas=0
+  else if(passo==='agendar'){tentativas++;espera=setTimeout(()=>carregar(false,true),8000)}
+  else dizer(PAROU)
+ }
 
- async function carregar(avisar=false){
+ // avisar: clique em "Atualizar situação". automatico: consulta do timer, que só redesenha se algo mudou.
+ async function carregar(avisar=false,automatico=false){
+  if(avisar)tentativas=0
   try{
    const r=await aspieApi.get(URL_MINHA,{redirecionar:false})
+   if(automatico&&assinatura(r.data)===ultima){agendar(r.data);return}
+   const foco=caixa.contains(document.activeElement)
    const titulo=mostrar(r.data)
-   if(avisar){dizer('Situação atualizada.',true);titulo.focus()}
+   if(avisar)dizer('Situação atualizada.',true)
+   if(avisar||foco)titulo.focus()
   }catch(erro){
    if(erro.status===401&&caixa.hidden){aspieCadastro.abrir();return}
    if(erro.status===401){location.replace(new URL('login/',aspieApi.raiz).href);return}
-   if(!caixa.hidden){dizer(erro.message);return}
-   carregando.textContent=erro.status===404?'Esta conta não tem solicitação de associação. ':erro.message+' '
-   carregando.append(erro.status===404?botao('Sair',()=>aspieSessao.sair()):botao('Tentar de novo',()=>{carregando.textContent='Carregando…';return carregar()}))
+   // Conta bloqueada: o servidor já derrubou a sessão; o login explica (como em sessao.js).
+   if(erro.status===403){aspieSessao.limpar();location.replace(aspieSessao.login()+'?bloqueado=1');return}
+   if(!caixa.hidden){dizer(automatico?PAROU:erro.message);return}
+   if(erro.status===404){semSolicitacao();return}
+   carregando.textContent=erro.message+' '
+   carregando.append(botao('Tentar de novo',()=>{carregando.textContent='Carregando…';return carregar()}))
   }
+ }
+ // Conta sem solicitação (associada antiga, diretoria criada pelo painel): leva para a área da pessoa.
+ async function semSolicitacao(){
+  carregando.textContent='Esta conta não tem solicitação de associação. '
+  try{
+   const pessoa=(await aspieApi.get('/api/auth/eu',{redirecionar:false})).data
+   if(pessoa?.cargo||pessoa?.associada){
+    aspieSessao.guardar(pessoa)
+    carregando.append(el('a',{className:'link',href:aspieSessao.destino(pessoa,null,aspieApi.raiz.pathname),textContent:pessoa.cargo?'Ir para o painel da diretoria':'Ir para a plataforma'}),' ')
+   }
+  }catch{/* sem a sessão, fica só o botão Sair */}
+  carregando.append(botao('Sair',()=>aspieSessao.sair()))
  }
  carregar()
  return publico

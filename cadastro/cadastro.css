@@ -35,5 +35,5 @@
 .acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
 .acoes .submit{flex:1 1 100%}
 #requestStatus:empty{display:none}
-#requestStatus{color:#8b372a}
+#requestStatus{color:#8b372a;margin:12px 0 0}
 #requestStatus.ok{color:#1f5f3a}

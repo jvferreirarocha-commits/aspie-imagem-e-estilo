@@ -132,6 +132,8 @@ const aspieCadastro=(()=>{
  // Depois do envio: some o formulário e fica o aviso para confirmar o e-mail.
  function confirmarEmail(mensagem,email){
   form.hidden=true
+  // Daqui em diante o texto é só em português, mesmo com outro idioma escolhido.
+  $('.access').lang='pt-BR'
   $('h1').textContent='Confirme seu e-mail'
   document.title='Confirme seu e-mail | ASPIE'
   $('.lead').textContent=mensagem

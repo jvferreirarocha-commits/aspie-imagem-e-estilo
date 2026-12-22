@@ -7,15 +7,15 @@
 <title>Cadastro | ASPIE</title>
 <link rel="stylesheet" href="../login/login.css?v=98">
 <link rel="stylesheet" href="../endereco.css?v=55">
-<link rel="stylesheet" href="cadastro.css?v=1">
+<link rel="stylesheet" href="cadastro.css?v=2">
 <script defer src="../api.js?v=1"></script>
 <script defer src="../cpf.js?v=1"></script>
 <script defer src="../sessao.js?v=2"></script>
-<script defer src="../login/forms.js?v=2"></script>
+<script defer src="../login/forms.js?v=3"></script>
 <script defer src="../cookies.js?v=1"></script>
-<script defer src="../cupons.js?v=77"></script>
-<script defer src="../endereco.js?v=55"></script>
-<script defer src="solicitacao.js?v=2"></script>
+<script defer src="../cupons.js?v=78"></script>
+<script defer src="../endereco.js?v=56"></script>
+<script defer src="solicitacao.js?v=3"></script>
 </head>
 <body class="form-page cadastro">
 <main>
@@ -24,7 +24,7 @@
 <div class="access">
 <h1 id="title" tabindex="-1">Cadastro</h1>
 <p class="lead">Preencha seus dados para solicitar sua associação.</p>
-<p id="carregando" role="status" aria-live="polite">Carregando…</p>
+<p id="carregando" role="status" aria-live="polite" lang="pt-BR">Carregando…</p>
 <form autocomplete="off" method="post" hidden>
 <div class="pair">
 <div><label for="first">Nome</label><input id="first" name="nome" required maxlength="60" placeholder="Seu nome" pattern=".*\S.*" autocomplete="given-name"></div>
@@ -40,11 +40,11 @@
 <select id="member" name="modalidade" required aria-describedby="attachment">
 <option value="" disabled selected>Selecione uma modalidade</option>
 </select>
-<p class="hint" id="attachment" hidden></p></div>
+<p class="hint" id="attachment" lang="pt-BR" hidden></p></div>
 <div id="planField"><label for="plan">Forma de pagamento</label>
 <select id="plan" name="plano" required aria-describedby="planPrice"></select>
-<p class="hint" id="planPrice" aria-live="polite"></p></div>
-<div id="couponField"><label for="coupon">Cupom de desconto (opcional)</label><input id="coupon" name="cupom" maxlength="30" autocomplete="off" placeholder="Digite o código" aria-describedby="couponHint"><small id="couponHint" role="status"></small></div>
+<p class="hint" id="planPrice" aria-live="polite" lang="pt-BR"></p></div>
+<div id="couponField"><label for="coupon">Cupom de desconto (opcional)</label><input id="coupon" name="cupom" maxlength="30" autocomplete="off" placeholder="Digite o código" aria-describedby="couponHint"><small id="couponHint" role="status" lang="pt-BR"></small></div>
 <div><label for="password">Criar senha</label><div class="password">
 <input id="password" name="senha" type="password" placeholder="Crie sua senha" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="passwordHint error">
 <button type="button" id="show" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m4 4 16 16"/></svg></button>
@@ -52,13 +52,14 @@
 <p class="hint" id="passwordHint">Mínimo de 8 caracteres, com letra e número.</p>
 </div>
 <div class="terms">
-<details id="termsText"><summary>Ler os termos de uso e a política de privacidade</summary><div></div></details>
+<details id="termsText"><summary>Ler os termos de uso e a política de privacidade</summary><div lang="pt-BR"></div></details>
 <label class="remember" for="terms"><input type="checkbox" id="terms" name="aceiteTermos" required><span>Li e aceito os termos de uso e a política de privacidade.</span></label>
 </div>
-<div id="error" role="status"></div>
+<div id="error" role="status" lang="pt-BR"></div>
 <button class="submit" type="submit">Cadastrar-se</button>
 </form>
 <div id="request" hidden></div>
+<p id="requestStatus" class="hint" role="status" lang="pt-BR"></p>
 </div>
 </section>
 <aside>

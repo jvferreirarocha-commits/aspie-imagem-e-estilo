@@ -35,8 +35,10 @@ test('resposta do ViaCEP preenche rua, bairro, cidade e UF; CEP inexistente devo
  assert.equal(endereco.viaCep({logradouro:'',localidade:'X',uf:'ZZ'}).uf,'')
 })
 
-test('texto do cupom usa os valores da API para os dois planos', ()=>{
- assert.match(cupom.textoCupom({anual:44991,mensal:4491}),/R\$\s449,91.*R\$\s44,91/)
+test('texto do cupom mostra o valor a pagar e o desconto, separados, nos dois planos', ()=>{
+ const texto=cupom.textoCupom({anual:44991,mensal:4491,descontoAnual:4999,descontoMensal:499})
+ assert.match(texto,/^Primeira cobrança com o cupom: R\$\s449,91 no plano anual \(desconto de R\$\s49,99\) ou R\$\s44,91 na primeira parcela do recorrente \(desconto de R\$\s4,99\)\.$/)
+ assert.doesNotMatch(cupom.textoCupom({anual:44991,mensal:4491}),/desconto de|NaN/)
  assert.equal(cupom.textoCupom(null),'')
  assert.equal(cupom.normalizar(' bemvinda '),'BEMVINDA')
 })
@@ -126,6 +128,21 @@ test('arquivo aceito: PDF, JPG ou PNG até 10 MB', ()=>{
  assert.equal(solicitacao.arquivoAceito(null),false)
 })
 
+test('consulta automática: agenda até 20 vezes em "validando", depois avisa; fora dela para', ()=>{
+ assert.equal(solicitacao.proximaConsulta('validando',0),'agendar')
+ assert.equal(solicitacao.proximaConsulta('validando',19),'agendar')
+ assert.equal(solicitacao.proximaConsulta('validando',20),'esgotou')
+ for(const etapa of ['documentos','correcao','pagamento','analise'])assert.equal(solicitacao.proximaConsulta(etapa,20),'parar',etapa)
+})
+
+test('assinatura da solicitação ignora a URL assinada e muda com a situação do documento', ()=>{
+ const s=url=>({etapa:'validando',pago:false,documentosExigidos:[{slug:'cert',documento:{situacao:'pendente',motivos:[],arquivo:{nome:'a.pdf',url}}}]})
+ assert.equal(solicitacao.assinatura(s('https://x/1?expires=1')),solicitacao.assinatura(s('https://x/1?expires=2')))
+ const aprovado=s('u');aprovado.documentosExigidos[0].documento.situacao='aprovado'
+ assert.notEqual(solicitacao.assinatura(aprovado),solicitacao.assinatura(s('u')))
+ assert.notEqual(solicitacao.assinatura({...s('u'),etapa:'pagamento'}),solicitacao.assinatura(s('u')))
+})
+
 test('preço dos cartões de Planos vem das modalidades; Estudante ou Afiliado mostra o menor', ()=>{
  assert.deepEqual(valores.precoCartao([efetivo,estudante,afiliado,honorario],'effective'),{annual:49990,monthly:4990})
  assert.deepEqual(valores.precoCartao([efetivo,estudante,afiliado],'student'),{annual:35000,monthly:3500})
@@ -136,12 +153,14 @@ test('preço dos cartões de Planos vem das modalidades; Estudante ou Afiliado m
 })
 
 // Página do cadastro no "navegador" (vm): sem login abre o formulário; conta sem solicitação mostra aviso.
-function pagina(get){
- const elemento=()=>({hidden:true,textContent:'',append(...f){this.filhos=f},setAttribute(){},classList:{toggle(){}},replaceChildren(){}})
- const els={'#request':elemento(),'#carregando':elemento(),'h1':elemento(),'.lead':elemento()}
+function pagina(get,sessao={}){
+ const elemento=()=>({hidden:true,textContent:'',append(...f){(this.filhos??=[]).push(...f)},setAttribute(){},classList:{toggle(){}},replaceChildren(){}})
+ const els={'#request':elemento(),'#carregando':elemento(),'#requestStatus':elemento(),'h1':elemento(),'.lead':elemento()}
  const chamadas=[]
  const ctx={document:{querySelector:s=>els[s]??null,createElement:elemento,createElementNS:elemento},location:{origin:'http://localhost'},URL,setTimeout,clearTimeout,
-  aspieApi:{get},aspieCadastro:{abrir:()=>chamadas.push('abrir')},aspieSessao:{sair:()=>chamadas.push('sair')}}
+  aspieApi:{get,raiz:new URL('http://localhost/')},aspieCadastro:{abrir:()=>chamadas.push('abrir')},
+  aspieSessao:{sair:()=>chamadas.push('sair'),limpar:()=>chamadas.push('limpar'),login:()=>'http://localhost/login/',guardar:()=>chamadas.push('guardar'),destino:p=>p.cargo?'/diretoria/':'/plataforma/',...sessao}}
+ ctx.location.replace=u=>chamadas.push('ir:'+u)
  vm.createContext(ctx)
  vm.runInContext(readFileSync(new URL('../cadastro/solicitacao.js',import.meta.url),'utf8'),ctx)
  return {els,chamadas}
@@ -160,4 +179,20 @@ test('conta logada sem solicitação (404) avisa e oferece sair', async()=>{
  await esperar()
  assert.deepEqual(p.chamadas,[])
  assert.match(p.els['#carregando'].textContent,/não tem solicitação/)
+})
+
+test('conta da diretoria sem solicitação (404) ganha link para a área dela, além de sair', async()=>{
+ const diretora={id:1,nome:'Diretora Teste',cargo:'presidencia',associada:null}
+ const p=pagina(async url=>{if(url==='/api/auth/eu')return {data:diretora};throw Object.assign(new Error('x'),{status:404})})
+ await esperar();await esperar()
+ const link=p.els['#carregando'].filhos.find(f=>f.href)
+ assert.equal(link.href,'/diretoria/')
+ assert.equal(link.textContent,'Ir para o painel da diretoria')
+ assert.ok(p.els['#carregando'].filhos.some(f=>f.textContent==='Sair'))
+})
+
+test('conta bloqueada (403) limpa a sessão e vai para o login explicar', async()=>{
+ const p=pagina(falha(403))
+ await esperar()
+ assert.deepEqual(p.chamadas,['limpar','ir:http://localhost/login/?bloqueado=1'])
 })
