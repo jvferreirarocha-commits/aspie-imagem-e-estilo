@@ -124,6 +124,7 @@
  // Formulários com o antispam da API: token pedido ao entrar no formulário, campo-isca "site".
  const dormir=ms=>new Promise(r=>setTimeout(r,ms))
  function formulario(form,nome,url,aoEnviar){
+  if(!form)return
   const retorno=form.querySelector('.pub-retorno'),botao=form.querySelector('[type=submit]')
   let pedido=null
   const token=()=>pedido??=api.get('/api/publico/formulario?formulario='+nome,{redirecionar:false})
@@ -210,21 +211,23 @@
 
  function traduzir(){
   for(const n of document.querySelectorAll('[data-t]'))if(typeof t(n.dataset.t)==='string')n.textContent=t(n.dataset.t)
-  for(const nome of Object.keys(listas))desenhar(nome)
+  if($('#agenda'))for(const nome of Object.keys(listas))desenhar(nome)
  }
 
- $('.event-links button')?.addEventListener('click',()=>{
+ // Agenda e contato saíram da home (decisão de tela com o João): o código só roda se as seções voltarem ao HTML.
+ const agenda=$('#agenda')
+ if(agenda)$('.event-links button')?.addEventListener('click',()=>{
   $('#agenda').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
   $('#agenda-title').focus({preventScroll:true})
  })
  // As listas só são pedidas quando a agenda se aproxima da tela: o começo da home não espera por elas.
- new IntersectionObserver((entradas,obs)=>{
+ if(agenda)new IntersectionObserver((entradas,obs)=>{
   if(!entradas.some(e=>e.isIntersecting))return
   obs.disconnect()
   carregar('eventos','/api/publico/eventos?per_page=4')
   carregar('novidades','/api/publico/novidades?per_page=4')
   carregar('parceiros','/api/publico/beneficios')
- },{rootMargin:'800px 0px'}).observe($('#agenda'))
+ },{rootMargin:'800px 0px'}).observe(agenda)
  formulario($('#form-contato'),'contato','/api/publico/contato')
  formulario($('#form-newsletter'),'newsletter','/api/publico/newsletter')
  if(document.readyState==='complete')contatos()

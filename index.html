@@ -86,7 +86,7 @@
   <div class="eyebrow">Eventos e experiências</div>
   <h2 id="events-heading"><span>Onde profissionais se encontram.</span> <em>E novas histórias começam.</em></h2>
   <p>Nos congressos e na Experiência ASPIE, a conversa que começa na palestra continua no café. É nessa troca entre colegas que surgem novas ideias para os atendimentos, parcerias e amizades.</p>
-  <div class="event-links"><button type="button" class="join-link" aria-controls="agenda">Conheça nossos eventos</button><a class="join-link" href="./login/">Associe-se</a></div>
+  <div class="event-links"><button disabled>Conheça nossos eventos</button><a class="join-link" href="./login/">Associe-se</a></div>
  </div>
  <div class="event-media">
   <div class="frame movie">
@@ -184,45 +184,6 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
  </div>
  <div class="faq-photo frame"><img class="current" src="assets/faq.webp" width="1122" height="1402" alt=""></div>
 </section>
-<section id="agenda" class="pub-secao" aria-labelledby="agenda-title">
- <div class="eyebrow" data-t="agendaRotulo">Agenda e novidades</div>
- <h2 id="agenda-title" class="pub-titulo" tabindex="-1"><span data-t="agendaTitulo">Acompanhe a ASPIE.</span> <em data-t="agendaDestaque">Encontros, notícias e parcerias.</em></h2>
- <div class="pub-colunas">
-  <div class="pub-bloco">
-   <h3 id="eventos-titulo" data-t="eventosTitulo">Próximos eventos</h3>
-   <p class="pub-estado" role="status" data-estado="eventos">Carregando a agenda…</p>
-   <ul class="pub-lista" id="eventos-lista" aria-labelledby="eventos-titulo"></ul>
-  </div>
-  <div class="pub-bloco">
-   <h3 id="novidades-titulo" data-t="novidadesTitulo">Novidades</h3>
-   <p class="pub-estado" role="status" data-estado="novidades">Carregando as novidades…</p>
-   <ul class="pub-lista" id="novidades-lista" aria-labelledby="novidades-titulo"></ul>
-  </div>
-  <div class="pub-bloco">
-   <h3 id="parceiros-titulo" data-t="parceirosTitulo">Clube de Benefícios</h3>
-   <p class="pub-nota" data-t="parceirosNota">Descontos em marcas parceiras, exclusivos para associados.</p>
-   <p class="pub-estado" role="status" data-estado="parceiros">Carregando as parcerias…</p>
-   <ul class="pub-lista" id="parceiros-lista" aria-labelledby="parceiros-titulo"></ul>
-  </div>
- </div>
- <p class="pub-diretorio"><a href="./diretorio/" data-t="diretorioLink">Encontre um profissional associado no diretório</a></p>
-</section>
-<section id="contato" class="pub-secao" aria-labelledby="contato-title">
- <div class="eyebrow" data-t="contatoRotulo">Contato</div>
- <h2 id="contato-title" class="pub-titulo"><span data-t="contatoTitulo">Fale com</span> <em data-t="contatoDestaque">a ASPIE</em></h2>
- <p class="pub-nota" data-t="contatoNota">Envie sua mensagem. A diretoria responde no e-mail informado.</p>
- <form class="pub-form" id="form-contato" novalidate>
-  <div class="pub-campos">
-   <div class="pub-campo"><label for="contato-nome" data-t="campoNome">Nome</label><input id="contato-nome" name="nome" autocomplete="name" maxlength="120" required></div>
-   <div class="pub-campo"><label for="contato-email" data-t="campoEmail">E-mail</label><input id="contato-email" name="email" type="email" autocomplete="email" maxlength="120" required></div>
-  </div>
-  <div class="pub-campo"><label for="contato-assunto" data-t="campoAssunto">Assunto</label><input id="contato-assunto" name="assunto" maxlength="160" required></div>
-  <div class="pub-campo"><label for="contato-mensagem" data-t="campoMensagem">Mensagem</label><textarea id="contato-mensagem" name="mensagem" rows="5" maxlength="5000" required></textarea></div>
-  <div class="pub-isca" aria-hidden="true"><label for="contato-site">Site</label><input id="contato-site" name="site" tabindex="-1" autocomplete="off"></div>
-  <p class="pub-retorno" role="status" aria-live="polite"></p>
-  <button type="submit" class="pub-enviar" data-t="enviarMensagem">Enviar mensagem</button>
- </form>
-</section>
 </div>
 <footer id="rodape">
  <div class="foot-grid">
@@ -280,5 +241,5 @@ siteContent.carregar().then(iniciarHome,iniciarHome)
 </script>
 <script src="./api.js?v=3"></script>
 <script src="./publico.js?v=4"></script>
-<script src="./site-publico.js?v=6"></script>
+<script src="./site-publico.js?v=7"></script>
 <script src="./cookies.js?v=1"></script></body></html>
