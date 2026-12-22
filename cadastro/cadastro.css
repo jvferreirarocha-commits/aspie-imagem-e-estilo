@@ -12,7 +12,7 @@
 #termsText{border:1px solid #10244133;border-radius:14px;background:#ffffffad;padding:10px 14px;font-size:.92rem}
 #termsText summary{cursor:pointer;color:#104faf;font-weight:600}
 #termsText summary:focus-visible{outline:3px solid #4883ce;outline-offset:4px}
-#termsText div{max-height:240px;overflow:auto;margin-top:8px}
+#termsText>div{max-height:240px;overflow:auto;margin-top:8px}
 #termsText h2{font-size:1rem;margin:10px 0 4px}
 #termsText p{white-space:pre-wrap;margin:0 0 8px;color:#384f6a}
 #request{text-align:left;display:grid;gap:12px}

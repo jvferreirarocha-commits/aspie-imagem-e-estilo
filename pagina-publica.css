@@ -46,3 +46,21 @@ h1 em{color:#104faf}
 @media(max-width:860px){.filtros{grid-template-columns:1fr 1fr}.acoes{grid-column:1/-1}}
 @media(max-width:520px){.filtros{grid-template-columns:100%}.topo nav a:not(.primario){display:none}}
 [hidden]{display:none!important}
+/* Termos e política (privacidade/, termos/): texto vindo de markdown.js. */
+.versao p{margin:0 0 6px;color:#425065}
+.versao .aviso{border-left:3px solid #8b372a;background:#fbefe9;padding:8px 14px;color:#102441;max-width:70ch}
+.documento{max-width:75ch;margin-top:20px;background:#fffdf9eb;border:1px solid #1024411c;border-radius:20px;padding:clamp(20px,3vw,40px);box-shadow:0 10px 30px #583c2312}
+.documento h2{font:400 clamp(26px,2.4vw,34px)/1.2 Playfair,Georgia,serif;letter-spacing:-.02em;margin:32px 0 10px;scroll-margin-top:20px}
+.documento h2:first-child{margin-top:0}
+.documento h3{font-size:19px;margin:24px 0 8px;scroll-margin-top:20px}
+.documento :is(h2,h3):focus{outline:none}
+.documento :is(h2,h3):focus-visible{outline:3px solid #4883ce;outline-offset:3px}
+.documento p,.documento li{color:#24364f}
+.documento ul{padding-left:22px}
+.documento .tabela{overflow-x:auto;margin:14px 0}
+.documento table{border-collapse:collapse;min-width:100%;font-size:15px}
+.documento :is(th,td){border:1px solid #10244133;padding:8px 10px;text-align:left;vertical-align:top}
+.documento th{background:#f3ece1}
+.historico{max-width:75ch;margin-top:28px}
+.historico h2{font:400 24px/1.2 Playfair,Georgia,serif;margin:0 0 8px}
+.historico ul{margin:0;padding-left:22px}

@@ -88,9 +88,10 @@ const aspieCadastro=(()=>{
  function termos(lista){
   const caixa=$('#termsText div')
   caixa.replaceChildren(...lista.flatMap(x=>{
-   const titulo=document.createElement('h2'),texto=document.createElement('p')
+   const titulo=document.createElement('h2'),texto=document.createElement('div')
    titulo.textContent=({termos:'Termos de uso',privacidade:'Política de privacidade'}[x.tipo]||x.tipo)+' (versão '+x.versao+')'
-   texto.textContent=x.texto
+   // O texto é o Markdown simples dos termos: markdown.js devolve HTML já escapado.
+   texto.innerHTML=aspieMarkdown.html(x.texto)
    return [titulo,texto]
   }))
  }
