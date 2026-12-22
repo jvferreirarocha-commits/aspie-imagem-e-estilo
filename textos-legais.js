@@ -9,7 +9,10 @@ const aspieTextosLegais=(()=>{
  const vigente=(lista,tipo)=>(Array.isArray(lista)?lista:[]).find(x=>x?.tipo===tipo&&typeof x.texto==='string')||null
  // Versões anteriores do histórico, sem a que está na tela.
  const anteriores=(historico,atual)=>(Array.isArray(historico)?historico:[]).filter(x=>versaoValida(x?.versao)&&x.versao!==atual)
- const publico={versaoValida,vigente,anteriores}
+ // Título da aba; com versão (versão antiga pedida por ?versao=), ela entra no título.
+ const NOMES={termos:'Termos de uso',privacidade:'Política de privacidade'}
+ const tituloPagina=(tipo,versao)=>NOMES[tipo]+(versaoValida(versao)?' (versão '+versao+')':'')+' | ASPIE'
+ const publico={versaoValida,vigente,anteriores,tituloPagina}
  if(typeof document!=='object')return publico
 
  const api=aspieApi,P=aspiePublico,$=s=>document.querySelector(s)
@@ -42,6 +45,7 @@ const aspieTextosLegais=(()=>{
   linha.textContent=(antiga?'Versão anterior ':'Versão ')+doc.versao+(data(doc.publicadoEm)?', publicada em '+data(doc.publicadoEm)+'.':'.')
   info.append(linha)
   if(antiga){
+   document.title=tituloPagina(tipo,doc.versao)
    const p=document.createElement('p'),a=document.createElement('a')
    p.className='aviso'
    a.href='./';a.textContent='Ver a versão vigente'

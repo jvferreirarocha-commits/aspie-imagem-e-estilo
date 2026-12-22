@@ -69,3 +69,10 @@ test('página dos textos: versão da URL, vigente por tipo e histórico', ()=>{
  assert.deepEqual(legais.anteriores([{versao:'3'},{versao:'2'},{versao:'../1'}],'3').map(x=>x.versao),['2'])
  assert.deepEqual(legais.anteriores(undefined,'3'),[])
 })
+
+test('título da aba: versão antiga entra no título, conforme o tipo', ()=>{
+ assert.equal(legais.tituloPagina('privacidade','2'),'Política de privacidade (versão 2) | ASPIE')
+ assert.equal(legais.tituloPagina('termos','1.0'),'Termos de uso (versão 1.0) | ASPIE')
+ assert.equal(legais.tituloPagina('termos',null),'Termos de uso | ASPIE')
+ assert.equal(legais.tituloPagina('termos','<b>'),'Termos de uso | ASPIE')
+})
