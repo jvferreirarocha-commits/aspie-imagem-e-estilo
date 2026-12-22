@@ -25,6 +25,7 @@
   '@media(max-width:520px){#aspie-cookies{flex-direction:column;align-items:stretch;text-align:left}}'
  const aviso=document.createElement('section')
  aviso.id='aspie-cookies'
+ aviso.lang=lang
  aviso.setAttribute('aria-label',titulo)
  const p=document.createElement('p')
  const saibaMais=document.createElement('a')
@@ -34,11 +35,21 @@
  const ok=document.createElement('button')
  ok.type='button'
  ok.textContent=botao
+ // Faixa fixa: reserva espaço no fim da página e na rolagem até o foco, para ela não cobrir o que está focado (WCAG 2.4.11).
+ const raiz=document.documentElement
+ const reservar=v=>{document.body.style.paddingBottom=v;raiz.style.scrollPaddingBottom=v}
+ const medida=typeof ResizeObserver==='function'?new ResizeObserver(()=>reservar(aviso.offsetHeight+32+'px')):null
  ok.onclick=()=>{
   try{localStorage.setItem(CHAVE,new Date().toISOString())}catch{}
+  medida?.disconnect()
+  reservar('')
   aviso.remove()
+  // O botão sumiu: o foco vai para o conteúdo, em vez de cair no body.
+  const main=document.querySelector('main')
+  if(main){if(!main.hasAttribute('tabindex'))main.tabIndex=-1;main.focus({preventScroll:true})}
  }
  aviso.append(p,ok)
  document.head.append(estilo)
  document.body.append(aviso)
+ medida?.observe(aviso)
 })()

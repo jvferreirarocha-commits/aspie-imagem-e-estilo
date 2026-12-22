@@ -40,6 +40,25 @@ test('aviso de cookies: link "Saiba mais" para a política e sem duplicar', ()=>
  assert.equal(link.textContent,'Saiba mais')
 })
 
+test('aviso de cookies: reserva espaço no fim da página enquanto existe; no "Entendi", libera e foca o main', ()=>{
+ const p=pagina('http://localhost/cookies.js?v=3')
+ const html=elemento('html'),main=elemento('main')
+ main.hasAttribute=k=>k in main.attrs
+ main.focus=op=>{main.focado=op}
+ Object.assign(p.ctx.document,{documentElement:html,querySelector:s=>s==='main'?main:null})
+ p.ctx.ResizeObserver=class{constructor(f){this.f=f}observe(el){el.offsetHeight=80;this.f()}disconnect(){this.desligado=true}}
+ p.rodar()
+ assert.equal(p.body.style.paddingBottom,'112px')
+ assert.equal(html.style.scrollPaddingBottom,'112px')
+ const aviso=p.body.children.find(e=>e.id==='aspie-cookies')
+ assert.equal(aviso.lang,'pt-BR')
+ aviso.children.find(c=>c.tagName==='BUTTON').onclick()
+ assert.equal(p.body.style.paddingBottom,'')
+ assert.equal(html.style.scrollPaddingBottom,'')
+ assert.equal(main.tabIndex,-1)
+ assert.equal(main.focado?.preventScroll,true)
+})
+
 test('aceite: só tipos conhecidos, um por tipo, e o corpo do POST só com tipo e versão', ()=>{
  const pendentes=[{tipo:'termos',versao:'2.0',publicadoEm:'2027-01-05T10:00:00-03:00'},{tipo:'privacidade',versao:'3'},{tipo:'termos',versao:'1.0'},{tipo:'outro',versao:'1'},{tipo:'privacidade',versao:''},null]
  assert.deepEqual(aceites.corpo(pendentes),{versoes:[{tipo:'termos',versao:'2.0'},{tipo:'privacidade',versao:'3'}]})
