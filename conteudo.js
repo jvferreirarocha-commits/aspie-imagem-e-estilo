@@ -138,11 +138,8 @@ const siteOriginal=(()=>{
 })()
 const siteContent=(()=>{
  const siteBase=new URL('.',document.currentScript.src)
- const mainKey='aspie:site:published:1',draftKey='aspie:site:draft:1'
  const board=!!document.querySelector('#siteEditor')
  const preview=window.parent!==window&&location.search==='?previa'&&sessionStorage.getItem('aspie-demo')==='board'
- // read e as chaves ficam para o painel (pagina.js, calendario.js) até ele passar a ler da API.
- function read(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
  // Conteúdo publicado vem da API (na prévia do painel, o rascunho). Sem resposta em 2 s, fica o texto original do HTML.
  let data={},carregando
  function carregar(){
@@ -186,20 +183,6 @@ const siteContent=(()=>{
  }
  // Lista da API só se for array; item que não é objeto fica de fora.
  const items=id=>{const lista=data[id]?.items;return Array.isArray(lista)?lista.filter(x=>x&&typeof x==='object'):originals[id]}
- let database
- const urls=new Map()
- function file(id,blob){
-  database??=new Promise((resolve,reject)=>{
-   const req=indexedDB.open('aspie-pagina',1)
-   req.onupgradeneeded=()=>req.result.createObjectStore('photos')
-   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
-  })
-  return database.then(db=>new Promise((resolve,reject)=>{
-   const tx=db.transaction('photos',blob?'readwrite':'readonly'),s=tx.objectStore('photos')
-   const req=blob?s.put(blob,id):s.get(id)
-   tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error)
-  }))
- }
  function image(el,id){
   if(!el||typeof id!=='string'||!id)return
   el.dataset.asset=id
@@ -207,9 +190,6 @@ const siteContent=(()=>{
   const set=url=>{if(el.dataset.asset===id&&el.getAttribute(prop)!==url)el[prop]=url}
   if(id.startsWith('/assets/'))return set(new URL(id.slice(1),siteBase).href)
   if(id.startsWith('/api/publico/site/fotos/'))return set(new URL(id,location.origin).href)
-  if(!id.startsWith('photo:'))return
-  if(!urls.has(id))urls.set(id,file(id).then(blob=>URL.createObjectURL(blob)))
-  urls.get(id).then(set).catch(()=>{el.alt='Imagem indisponível'})
  }
  const get=sel=>document.querySelector(sel)
  // Listas de fotos da home: precisam estar no lugar antes de script.js e feedbacks.js duplicarem as faixas.
@@ -261,5 +241,5 @@ const siteContent=(()=>{
    }
   }
  }
- return {mainKey,draftKey,read,get data(){return data},carregar,schema,originals,isPlan,items,file,image,finish}
+ return {get data(){return data},carregar,schema,originals,isPlan,items,image,finish}
 })()
