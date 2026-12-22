@@ -1,0 +1,96 @@
+// Lógica pura do conteúdo da associada ligado à API (plataforma/conteudo-api.js). Rodar na raiz do front: node --test
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+const require=createRequire(import.meta.url)
+const c=require('../plataforma/conteudo-api.js')
+
+test('junta todas as páginas de uma lista paginada', async()=>{
+ const pedidos=[]
+ const get=async url=>{pedidos.push(url);const p=+url.match(/[?&]page=(\d+)/)[1];return {data:[p*10,p*10+1],meta:{last_page:3}}}
+ assert.deepEqual(await c.todas(get,'/api/aulas?per_page=2'),[10,11,20,21,30,31])
+ assert.deepEqual(pedidos,['/api/aulas?per_page=2&page=1','/api/aulas?per_page=2&page=2','/api/aulas?per_page=2&page=3'])
+ assert.deepEqual(await c.todas(async()=>({data:[1]}),'/api/x'),[1])
+})
+
+test('não pede páginas sem fim se o servidor disser que há muitas', async()=>{
+ let n=0
+ await c.todas(async()=>{n++;return {data:[],meta:{last_page:9999}}},'/api/x')
+ assert.equal(n,20)
+})
+
+test('formata a duração do vídeo', ()=>{
+ assert.equal(c.duracao(4684),'1:18:04')
+ assert.equal(c.duracao(125),'2:05')
+ assert.equal(c.duracao(0),'0:00')
+ assert.equal(c.duracao(null),'0:00')
+})
+
+test('bloqueio de avanço: até o maior ponto assistido mais a tolerância', ()=>{
+ const estado={maiorPos:300,toleranciaSalto:30,done:false}
+ assert.equal(c.posicaoPermitida(320,estado),320)
+ assert.equal(c.posicaoPermitida(330,estado),330)
+ assert.equal(c.posicaoPermitida(331,estado),300)
+ assert.equal(c.posicaoPermitida(10,estado),10)
+ assert.equal(c.posicaoPermitida(4000,{...estado,done:true}),4000)
+ assert.equal(c.posicaoPermitida(31,{}),0)
+})
+
+test('aula da API no formato da tela', ()=>{
+ const base={id:7,start:'2026-12-22T19:30:00-03:00',minutes:60,img:null,steps:null,files:null,temGravacao:false,video:false,recording:null,duration:null,duracaoVideo:null,liberada:true,announced:null,meuEstado:{yes:true}}
+ const futura=c.aula(base)
+ assert.equal(futura.recording,null)
+ assert.equal(futura.img,'../assets/benefit2.webp')
+ assert.deepEqual(futura.steps,[])
+ assert.deepEqual(futura.files,[])
+ assert.equal(futura.announced,0)
+ assert.deepEqual(futura.meuEstado,{love:false,yes:true,pos:0,maiorPos:0,done:false})
+ assert.equal(futura.date.getTime(),Date.parse(base.start))
+ assert.equal(c.aula({...base,temGravacao:true,recording:'https://zoom.us/rec/x'}).recording,'https://zoom.us/rec/x')
+ const mux=c.aula({...base,temGravacao:true,video:true,duracaoVideo:4684})
+ assert.equal(mux.recording,'video')
+ assert.equal(mux.duration,'1:18:04')
+ // Quem não está em dia: a gravação existe, mas o link vem nulo.
+ assert.equal(c.aula({...base,temGravacao:true,liberada:false}).recording,'bloqueada')
+ assert.equal(c.aula({...base,announced:'2026-12-20T10:00:00-03:00'}).announced,Date.parse('2026-12-20T10:00:00-03:00'))
+})
+
+test('tópico do front vira o tópico da API', ()=>{
+ assert.equal(c.topico('aula:3'),'aula-3')
+ assert.equal(c.topico('geral'),'geral')
+ assert.equal(c.topico(''),'geral')
+})
+
+test('conversa da API no formato da lista de mensagens', ()=>{
+ const lista=c.conversa({id:7,topico:'geral',titulo:'Assuntos gerais',naoLida:true,ultimaEm:'2026-12-22T10:00:00-03:00',ultima:{por:'diretoria',texto:'Olá!'}})
+ assert.equal(lista.unread,'member')
+ assert.equal(lista.completa,false)
+ assert.deepEqual(lista.items.map(i=>[i.by,i.text]),[['board','Olá!']])
+ const detalhe=c.conversa({id:7,topico:'geral',titulo:'x',naoLida:false,ultimaEm:'2026-12-22T10:00:00-03:00',mensagens:[{id:1,por:'associada',texto:'Oi',em:'2026-12-22T09:58:00-03:00',anexo:null},{id:2,por:'diretoria',texto:'Olá!',em:'2026-12-22T10:00:00-03:00',anexo:null}]})
+ assert.equal(detalhe.completa,true)
+ assert.equal(detalhe.unread,'')
+ assert.deepEqual(detalhe.items.map(i=>i.by),['member','board'])
+ assert.equal(detalhe.last,Date.parse('2026-12-22T10:00:00-03:00'))
+})
+
+test('um lembrete por dia: vale o primeiro', ()=>{
+ const mapa=c.lembretesPorDia([{id:1,dia:'2027-01-10',texto:'Paleta'},{id:2,dia:'2027-01-10',texto:'Outro'},{id:3,dia:'2027-01-11',texto:'Aula'}])
+ assert.deepEqual(mapa.get('2027-01-10'),{id:1,texto:'Paleta'})
+ assert.equal(mapa.size,2)
+ assert.equal(c.lembretesPorDia(null).size,0)
+})
+
+test('dia local em AAAA-MM-DD', ()=>{
+ assert.equal(c.dia(new Date(2027,0,5)),'2027-01-05')
+})
+
+test('álbum e benefício da API no formato das telas', ()=>{
+ const a=c.album({id:7,ev:['7','16.05.2026','São Paulo','I Congresso'],photos:[{id:31,src:'/api/galeria/fotos/31',extra:1}]})
+ assert.equal(a.id,'7')
+ assert.equal(a.ev[0],'7')
+ assert.deepEqual(a.photos,[{id:31,src:'/api/galeria/fotos/31'}])
+ assert.equal(c.beneficio({id:1,logo:{id:3,url:'/api/arquivos/3?x'},texts:['a']}).logo,'/api/arquivos/3?x')
+ assert.equal(c.beneficio({id:1,logo:null}).logo,'')
+ assert.deepEqual(c.beneficio({id:1,texts:['pt','es','en']}).texts,['pt','en','es'])
+ assert.deepEqual(c.beneficio({id:1}).texts,['','',''])
+})
