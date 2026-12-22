@@ -97,3 +97,17 @@ input[role=switch]:checked:before{transform:translateX(16px)}
 .charge strong{display:inline-flex;align-items:center;gap:9px}
 .charge strong:before{content:'';width:8px;height:8px;background:currentColor;border-radius:50%;flex:none}
 .charge span{font-size:.9rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.charge .pagar{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#detail .erro{color:#963626}
+#painel-msg:empty{display:none}
+.pedidos{list-style:none;margin:6px 0 0;padding:0}
+.pedidos li{display:grid;gap:3px;padding:14px 0;border-top:1px solid #10244124}
+.pedidos span{color:#425065;font-size:.9rem;overflow-wrap:anywhere}
+.pedidos a{color:#104faf;width:fit-content;text-decoration:underline;text-underline-offset:3px}
+.confirmar{display:grid;gap:8px;padding:4px 0 18px}
+.confirmar label{font-size:.9rem;color:#425065}
+.confirmar input{height:44px;padding:0 12px;border:1px solid #10244140;border-radius:12px;background:#fff;font:inherit}
+.confirmar input[aria-invalid=true]{border-color:#963626}
+.confirmar button{width:fit-content;height:auto;padding:12px 20px;border-radius:30px;background:#963626;color:#fff}
+.confirmar [role=status]:empty{display:none}

@@ -86,7 +86,7 @@ test('motivo da falta de acesso vem da situação, não só de emDia', ()=>{
 
 test('dados das telas no localStorage são apagados na troca de conta; preferências ficam', ()=>{
  for(const k of ['aspie-demo-nickname','aspie-demo-photo','aspie-demo-email','aspie-demo-tel','aspie-demo-address','aspie-demo-note-01.12.2026','aspie:mensagens:1','aspie:002:board:1:photo',
-  'aspie:002:members:v1','aspie:002:board:1','aspie:002:finance:v1','aspie:000:aulas:1','aspie:000:revista:3','aspie:agenda:1','aspie:club:v1','aspie-fav:aulas','aspie:admin:requests','aspie:admin:config','aspie-board-x'])assert.equal(sessao.chavePessoal(k),true,k)
+  'aspie:002:members:v1','aspie:002:board:1','aspie:002:finance:v1','aspie:000:aulas:1','aspie:000:revista:3','aspie:000:revista:real','aspie-fav:/fotos/a.webp','aspie:agenda:1','aspie:club:v1','aspie-fav:aulas','aspie:admin:requests','aspie:admin:config','aspie-board-x'])assert.equal(sessao.chavePessoal(k),true,k)
  for(const k of ['aspie-lang','aspie-cookies','aspie-demo-text','aspie-board-text','aspie-demo-notifications','aspie-board-notifications','aspie-sessao-fim','aspie-dono','outro-site','aspiexyz'])assert.equal(sessao.chavePessoal(k),false,k)
 })
 

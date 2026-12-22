@@ -33,6 +33,7 @@ const icons=[
 const keyNames=['conta','pagamento','notificacoes','aparencia','privacidade','aprendizagem','documentos']
 let current=board?3:0
 const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
+let vez=0
 function categories(){
  const titles=t(['Conta e segurança','Pagamento','Notificações','Aparência e idioma','Privacidade','Preferências de aprendizagem','Documentos e termos'],
  ['Account and security','Payment','Notifications','Appearance and language','Privacy','Learning preferences','Documents and terms'],
@@ -41,18 +42,16 @@ function categories(){
  $('#categories').innerHTML=allowed.map(i=>'<button data-id="'+keyNames[i]+'" aria-pressed="'+(current===i)+'" aria-controls="detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'+titles[i]+'</button>').join('')
  function show(){
   const panels=[account,payment,notifications,appearance,privacy]
+  const aqui=++vez
   $('#detail').innerHTML='<article><h2>'+titles[current]+'</h2>'+(panels[current]?.()||'')+'</article>'
-  if(!board)for(const btn of document.querySelectorAll('[data-request]'))btn.onclick=()=>{aspieAdmin.request(btn.dataset.request);show()}
-  if(!board)for(const btn of document.querySelectorAll('[data-request]')){
-   const entry=aspieAdmin.requests().find(r=>r.name===pessoa?.nome&&r.type===btn.dataset.request)
-   if(entry?.result){
-    const msg=document.createElement('p')
-    msg.textContent='Última análise · '+entry.result+(entry.reason?' · '+entry.reason:'')
-    btn.after(msg)
-   }
-  }
   if(current===2)alertsControl.mount($('#detail h2'))
   if(current===0)$('#end').onclick=()=>aspieSessao.sair(true)
+  if(!board){
+   if(current===0)exclusao(aqui)
+   if(current===1)financeiro(aqui)
+   if(current===2)preferenciasApi(aqui)
+   if(current===4)privacidade(aqui)
+  }
   if(current===3){
    $('select').value=document.documentElement.lang
    $('select').onchange=e=>{
@@ -72,59 +71,184 @@ function categories(){
  })
  show()
 }
-const demo=()=>'<span class="fixture">'+t('Demonstração','Demo','Demostración')+'</span>'
-function requestButton(type,label){
- const x=aspieAdmin.requests().find(r=>r.name===pessoa?.nome&&r.type===type)
- return '<button class="setting" data-request="'+type+'" '+(x&&!x.result?'disabled':'')+'>'+label+'<small>'+(x?(x.result?'Análise concluída':'Em análise'):'→')+'</small></button>'
+const conta=aspieConta
+const dataCurta=v=>conta.dataCurta(v,document.documentElement.lang)
+const dinheiro=conta.dinheiro
+const carregando=()=>'<div id="painel" role="status" aria-busy="true">'+t('Carregando…','Loading…','Cargando…')+'</div>'
+// Pinta o painel só se a pessoa continua nele: a resposta da API pode chegar depois de trocar de aba.
+function pintar(aqui,html){
+ const p=aqui===vez?$('#painel'):null
+ if(!p)return null
+ p.removeAttribute('aria-busy')
+ p.removeAttribute('role')
+ p.innerHTML=html
+ return p
 }
+function falhou(aqui,erro,tentar){
+ const p=pintar(aqui,'<p class="erro" role="alert"></p><button class="setting" type="button">'+t('Tentar de novo','Try again','Intentar de nuevo')+'<span>→</span></button>')
+ if(!p)return
+ p.querySelector('.erro').textContent=erro.message
+ p.querySelector('button').onclick=()=>{p.setAttribute('aria-busy','true');p.textContent=t('Carregando…','Loading…','Cargando…');tentar()}
+}
+const aviso=texto=>{const el=$('#painel-msg');if(el)el.textContent=texto}
+// Link de arquivo da API (cópia dos dados): só do próprio site.
+function mesmoSite(url){
+ try{const u=new URL(url,location.href);return u.origin===location.origin?u.href:null}catch{return null}
+}
+async function pedidosLgpd(){return (await aspieApi.get('/api/associada/lgpd/pedidos')).data||[]}
+
 function privacy(){
- return requestButton('Cópia de dados','Solicitar cópia dos meus dados')+'<p>Os pedidos ficam neste navegador. A entrega de arquivos depende da conexão com o servidor.</p>'
+ return '<p>'+t('Peça uma cópia dos dados que a ASPIE guarda sobre você. Ela fica pronta em alguns minutos, o aviso chega pelo sino e o link vale 7 dias.','Request a copy of the data ASPIE keeps about you. It is ready in a few minutes, you get a notification and the link is valid for 7 days.','Solicita una copia de los datos que ASPIE guarda sobre ti. Está lista en unos minutos, te avisamos y el enlace vale 7 días.')+'</p>'+carregando()
+}
+const tiposPedido=()=>({copia:t('Cópia dos dados','Data copy','Copia de datos'),exclusao:t('Exclusão da conta','Account deletion','Eliminación de la cuenta')})
+const situacoesPedido=()=>({aberto:t('Em análise','In review','En análisis'),concluido:t('Concluído','Completed','Concluido'),recusado:t('Recusado','Declined','Rechazado')})
+function htmlPedidos(pedidos){
+ if(!pedidos.length)return ''
+ return '<ul class="pedidos">'+pedidos.map(p=>{
+  const url=p.url&&mesmoSite(p.url)
+  return '<li><b>'+esc(tiposPedido()[p.tipo]||p.tipo)+'</b><span>'+esc(situacoesPedido()[p.situacao]||p.situacao)+' · '+t('pedido em ','requested on ','solicitado el ')+esc(dataCurta(p.criadoEm))+
+   (p.situacao==='aberto'?' · '+t('prazo ','due ','plazo ')+esc(dataCurta(p.prazoEm)):'')+'</span>'+
+   (p.motivo?'<span>'+esc(p.motivo)+'</span>':'')+
+   (url?'<a href="'+esc(url)+'" download>'+t('Baixar cópia','Download copy','Descargar copia')+'</a>':'')+'</li>'
+ }).join('')+'</ul>'
+}
+async function privacidade(aqui){
+ try{
+  const pedidos=await pedidosLgpd()
+  const aberto=conta.pedidoAberto(pedidos,'copia')
+  const p=pintar(aqui,'<button id="copia" class="setting" type="button"'+(aberto?' disabled':'')+'>'+t('Solicitar cópia dos meus dados','Request a copy of my data','Solicitar copia de mis datos')+'<small>'+(aberto?t('Em preparação','Being prepared','En preparación'):'→')+'</small></button><p id="painel-msg" role="status"></p>'+htmlPedidos(pedidos))
+  if(!p||aberto)return
+  const botao=p.querySelector('#copia')
+  botao.onclick=async()=>{
+   botao.disabled=true
+   aviso(t('Enviando pedido…','Sending request…','Enviando solicitud…'))
+   try{await aspieApi.post('/api/associada/lgpd/copia');await privacidade(aqui);aviso(t('Pedido registrado. Avisamos quando a cópia estiver pronta.','Request received. We will let you know when the copy is ready.','Solicitud registrada. Te avisaremos cuando la copia esté lista.'))}
+   catch(erro){botao.disabled=false;aviso(erro.message)}
+  }
+ }catch(erro){falhou(aqui,erro,()=>privacidade(aqui))}
+}
+
+// Pedido de exclusão: confirma com a senha e vira pedido para a diretoria.
+async function exclusao(aqui){
+ const botao=$('#exclusao'),form=$('#form-exclusao'),estado=$('#exclusao small')
+ if(!botao)return
+ botao.onclick=()=>{
+  form.hidden=!form.hidden
+  botao.setAttribute('aria-expanded',String(!form.hidden))
+  if(!form.hidden)form.senha.focus()
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const msg=form.querySelector('[role=status]'),enviar=form.querySelector('button')
+  enviar.disabled=true
+  msg.textContent=t('Enviando pedido…','Sending request…','Enviando solicitud…')
+  try{
+   const r=await aspieApi.post('/api/associada/lgpd/exclusao',{senha:form.senha.value})
+   form.reset()
+   form.hidden=true
+   botao.disabled=true
+   botao.setAttribute('aria-expanded','false')
+   estado.textContent=t('Em análise até ','In review until ','En análisis hasta ')+dataCurta(r.data?.prazoEm)
+   // O botão desabilitado não recebe foco: a confirmação vai para um texto focável.
+   const feito=$('#exclusao-msg')
+   feito.textContent=t('Pedido enviado. A diretoria responde até ','Request sent. The board replies by ','Solicitud enviada. La dirección responde hasta ')+dataCurta(r.data?.prazoEm)+'.'
+   feito.focus()
+  }catch(erro){
+   msg.textContent=erro.message
+   aspieApi.marcarErros(form,erro)
+  }finally{enviar.disabled=false;if(form.hidden)msg.textContent=''}
+ }
+ try{
+  const ultimo=conta.ultimoPedido(await pedidosLgpd(),'exclusao')
+  if(aqui!==vez)return
+  if(ultimo?.situacao==='aberto'){botao.disabled=true;form.hidden=true;estado.textContent=t('Em análise até ','In review until ','En análisis hasta ')+dataCurta(ultimo.prazoEm)}
+  else if(ultimo?.situacao==='recusado')estado.textContent=t('Último pedido recusado','Last request declined','Última solicitud rechazada')+(ultimo.motivo?' · '+ultimo.motivo:'')
+ }catch{
+  // Sem a lista, o botão continua (a API recusa pedido repetido com 422), mas a pessoa sabe que o estado não veio.
+  if(aqui===vez)estado.textContent=t('Não foi possível verificar pedidos anteriores','Unable to check previous requests','No se pudieron verificar solicitudes anteriores')
+ }
 }
 function account(){
  const senha='<a id="manage" href="../../login/senha/">'+t('Alterar senha','Change password','Cambiar contraseña')+'<span>→</span></a>'
  const sairTodas='<button id="end" class="setting">'+t('Sair de todas as sessões','Sign out of all sessions','Cerrar todas las sesiones')+'<span>→</span></button>'
  if(board)return '<p>'+esc(pessoa?.nome)+' · '+esc(pessoa?.cargo?.nome||t('Diretoria','Board','Dirección'))+'</p>'+senha+sairTodas
- const later=t('Indisponível na demonstração','Unavailable in demo','No disponible en la demostración')
- const actions=t(['Alterar senha','Dispositivos conectados','Histórico de acessos','Solicitar exclusão da conta'],['Change password','Connected devices','Login history','Request account deletion'],['Cambiar contraseña','Dispositivos conectados','Historial de accesos','Solicitar eliminación de la cuenta'])
+ const later=t('Indisponível no momento','Unavailable for now','No disponible por ahora')
+ const actions=t(['Alterar senha','Dispositivos conectados','Histórico de acessos'],['Change password','Connected devices','Login history'],['Cambiar contraseña','Dispositivos conectados','Historial de accesos'])
+ const pedirExclusao='<button id="exclusao" class="setting" type="button" aria-expanded="false" aria-controls="form-exclusao">'+t('Solicitar exclusão da conta','Request account deletion','Solicitar eliminación de la cuenta')+'<small>→</small></button>'+
+  '<form id="form-exclusao" class="confirmar" hidden><p>'+t('A diretoria confere o pedido e apaga seus dados pessoais. Os registros financeiros ficam guardados, como a lei exige.','The board reviews the request and erases your personal data. Financial records are kept, as required by law.','La dirección revisa la solicitud y borra tus datos personales. Los registros financieros se conservan, como exige la ley.')+'</p>'+
+  '<label for="senha-exclusao">'+t('Sua senha, para confirmar','Your password, to confirm','Tu contraseña, para confirmar')+'</label><input id="senha-exclusao" name="senha" type="password" autocomplete="current-password" required maxlength="255">'+
+  '<button type="submit">'+t('Enviar pedido de exclusão','Send deletion request','Enviar solicitud de eliminación')+'</button><p role="status"></p></form><p id="exclusao-msg" role="status" tabindex="-1"></p>'
  return '<a id="manage" href="../perfil/">'+t('Editar perfil','Edit profile','Editar perfil')+'<span>→</span></a>'+
- actions.map((a,i)=>i===0?senha.replace('id="manage"','class="setting"'):i===3?requestButton('Exclusão de conta',a):'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+sairTodas
+ actions.map((a,i)=>i===0?senha.replace('id="manage"','class="setting"'):'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+pedirExclusao+sairTodas
 }
-function payment(now=new Date()){
- // Demonstration only. The fifth installment is due on December 20 in São Paulo.
- const due='2026-12-20'
- const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(now)
- const overdue=today>due
- const status=overdue?t('Em atraso','Overdue','Vencida'):t('Em aberto','Open','Pendiente')
- const charge=overdue?t('Cobrança em atraso','Overdue payment','Cobro vencido'):t('Cobrança em aberto','Open payment','Cobro pendiente')
- const date=new Date(due+'T12:00:00Z').toLocaleDateString(document.documentElement.lang,{timeZone:'America/Sao_Paulo'})
- const controls=[t('Trocar cartão','Change card','Cambiar tarjeta'),t('Renovação automática','Automatic renewal','Renovación automática'),t('Mudar método de pagamento','Change payment method','Cambiar método de pago')]
- const total=12,paid=4,cents=4990
- const money=n=>(n*cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+
+function payment(){return carregando()}
+async function financeiro(aqui){
+ try{
+  const [f,s,h]=await Promise.all(['/api/associada/financeiro','/api/associada/situacao','/api/associada/financeiro/cobrancas?per_page=12'].map(u=>aspieApi.get(u)))
+  const p=pintar(aqui,htmlFinanceiro(f.data,s.data,h.data||[]))
+  const botao=p?.querySelector('#renovar')
+  if(!botao)return
+  botao.onclick=async()=>{
+   botao.disabled=true
+   aviso(t('Gerando a cobrança…','Creating the payment…','Generando el cobro…'))
+   try{
+    const url=conta.linkPagamento((await aspieApi.post('/api/associada/financeiro/renovar')).data?.url)
+    if(!url)throw new Error(t('A cobrança foi criada, mas o link de pagamento não chegou. Atualize a página.','The payment was created, but the link did not arrive. Reload the page.','El cobro fue creado, pero el enlace no llegó. Recarga la página.'))
+    location.assign(url)
+   }catch(erro){botao.disabled=false;aviso(erro.message)}
+  }
+ }catch(erro){falhou(aqui,erro,()=>financeiro(aqui))}
+}
+function htmlFinanceiro(f,s,cobrancas){
  const row=(name,value)=>'<div class="line"><span>'+name+'</span><b>'+value+'</b></div>'
- const parts=Array.from({length:total},(_,i)=>i<paid?'paid':'')
- return demo()+'<div class="plan">'+t('Plano anual','Annual plan','Plan anual')+'<strong>'+t('Membro efetivo','Full member','Miembro efectivo')+'</strong>'+
- t('Pagamento recorrente','Recurring payment','Pago recurrente')+' · '+total+' × '+money(1)+'</div>'+
- '<div class="bill-actions">'+controls.map(label=>'<button type="button" disabled>'+label+'</button>').join('')+'</div>'+
- '<div class="charge '+(overdue?'overdue':'')+'"><strong>'+charge+'</strong><span>'+money(1)+' · '+t('Vencimento','Due date','Vencimiento')+' <time datetime="'+due+'">'+date+'</time></span></div>'+
- '<b>'+t(paid+' de '+total+' parcelas pagas',paid+' of '+total+' installments paid',paid+' de '+total+' cuotas pagadas')+'</b>'+
- '<div class="meter" aria-hidden="true">'+parts.map(x=>'<i class="'+x+'"></i>').join('')+'</div>'+
- '<p>'+t('Restam '+(total-paid)+' cobranças mensais de ',(total-paid)+' monthly payments remaining at ','Quedan '+(total-paid)+' pagos mensuales de ')+money(1)+'.</p>'+
- row(t('Total do plano','Plan total','Total del plan'),money(total))+row(t('Valor pago','Paid','Pagado'),money(paid))+row(t('Saldo restante','Balance','Saldo pendiente'),money(total-paid))+
- '<details><summary>'+t('Ver parcelas','View installments','Ver cuotas')+'</summary><ol>'+parts.map((x,i)=>'<li>'+money(1)+'<span>'+(x?t('Paga','Paid','Pagada'):i===paid?status:t('A vencer','Upcoming','Pendiente'))+'</span></li>').join('')+'</ol></details>'
+ const quando=v=>'<time datetime="'+esc(v)+'">'+esc(dataCurta(v))+'</time>'
+ const recorrente=f.plano==='recorrente'
+ if(!s.modalidade?.cobra)return '<div class="plan">'+t('Sem cobrança','No charge','Sin cobro')+'<strong>'+esc(f.modalidade)+'</strong></div><p>'+t('Sua modalidade não tem cobrança.','Your membership type has no charge.','Tu modalidad no tiene cobro.')+'</p>'
+ const preco=s.valor?(recorrente?'12 × '+dinheiro(s.valor.precoMensal):dinheiro(s.valor.precoAnual)+t(' por ano',' per year',' por año')):''
+ let html='<div class="plan">'+(recorrente?t('Plano recorrente','Recurring plan','Plan recurrente'):t('Plano anual','Annual plan','Plan anual'))+'<strong>'+esc(f.modalidade)+'</strong>'+esc(preco)+'</div>'+
+  row(t('Situação','Status','Situación'),esc(conta.nomeSituacao(f.situacao)))+(f.venceEm?row(t('Vencimento','Due date','Vencimiento'),quando(f.venceEm)):'')
+ const prox=f.proxima
+ if(prox){
+  const atraso=prox.status==='em_atraso',url=conta.linkPagamento(prox.url)
+  html+='<div class="charge '+(atraso?'overdue':'')+'"><strong>'+(atraso?t('Cobrança em atraso','Overdue payment','Cobro vencido'):t('Cobrança em aberto','Open payment','Cobro pendiente'))+'</strong><span>'+esc(dinheiro(prox.amount))+' · '+t('Vencimento','Due date','Vencimiento')+' '+quando(prox.due)+'</span>'+
+   (url?'<a class="pagar" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+t('Pagar agora','Pay now','Pagar ahora')+' ↗<span class="sr"> '+t('(abre a página de pagamento em nova aba)','(opens the payment page in a new tab)','(abre la página de pago en otra pestaña)')+'</span></a>':'')+'</div>'
+ }
+ const parc=conta.parcelas(f.assinatura)
+ if(parc)html+='<b>'+t(parc.pagas+' de '+parc.total+' parcelas pagas',parc.pagas+' of '+parc.total+' installments paid',parc.pagas+' de '+parc.total+' cuotas pagadas')+'</b>'+
+  '<div class="meter" aria-hidden="true">'+Array.from({length:parc.total},(_,i)=>'<i class="'+(i<parc.pagas?'paid':'')+'"></i>').join('')+'</div>'+
+  '<p>'+t('A assinatura renova sozinha todo mês, no cartão.','The subscription renews automatically every month by card.','La suscripción se renueva sola cada mes con la tarjeta.')+'</p>'
+ if(f.podeRenovar&&!prox)html+='<button id="renovar" class="setting" type="button">'+t('Renovar associação','Renew membership','Renovar asociación')+'<span>→</span></button>'
+ html+='<p id="painel-msg" role="status"></p>'
+ html+='<details><summary>'+t('Ver cobranças','View payments','Ver cobros')+'</summary>'+(cobrancas.length?'<ol>'+cobrancas.map(c=>'<li>'+esc(dinheiro(c.amount))+' · '+quando(c.due)+'<span>'+esc(c.statusName)+'</span></li>').join('')+'</ol>':'<p>'+t('Nenhuma cobrança ainda.','No payments yet.','Aún no hay cobros.')+'</p>')+'</details>'
+ return html
 }
+
 function notifications(){
  if(board)return '<p>'+t('Mostrar o indicador de pendências no sino do painel.','Show the pending tasks indicator on the dashboard bell.','Mostrar el indicador de pendientes en la campana del panel.')+'</p>'
- const channels=[t('Plataforma','Platform','Plataforma'),'E-mail','WhatsApp']
- const events=t(['Novas aulas','Novas revistas','Próximos eventos','Novas parcerias','Comunicados da ASPIE','Renovação da associação'],['New classes','New magazines','Upcoming events','New partnerships','ASPIE news','Membership renewal'],['Nuevas clases','Nuevas revistas','Próximos eventos','Nuevas alianzas','Noticias de ASPIE','Renovación de membresía'])
- const defaults=['110','110','111','100','111','111']
- return '<p>'+t('As escolhas ficam salvas neste navegador. A demonstração não envia avisos.','Preferences are saved in this browser. The demo does not send alerts.','Las preferencias se guardan en este navegador. La demostración no envía avisos.')+'</p><table><thead><tr><th></th>'+channels.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+events.map((event,i)=>'<tr><th scope="row">'+event+'</th>'+channels.map((c,j)=>{
-  const id='aspie-demo-alert-'+i+j
-  const on=(localStorage.getItem(id)??defaults[i][j])==='1'
-  return '<td data-label="'+c+'"><input type="checkbox" role="switch" data-key="'+id+'" aria-label="'+event+' · '+c+'" '+(on?'checked':'')+'></td>'
- }).join('')+'</tr>').join('')+'</tbody></table>'
+ return '<p>'+t('Escolha como receber cada aviso. Avisos de cadastro e pagamento chegam sempre.','Choose how to receive each alert. Registration and payment notices are always sent.','Elige cómo recibir cada aviso. Los avisos de registro y pago llegan siempre.')+'</p>'+carregando()
 }
-$('#detail').onchange=e=>{
- if(e.target.dataset.key&&alertsControl.enabled())localStorage.setItem(e.target.dataset.key,e.target.checked?'1':'0')
+const nomesTipo={aulas:['Novas aulas','New classes','Nuevas clases'],revistas:['Novas revistas','New magazines','Nuevas revistas'],eventos:['Próximos eventos','Upcoming events','Próximos eventos'],parcerias:['Novas parcerias','New partnerships','Nuevas alianzas'],comunicados:['Comunicados da ASPIE','ASPIE news','Noticias de ASPIE'],renovacao:['Renovação da associação','Membership renewal','Renovación de membresía'],mensagens:['Mensagens da diretoria','Board messages','Mensajes de la dirección']}
+async function preferenciasApi(aqui){
+ try{
+  const prefs=await alertsControl.preferencias()
+  const canais=[['plataforma',t('Plataforma','Platform','Plataforma')],['email','E-mail'],['whatsapp','WhatsApp']]
+  const p=pintar(aqui,'<table><thead><tr><th></th>'+canais.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+prefs.tipos.map(tp=>{
+   const nome=nomesTipo[tp.tipo]?t(...nomesTipo[tp.tipo]):tp.nome
+   return '<tr><th scope="row">'+esc(nome)+'</th>'+canais.map(([canal,rotulo])=>'<td data-label="'+rotulo+'"><input type="checkbox" role="switch" data-tipo="'+esc(tp.tipo)+'" data-canal="'+canal+'" aria-label="'+esc(nome)+' · '+rotulo+'" '+(tp[canal]?'checked':'')+'></td>').join('')+'</tr>'
+  }).join('')+'</tbody></table>'+(prefs.whatsappDisponivel?'':'<p>'+t('O WhatsApp ainda não está disponível. Suas escolhas ficam guardadas para quando estiver.','WhatsApp is not available yet. Your choices are kept for when it is.','WhatsApp aún no está disponible. Tus preferencias quedan guardadas.')+'</p>')+'<p id="painel-msg" role="status"></p>')
+  if(p)alertsControl.sync()
+ }catch(erro){falhou(aqui,erro,()=>preferenciasApi(aqui))}
+}
+$('#detail').onchange=async e=>{
+ const el=e.target
+ if(!el.dataset.tipo)return
+ const ligado=el.checked,tinhaFoco=document.activeElement===el
+ el.disabled=true
+ aviso('')
+ try{await alertsControl.salvar({tipos:{[el.dataset.tipo]:{[el.dataset.canal]:ligado}}})}
+ catch(erro){el.checked=!ligado;aviso(erro.message)}
+ finally{alertsControl.sync();if(tinhaFoco)el.focus()}
 }
 function appearance(){
  const names=t(['Pequeno','Padrão','Grande','Extra'],['Small','Default','Large','Extra'],['Pequeño','Normal','Grande','Extra'])
@@ -142,9 +266,7 @@ $('#detail').onclick=e=>{
 }
 
 window.addEventListener('storage',e=>{
- if(e.key==='aspie:admin:requests'&&!board)categories()
  if(e.key===textKey){scale();categories()}
- if(e.key?.startsWith('aspie-demo-alert-')&&current===2)categories()
 })
 
 function translate(lang){
