@@ -138,7 +138,28 @@ const aspiePublico=(()=>{
   }
  }
 
+ // Encarregado (LGPD) das configurações públicas: {nome, email} só com os dois válidos; senão null (o rodapé esconde).
+ function encarregado(valor){
+  const nome=typeof valor?.nome==='string'?valor.nome.trim().replace(/\s+/g,' '):''
+  const email=typeof valor?.email==='string'?valor.email.trim():''
+  return nome&&nome.length<=120&&/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(email)?{nome,email}:null
+ }
+ // Preenche os [data-encarregado] da página ("Encarregado: nome (e-mail)") ou os esconde.
+ function aplicarEncarregado(valor){
+  const e=encarregado(valor)
+  for(const bloco of document.querySelectorAll('[data-encarregado]')){
+   bloco.hidden=!e
+   if(!e)continue
+   bloco.querySelector('[data-encarregado-nome]').textContent=e.nome
+   const a=bloco.querySelector('[data-encarregado-email]')
+   a.href='mailto:'+e.email
+   a.textContent=e.email
+  }
+ }
+ // Páginas sem outra chamada às configurações: busca só para o rodapé. Falhou: o encarregado fica escondido.
+ const carregarEncarregado=api=>api.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>aplicarEncarregado(r?.data?.encarregado),()=>{})
+
  return {indiceIdioma,dataBR,urlLocal,dataEvento,dataPublicacao,textoNovidade,nomeEvento,textoParceiro,linkSeguro,partesTexto,blocosTexto,
-  linkConfirmacao,avisoNewsletter,esperaToken,consultaDiretorio,codigoCarteirinha,linksContato,aplicarContatos}
+  linkConfirmacao,avisoNewsletter,esperaToken,consultaDiretorio,codigoCarteirinha,linksContato,aplicarContatos,encarregado,aplicarEncarregado,carregarEncarregado}
 })()
 if(typeof module==='object')module.exports=aspiePublico

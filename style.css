@@ -427,6 +427,9 @@ header.on-blue>img{filter:brightness(0) invert(1)}
 .foot-info svg:last-child{margin-left:auto;transition:transform .2s}
 .foot-info a:hover svg:last-child{transform:translate(2px,-2px)}
 .foot-end{border-top:1px solid #ffffff42;display:flex;justify-content:space-between;gap:10px;margin-top:clamp(40px,4vw,90px);padding-top:24px;font-size:14px;color:#d8e4f4}
+.foot-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px}
+.foot-legal a{display:inline;height:auto;padding:0;border:0;border-radius:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.foot-legal a:hover{background:none;color:white}
 @media(max-width:1000px){#rodape{padding-inline:6vw}.foot-info a{width:100%}.foot-photo :is(button:disabled,.join-link){height:44px;min-width:0;padding-inline:20px}}
 @media(max-width:760px),(max-aspect-ratio:4/5){
  .foot-grid{grid-template-columns:min(100%,520px);justify-content:center;gap:36px}

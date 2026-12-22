@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ASPIE | Associação dos Profissionais de Imagem e Estilo</title>
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 <link rel="stylesheet" href="publico.css?v=2">
 </head>
 <body>
@@ -254,7 +254,9 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
    </form>
   </div>
  </div>
- <div class="foot-end"><span>© ASPIE. Todos os direitos reservados.</span><span>Desenvolvido por Elevare</span></div>
+ <div class="foot-end"><span>© ASPIE. Todos os direitos reservados.</span>
+  <nav class="foot-legal" aria-label="Privacidade e termos"><a href="./privacidade/" data-t="politica">Política de privacidade</a><a href="./termos/" data-t="termosUso">Termos de uso</a><span data-encarregado hidden><span data-t="encarregado">Encarregado de dados</span>: <span data-encarregado-nome></span> (<a data-encarregado-email></a>)</span></nav>
+  <span>Desenvolvido por Elevare</span></div>
 </footer>
 <a id="whatsapp-fixo" href="https://wa.me/554137987798" target="_blank" rel="noopener noreferrer" aria-label="Falar com a ASPIE pelo WhatsApp">
  <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -269,7 +271,7 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
 // As seções da home leem o conteúdo publicado (API) ao começar: os scripts só rodam depois dele, na ordem.
 // Se o conteúdo falhar, os scripts rodam do mesmo jeito, com o texto original.
 const iniciarHome=()=>{
- const lista=['faq.js?v=78','feedbacks.js?v=35','./language.js?v=35','script.js?v=99','benefits.js?v=78','events.js?v=99','team.js?v=78','trajectory.js?v=78']
+ const lista=['faq.js?v=78','feedbacks.js?v=35','./language.js?v=35','script.js?v=100','benefits.js?v=78','events.js?v=99','team.js?v=78','trajectory.js?v=78']
  lista.forEach((src,i)=>{
   const s=document.createElement('script');s.src=src;s.async=false
   if(i===lista.length-1)s.onload=s.onerror=()=>siteContent.finish()
@@ -279,6 +281,6 @@ const iniciarHome=()=>{
 siteContent.carregar().then(iniciarHome,iniciarHome)
 </script>
 <script src="./api.js?v=3"></script>
-<script src="./publico.js?v=4"></script>
-<script src="./site-publico.js?v=6"></script>
+<script src="./publico.js?v=5"></script>
+<script src="./site-publico.js?v=7"></script>
 <script src="./cookies.js?v=1"></script></body></html>

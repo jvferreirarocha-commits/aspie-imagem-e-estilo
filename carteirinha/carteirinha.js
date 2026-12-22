@@ -31,4 +31,5 @@
   }
  }
  verificar()
+ aspiePublico.carregarEncarregado(aspieApi)
 })()

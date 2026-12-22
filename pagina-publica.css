@@ -64,3 +64,7 @@ h1 em{color:#104faf}
 .historico{max-width:75ch;margin-top:28px}
 .historico h2{font:400 24px/1.2 Playfair,Georgia,serif;margin:0 0 8px}
 .historico ul{margin:0;padding-left:22px}
+/* Rodapé das páginas avulsas: política, termos e encarregado (configurações públicas). */
+.rodape{border-top:1px solid #1024411c;margin:0 6.5vw;padding:22px 0 40px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;color:#425065;font-size:14px}
+.rodape nav{display:flex;flex-wrap:wrap;gap:8px 20px}
+.rodape p{margin:0}

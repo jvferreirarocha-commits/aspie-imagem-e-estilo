@@ -96,3 +96,13 @@ test('contatos das configurações viram links seguros', ()=>{
  assert.deepEqual(p.linksContato({whatsapp:'123',instagram:'a/../b'}),{whatsapp:null,instagram:null})
  assert.deepEqual(p.linksContato(null),{whatsapp:null,instagram:null})
 })
+
+test('encarregado do rodapé só com nome e e-mail válidos', ()=>{
+ assert.deepEqual(p.encarregado({nome:'  Fulana   de Tal ',email:'dpo@exemplo.org'}),{nome:'Fulana de Tal',email:'dpo@exemplo.org'})
+ assert.equal(p.encarregado(null),null)
+ assert.equal(p.encarregado({nome:'',email:'dpo@exemplo.org'}),null)
+ assert.equal(p.encarregado({nome:'Fulana',email:''}),null)
+ for(const ruim of ['dpo','dpo@exemplo','a@b.c?subject=x','"x"@a.com','a b@c.com','javascript:alert(1)@a.com'])
+  assert.equal(p.encarregado({nome:'Fulana',email:ruim}),null,ruim)
+ assert.equal(p.encarregado({nome:'x'.repeat(121),email:'dpo@exemplo.org'}),null)
+})

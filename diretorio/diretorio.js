@@ -75,4 +75,5 @@
  if(form.elements.uf.selectedIndex<0)form.elements.uf.value=''
  pagina=Math.max(1,Number.parseInt(busca.get('page'),10)||1)
  buscar(true)
+ aspiePublico.carregarEncarregado(aspieApi)
 })()

@@ -84,6 +84,7 @@ const aspieTextosLegais=(()=>{
   }catch(e){erro(e.message)}
  }
  carregar()
+ P.carregarEncarregado(api)
  addEventListener('hashchange',irParaAncora)
  return publico
 })()

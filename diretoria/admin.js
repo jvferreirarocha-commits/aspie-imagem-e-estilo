@@ -120,7 +120,8 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
    '<div class="adpair">'+input('WhatsApp de suporte com DDD','contato.whatsapp',c.contato?.whatsapp,'required maxlength="18" inputmode="tel"')+input('Instagram','contato.instagram','@'+(c.contato?.instagram||''),'required maxlength="31"')+'</div>'
     +input('E-mail de contato','contato.email',c.contato?.email,'required type="email" maxlength="120"')
     +input('Prazo para responder pedidos LGPD (dias)','lgpd.meta_dias',c.lgpd?.meta_dias,'required type="number" min="1" max="365"')
-    +hint('O contato aparece no site e na área do associado. O prazo LGPD conta a partir da data do pedido.')]
+    +(c.lgpd&&'encarregado_nome' in c.lgpd?'<div class="adpair">'+input('Encarregado de dados (nome)','lgpd.encarregado_nome',c.lgpd.encarregado_nome,'maxlength="120" autocomplete="off"')+input('E-mail do encarregado','lgpd.encarregado_email',c.lgpd.encarregado_email,'type="email" maxlength="120" autocomplete="off"')+'</div>':'')
+    +hint('O contato aparece no site e na área do associado. O prazo LGPD conta a partir da data do pedido. O encarregado aparece no rodapé do site e na política de privacidade; em branco, o rodapé não mostra.')]
   panel.innerHTML='<section><h2>'+tabs[i]+'</h2><form class="adform">'+forms[i]+(edita?'':soLeitura)+footer()+'</form></section>'
   const form=panel.querySelector('form')
   const topics=(c.aulas?.categorias||[]).map(x=>({nome:x.nome,ativa:!!x.ativa}))
@@ -182,6 +183,11 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
     if(!/^\d{10,11}$/.test(whatsapp))return invalid(f['contato.whatsapp'],'Informe o DDD e o telefone.')
     if(!/^[\w.]{1,30}$/.test(instagram))return invalid(f['contato.instagram'],'Use letras, números, _ e ponto, até 30 caracteres.')
     depois={contato:{whatsapp,instagram,email:v('contato.email')},lgpd:{meta_dias:+v('lgpd.meta_dias')}}
+    if(f['lgpd.encarregado_nome']){
+     const nome=v('lgpd.encarregado_nome'),email=v('lgpd.encarregado_email')
+     if(!nome!==!email)return invalid(f[nome?'lgpd.encarregado_email':'lgpd.encarregado_nome'],'Preencha o nome e o e-mail do encarregado, ou deixe os dois em branco.')
+     depois={...depois,lgpd:{...depois.lgpd,encarregado_nome:nome||null,encarregado_email:email||null}}
+    }
    }
    const mudou=G.mudancas(c,depois)
    if(!Object.keys(mudou).length)return notice('Nenhuma alteração para salvar.')
