@@ -132,7 +132,8 @@ const aspieSolicitacao=(()=>{
   try{r=await aspieApi.post(URL_MINHA+'/pagamento')}
   catch(erro){
    if(erro.status===409){carregar();throw erro}
-   if(erro.status===503)throw new Error('O pagamento está temporariamente indisponível. Tente de novo em alguns minutos.')
+   // Texto fixo, igual ao da API: o 503 do modo de manutenção do Laravel vem em inglês.
+   if(erro.status===503)throw new Error('O pagamento está temporariamente indisponível. Tente de novo em alguns minutos. Se continuar, fale com a ASPIE.')
    throw erro
   }
   const url=urlSegura(r?.data?.pagamentoUrl,location.origin)
