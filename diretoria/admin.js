@@ -220,7 +220,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
     if(cobra&&!(anual>0))return invalid(f.precoAnual,'Informe um valor positivo, como 499,90.')
     if(cobra&&!(mensal>0))return invalid(f.precoMensal,'Informe um valor positivo, como 49,90.')
     const documentos=[...form.querySelectorAll('[name=doc]:checked')].map(x=>x.value)
-    if(exige&&!documentos.length){notice('Escolha ao menos um documento.');return false}
+    if(exige&&!documentos.length){form.querySelector('[role=alert]').textContent='Escolha ao menos um documento.';form.querySelector('[name=doc]')?.focus();return false}
     const checklist=G.linhas(f.checklist.value)
     if(checklist.length>10||checklist.some(x=>x.length>120))return invalid(f.checklist,'Até 10 itens de até 120 caracteres.')
     const dados={nome:f.nome.value.trim(),cobra,precoAnual:cobra?anual:0,precoMensal:cobra?mensal:0,exigeDocumento:exige,documentos:exige?documentos:[],checklist,ativo:f.ativo.checked}
@@ -236,7 +236,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   if(apagar)apagar.onclick=async()=>{
    if(!confirm('Apagar a modalidade '+m.nome+'? Ela não está em uso.'))return
    try{await api.delete('/api/diretoria/modalidades/'+m.id);modal.close();settings(0);notice('Modalidade apagada.')}
-   catch(erro){notice(erro.message)}
+   catch(erro){form.querySelector('[role=alert]').textContent=erro.message}
   }
  }
 
