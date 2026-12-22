@@ -51,18 +51,20 @@ function setupSiteEditor({$,show,modal,content}){
   if(s.publicado!==undefined){const l={...live};if(s.publicado)l[s.secao]=s.publicado;else delete l[s.secao];live=l}
  }
  function say(text){const el=root.querySelector('.pgstatus');if(el)el.textContent=text}
+ // Depois de redesenhar, o foco vai para o status da seção (com diálogo aberto, só depois que ele fechar).
+ function focusStatus(){if(!modal.open)K.focar(root.querySelector('.pgstatus'))}
  // Salva o rascunho da seção na API. Devolve true ou a mensagem de erro.
  async function save(id,next){
   say('Salvando…')
   try{
    const r=await A.put(base+'/secoes/'+id,{conteudo:JSON.stringify(next)===JSON.stringify(originals[id])?null:next})
-   keep(r.data);draw();return true
+   keep(r.data);draw();focusStatus();return true
   }catch(err){say(err.message);return err.message}
  }
  function leaveForm(){
   return !root.querySelector('form[data-dirty]')||confirm('Descartar a edição ainda não salva?')
  }
- function select(id){if(!leaveForm())return;selected=id;tab=groups[id]?1:0;draw();$('main').scrollTop=0}
+ function select(id){if(!leaveForm())return;selected=id;tab=groups[id]?1:0;draw();$('main').scrollTop=0;K.focar(root.querySelector('[data-section][aria-pressed=true]'))}
  function route(){
   const active=location.hash==='#pagina'
   root.hidden=!active
@@ -77,7 +79,7 @@ function setupSiteEditor({$,show,modal,content}){
  }
  function draw(){
   const id=selected,[name,,,labels,photo]=C.schema[id],pending=changed(),x=get(id),group=groups[id]
-  const menu=plan=>keys.filter(k=>C.isPlan(k)===plan).map(k=>`<button data-section="${k}" aria-pressed="${k===id}">${C.schema[k][0]}${pending.includes(k)?'<i aria-label="Alterada"></i>':''}<span>›</span></button>`).join('')
+  const menu=plan=>keys.filter(k=>C.isPlan(k)===plan).map(k=>`<button type="button" data-section="${k}" aria-pressed="${k===id}"${pending.includes(k)?` aria-label="${C.schema[k][0]}, alterada"`:''}>${C.schema[k][0]}${pending.includes(k)?'<i aria-hidden="true"></i>':''}<span aria-hidden="true">›</span></button>`).join('')
   root.innerHTML=`<div class="pghead"><div><div class="label">Conteúdo institucional</div><h2>Página do site</h2></div>
    <div class="pgtools">${btn('Pré-visualizar','preview','eye')}${btn('Publicar alterações'+(pending.length?' · '+pending.length:''),'publish blue')}</div></div>
    <div class="pggrid"><div class="pgnav"><div class="label">Página inicial</div>${menu(false)}<div class="label">Planos</div>${menu(true)}</div>
@@ -89,16 +91,22 @@ function setupSiteEditor({$,show,modal,content}){
   if(selectedButton.parentElement.scrollWidth>selectedButton.parentElement.clientWidth)selectedButton.parentElement.scrollLeft=selectedButton.offsetLeft-16
   root.querySelector('.publish').disabled=!pending.length
   root.querySelector('.publish').onclick=()=>publish(pending)
-  root.querySelector('.preview').onclick=()=>{const f=root.querySelector('form');if(f?.dataset.dirty){f.requestSubmit();if(f.isConnected)return}preview()}
+  root.querySelector('.preview').onclick=async()=>{
+   const f=root.querySelector('form')
+   // "Salvar e visualizar": a prévia só abre depois que o rascunho foi salvo.
+   if(f?.dataset.dirty){f.saving=null;f.requestSubmit();if(!f.saving||await f.saving!==true)return}
+   preview()
+  }
   if(root.querySelector('.discard'))root.querySelector('.discard').onclick=async()=>{
    if(!confirm('Descartar o rascunho de '+name+'?'))return
    // Seção nunca salva na API (só difere do HTML no painel) não tem rascunho para descartar.
    if(!draft[id])return save(id,live[id]||originals[id])
    say('Descartando…')
    try{keep((await A.delete(base+'/secoes/'+id+'/rascunho')).data);draw()}catch(err){say(err.message)}
+   focusStatus()
   }
   root.querySelectorAll('.pgtabs button').forEach(b=>{
-   const i=Number(b.classList.contains('collection'));b.setAttribute('aria-pressed',tab===i);b.onclick=()=>{if(leaveForm()){tab=i;draw()}}
+   const i=Number(b.classList.contains('collection'));b.setAttribute('aria-pressed',tab===i);b.onclick=()=>{if(leaveForm()){tab=i;draw();K.focar(root.querySelector('.pgtabs [aria-pressed=true]'))}}
   })
   if(tab&&group)list(id,x,group)
   else{
@@ -114,11 +122,14 @@ function setupSiteEditor({$,show,modal,content}){
   const go=content.querySelector('button'),msg=content.querySelector('[role=status]')
   go.onclick=async()=>{
    go.disabled=true;msg.textContent='Publicando…'
-   try{(await A.post(base+'/publicar',{secoes:ids})).data.forEach(keep);modal.close();draw();say('Publicado no site.')}
+   try{(await A.post(base+'/publicar',{secoes:ids})).data.forEach(keep);modal.close();draw();say('Publicado no site.');focusStatus()}
    catch(err){msg.textContent=err.message;go.disabled=false}
   }
  }
- function preview(){
+ async function preview(){
+  // A prévia (iframe) não mostra erro: confere antes, pelo cliente da API (401 leva ao login), para não exibir o publicado como se fosse o rascunho.
+  // shortcut: a prévia é buscada duas vezes (aqui e no iframe); tirar quando conteudo.js avisar o erro dentro da prévia.
+  try{await A.get(base+'/previa')}catch(err){say('Não foi possível abrir a prévia. '+err.message);focusStatus();return}
   const dlg=document.createElement('dialog');dlg.className='pgpreview'
   dlg.innerHTML='<div class="pghead"><b>Prévia · '+C.schema[selected][0]+'</b><div class="pgtools">'+btn('Computador','wide')+btn('Celular','phone')+btn('Fechar ×','blue')+'</div></div><iframe title="Prévia do site"></iframe>'
   document.body.append(dlg)
@@ -235,7 +246,7 @@ function setupSiteEditor({$,show,modal,content}){
     if(!v[k]){msg.textContent='Preencha o campo '+fields[k]+'.';return}
    }
    submit.disabled=true
-   commit(v).then(ok=>{submit.disabled=false;if(ok!==true)msg.textContent=ok;else if(dialog)modal.close()})
+   f.saving=commit(v).then(ok=>{submit.disabled=false;if(ok!==true)msg.textContent=ok;else if(dialog){modal.close();focusStatus()}return ok})
   }
  }
  addEventListener('hashchange',route);route()
