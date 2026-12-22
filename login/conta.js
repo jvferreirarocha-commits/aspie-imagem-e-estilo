@@ -1,4 +1,4 @@
-// Telas da conta no estilo do login: recuperar senha, nova senha (link do e-mail), aceitar convite,
+// Telas da conta no estilo do login: recuperar senha, nova senha (link do e-mail), aceitar convite, criar senha (associada),
 // confirmar e-mail (link assinado) e alterar senha logado. A página diz qual é em <body data-conta>.
 const aspieConta=(()=>{
  // Mesma regra da API (mínimo 8, com letra e número), para avisar antes de enviar.
@@ -93,6 +93,15 @@ const aspieConta=(()=>{
    enviar($('form'),async dados=>{
     await aspieApi.post('/api/auth/aceitar-convite',{token,nome:dados.nome.trim(),senha:dados.senha,senhaConfirmacao:dados.senhaConfirmacao})
     location.replace(login+'?convite=1')
+   })
+  },
+  // Convite de acesso da associada cadastrada pela diretoria (e-mail com /login/definir-senha/?token=...).
+  definir(){
+   const token=params.get('token')
+   if(!token){say('Este link está incompleto. Abra o link do e-mail de novo.');$('form').hidden=true;return}
+   enviar($('form'),async dados=>{
+    await aspieApi.post('/api/publico/associadas/definir-senha',{token,senha:dados.senha,senhaConfirmacao:dados.senhaConfirmacao})
+    location.replace(login+'?senha=1')
    })
   },
   async confirmar(){

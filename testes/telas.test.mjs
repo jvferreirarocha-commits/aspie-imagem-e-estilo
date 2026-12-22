@@ -115,7 +115,7 @@ test('alterar senha: se a conferência da sessão falha, o botão volta e o erro
 })
 
 test('link de nova senha e de convite: tira token e e-mail da barra de endereço', ()=>{
- for(const conta of ['recuperar','convite']){
+ for(const conta of ['recuperar','convite','definir']){
   const {form}=formulario()
   const el={hidden:false,textContent:'',before(){},querySelector:()=>({before(){}}),classList:{toggle(){}}}
   const n=navegador({conta,busca:'?token=abc&email=ana%40exemplo.com',elementos:{'form':form,'#pedir':form,'#nova':{...form,...el},'#error':el,'h1':el,'.lead':el}})
@@ -123,4 +123,19 @@ test('link de nova senha e de convite: tira token e e-mail da barra de endereço
   n.rodar('login/conta.js')
   assert.deepEqual(n.estados,['/pagina/'],conta)
  }
+})
+
+test('criar senha da associada: envia o token do link para definir-senha e vai para o login', async()=>{
+ const {form}=formulario()
+ const pedidos=[],aviso={textContent:'',classList:{toggle(){}}}
+ const n=navegador({conta:'definir',elementos:{'form':form,'#error':aviso},api:{post:async(url,dados)=>{pedidos.push([url,dados]);return {}}}})
+ n.ctx.location.search='?token=abc'
+ n.ctx.location.pathname='/login/definir-senha/'
+ n.rodar('login/conta.js')
+ assert.deepEqual(n.estados,['/login/definir-senha/'])
+ form.querySelector=s=>s==='[name=senha]'?{value:'senha1234'}:s==='[name=senhaConfirmacao]'?{value:'senha1234'}:s==='.submit'?{disabled:false}:null
+ form.querySelectorAll=s=>s==='input[name]'?[{name:'senha',value:'senha1234'},{name:'senhaConfirmacao',value:'senha1234'}]:[]
+ await form.onsubmit({preventDefault(){}})
+ assert.equal(JSON.stringify(pedidos),JSON.stringify([['/api/publico/associadas/definir-senha',{token:'abc',senha:'senha1234',senhaConfirmacao:'senha1234'}]]))
+ assert.deepEqual(n.idas,['http://localhost/login/?senha=1'])
 })
