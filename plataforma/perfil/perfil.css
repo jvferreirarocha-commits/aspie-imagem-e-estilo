@@ -73,3 +73,21 @@ small{font-size:.82rem}
 #saveAddress,.ready:hover{background:#104faf;color:white}
 #addressForm footer{margin-top:16px}
 @media(min-width:761px){aside{position:sticky;top:clamp(12px,1.35vw,28px);height:calc(100svh - 2 * clamp(12px,1.35vw,28px));min-height:500px}}
+.row .valor{display:inline;font:inherit;color:inherit;margin:0}
+.link{width:auto;height:auto;border-radius:20px;padding:6px 12px;margin:8px auto 0;font-size:.875rem;display:flex}
+#emailPending{text-align:left;margin:2px 0 8px;color:#104faf}
+#emailPending:empty{display:none}
+[aria-invalid=true]{box-shadow:0 2px #b3261e!important;outline-color:#b3261e}
+#directory label{margin:0;cursor:pointer;flex:1}
+#directory label span{font:inherit;color:#102441;margin:0}
+#directory small{margin:4px 0 0}
+#directory input{appearance:none;flex:none;width:52px;height:30px;border-radius:30px;background:#c9ced6;position:relative;cursor:pointer;box-shadow:none;transition:background .2s}
+#directory input:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #071e4140;transition:transform .2s}
+#directory input:checked{background:#104faf}
+#directory input:checked:after{transform:translateX(22px)}
+#directory input:focus-visible{outline:2px solid #104faf;outline-offset:3px}
+#directory input:disabled{opacity:.6}
+#confirmPassword{text-align:left;margin-top:8px}
+#confirmPassword input{height:44px;padding:0 11px;background:#fff;border:1px solid #10244140;border-radius:12px;box-shadow:none}
+#confirmPassword input:focus{outline:2px solid #104faf}
+@media(prefers-reduced-motion:reduce){#directory input,#directory input:after{transition:none}}

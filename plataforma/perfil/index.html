@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Editar perfil | ASPIE</title>
-<link rel="stylesheet" href="perfil.css?v=54">
+<link rel="stylesheet" href="perfil.css?v=55">
 <link rel="stylesheet" href="../../endereco.css?v=54">
 <script defer src="../../api.js?v=1"></script>
 <script defer src="../../sessao.js?v=2" data-area="plataforma"></script>
-<script defer src="../../endereco.js?v=54"></script>
-<script defer src="perfil.js?v=76"></script>
+<script defer src="../conta.js?v=1"></script>
+<script defer src="../../endereco.js?v=55"></script>
+<script defer src="perfil.js?v=77"></script>
 </head>
 <body hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -35,18 +36,21 @@
 <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
 </button>
 <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+<button type="button" id="removePhoto" class="link" hidden>Remover foto</button>
 <div id="name"></div>
 <div id="nickname"></div>
 <div id="plan">Membro efetivo</div>
-<div class="row"><div><span>CPF</span>000.000.000-00</div><svg aria-hidden="true"><use href="#lock"/></svg></div>
+<div class="row"><div><span>CPF</span><span id="cpf" class="valor"></span></div><svg aria-hidden="true"><use href="#lock"/></svg></div>
 <div id="email"></div>
 <div id="tel"></div>
+<div id="skills"></div>
 <div class="row"><div><span id="addressLabel">Endereço</span><div id="addressText"></div></div>
 <button id="editAddress" aria-controls="addressForm" aria-expanded="false"><svg aria-hidden="true"><use href="#pen"/></svg></button></div>
 <form id="addressForm" hidden>
 <div id="profileAddress"></div>
 <footer><button type="button" id="cancelAddress"></button><button id="saveAddress" type="submit"></button></footer>
 </form>
+<div class="row" id="directory"><label for="directoryInput"><span id="directoryLabel">Aparecer no diretório público</span><small id="directoryHint">Mostra nome, modalidade, cidade e especialidades. Nunca e-mail, telefone ou CPF.</small></label><input type="checkbox" role="switch" id="directoryInput"></div>
 <p id="status" role="status"></p>
 </div>
 </section>
@@ -55,6 +59,7 @@
 <svg class="badge"><use href="#check"/></svg>
 <h2 id="question"></h2><b id="newValue"></b>
 <p id="card"></p>
+<div id="confirmPassword" hidden><label for="password">Senha atual</label><input type="password" id="password" autocomplete="current-password" maxlength="255"></div>
 <footer><button id="discard" autofocus>Descartar</button><button id="save">Confirmar</button></footer>
 </dialog>
 </body></html>

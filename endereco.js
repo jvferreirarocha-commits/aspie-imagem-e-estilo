@@ -61,6 +61,7 @@ function addressFields(root){
     status.textContent=tr('Confira o CEP ou digite a rua.','Check the postal code or enter the street.','Revisa el código o escribe la calle.')
    }else{
     auto=street.value=data.logradouro
+    root.dispatchEvent(new CustomEvent('viacep',{detail:data}))
     status.textContent=[data.bairro,data.localidade,data.uf].filter(Boolean).join(' · ')
    }
   }catch{
