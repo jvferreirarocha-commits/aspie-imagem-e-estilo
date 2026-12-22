@@ -55,13 +55,12 @@ const aspieConta=(()=>{
  const paginas={
   recuperar(){
    const token=params.get('token'),email=params.get('email')
-   if(!token||!email){
-    enviar($('#pedir'),async dados=>{
-     const r=await aspieApi.post('/api/auth/esqueci-senha',{email:dados.email.trim()})
-     say(r.message,true)
-    })
-    return
-   }
+   // O pedido de link fica ligado também com token: o link vencido volta para ele.
+   enviar($('#pedir'),async dados=>{
+    const r=await aspieApi.post('/api/auth/esqueci-senha',{email:dados.email.trim()})
+    say(r.message,true)
+   })
+   if(!token||!email)return
    const nova=$('#nova')
    $('#pedir').hidden=true
    nova.hidden=false

@@ -97,11 +97,11 @@ test('sair com conta bloqueada (403) sai mesmo; outro erro avisa e fica', async(
 })
 
 test('dados pessoais do localStorage somem no logout e quando outra pessoa entra', async()=>{
- const local={'aspie-demo-nickname':'{"value":"Aninha"}','aspie-demo-tel':'x','aspie-demo-note-01.12.2026':'nota','aspie:mensagens:1':'[]','aspie:admin:config':'{}','aspie-lang':'es'}
+ const local={'aspie-demo-nickname':'{"value":"Aninha"}','aspie-demo-tel':'x','aspie-demo-note-01.12.2026':'nota','aspie:mensagens:1':'[]','aspie:002:members:v1':'{}','aspie-demo-text':'18','aspie-lang':'es'}
  const n=navegador({local})
  n.rodar('sessao.js')
  vm.runInContext('aspieSessao.guardar('+JSON.stringify(ana)+')',n.ctx)
- assert.deepEqual([...n.ctx.localStorage.mapa.keys()].sort(),['aspie-dono','aspie-lang','aspie:admin:config'])
+ assert.deepEqual([...n.ctx.localStorage.mapa.keys()].sort(),['aspie-demo-text','aspie-dono','aspie-lang'])
  // Mesma pessoa de novo (ex.: /api/auth/eu atualizou o cache): não apaga o que ela salvou.
  n.ctx.localStorage.setItem('aspie-demo-photo','foto')
  vm.runInContext('aspieSessao.guardar('+JSON.stringify({...ana,nome:'Ana L.'})+')',n.ctx)
@@ -109,7 +109,7 @@ test('dados pessoais do localStorage somem no logout e quando outra pessoa entra
  await vm.runInContext('aspieSessao.sair()',n.ctx)
  assert.equal(n.ctx.localStorage.getItem('aspie-demo-photo'),null)
  assert.equal(n.ctx.localStorage.getItem('aspie-dono'),null)
- assert.equal(n.ctx.localStorage.getItem('aspie:admin:config'),'{}')
+ assert.equal(n.ctx.localStorage.getItem('aspie-demo-text'),'18')
 })
 
 function formulario(){
