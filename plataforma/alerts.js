@@ -136,10 +136,10 @@ const alertsControl=(()=>{
    estado.textContent=t('Não foi possível carregar as notificações. ','Unable to load notifications. ','No se pudieron cargar las notificaciones. ')+falha.message
   }finally{lista.removeAttribute('aria-busy');bellLabel();semLocais()}
  }
- // Com notificações da API, o "Nenhuma notificação" do <p> das telas locais sobraria: some enquanto ele não tiver aviso.
+ // O <p> só mostra avisos locais (aulas, revistas): sem eles, o "Nenhuma notificação" dele repetiria o da lista da API.
  function semLocais(){
   const p=painel.querySelector(':scope>p')
-  if(p)p.style.display=lista.children.length&&!p.querySelector('a')?'none':''
+  if(p)p.style.display=p.querySelector('a')?'':'none'
  }
  if(bell&&painel&&!board){
   lista=document.createElement('ul')

@@ -32,3 +32,4 @@
 #avisos-todas{width:auto;height:auto;margin-top:8px;padding:8px 12px;border-radius:20px;font-size:.86rem;color:#104faf}
 .alerts-erro{color:#b3261e;font-size:.88rem}
 .alerts-erro:empty{display:none}
+#avisos-todas[hidden]{display:none}
