@@ -94,3 +94,36 @@ test('álbum e benefício da API no formato das telas', ()=>{
  assert.deepEqual(c.beneficio({id:1,texts:['pt','es','en']}).texts,['pt','en','es'])
  assert.deepEqual(c.beneficio({id:1}).texts,['','',''])
 })
+
+test('salvar em fila: um por vez, com o estado da hora em que sai, e só o último vale', async()=>{
+ const enviados=[],soltar=[]
+ const enviar=dados=>new Promise((ok,falha)=>{enviados.push(dados);soltar.push({ok,falha})})
+ const salvar=c.salvarEmFila(enviar)
+ const espera=()=>new Promise(r=>setImmediate(r))
+ let estado=1
+ const a=salvar(()=>estado)
+ await espera()
+ estado=2
+ const b=salvar(()=>estado)
+ estado=3
+ await espera()
+ assert.deepEqual(enviados,[1],'o segundo espera o primeiro')
+ soltar[0].ok('r1')
+ assert.deepEqual(await a,{ok:true,valor:'r1',ultimo:false})
+ await espera()
+ assert.deepEqual(enviados,[1,3],'o segundo sai com o estado mais novo')
+ const erro=new Error('x')
+ soltar[1].falha(erro)
+ assert.deepEqual(await b,{ok:false,erro,ultimo:true})
+})
+
+test('anexo de mensagem vira link seguro com nome e tamanho', ()=>{
+ const origem='http://localhost:8095/plataforma/'
+ assert.deepEqual(c.anexoLink({nome:'comprovante.pdf',tamanho:20480,url:'/api/arquivos/9?expires=1&signature=x'},origem),{href:'http://localhost:8095/api/arquivos/9?expires=1&signature=x',texto:'comprovante.pdf · 20 KB'})
+ assert.equal(c.anexoLink({nome:'a',url:'https://cdn.exemplo.com/a.pdf'},origem).texto,'a')
+ assert.equal(c.anexoLink({nome:'a',url:'javascript:alert(1)'},origem),null)
+ assert.equal(c.anexoLink({nome:'a',url:'http://outro.com/a'},origem),null)
+ assert.equal(c.anexoLink({nome:'a',url:'https://u:p@outro.com/a'},origem),null)
+ assert.equal(c.anexoLink(null,origem),null)
+ assert.equal(c.tamanho(1572864),'1.5 MB')
+})

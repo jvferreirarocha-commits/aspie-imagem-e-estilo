@@ -78,7 +78,33 @@ const aspieConteudo=(()=>{
   return {...b,logo:b.logo?.url||'',texts:[pt,en,es]}
  }
 
- const publico={todas,duracao,aula,posicaoPermitida,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao}
+ // Salva em fila: um pedido por vez, cada um com o estado da hora em que sai (o PUT troca o objeto inteiro).
+ // ultimo=true só na resposta do último pedido da fila: as anteriores não devem sobrescrever mudanças mais novas.
+ function salvarEmFila(enviar){
+  let fila=Promise.resolve(),pendentes=0
+  return estadoAtual=>{
+   pendentes++
+   const vez=fila.then(()=>enviar(estadoAtual())).then(valor=>({ok:true,valor}),erro=>({ok:false,erro}))
+    .then(r=>{pendentes--;return {...r,ultimo:pendentes===0}})
+   fila=vez
+   return vez
+  }
+ }
+
+ // 20480 -> "20 KB"; 1572864 -> "1.5 MB".
+ const tamanho=b=>{const n=Number(b)||0;return n<1048576?Math.max(1,Math.ceil(n/1024))+' KB':(n/1048576).toFixed(1)+' MB'}
+
+ // Anexo de mensagem da API ({nome, tamanho, url}) para o link da tela; só https ou o próprio site.
+ function anexoLink(anexo,origem){
+  if(!anexo?.url)return null
+  try{
+   const u=new URL(anexo.url,origem)
+   if(u.username||u.password||!(u.protocol==='https:'||u.origin===new URL(origem).origin))return null
+   return {href:u.href,texto:(anexo.nome||'Anexo')+(anexo.tamanho?' · '+tamanho(anexo.tamanho):'')}
+  }catch{return null}
+ }
+
+ const publico={todas,duracao,aula,posicaoPermitida,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao,salvarEmFila,tamanho,anexoLink}
  if(typeof window!=='object')return publico
  const get=url=>aspieApi.get(url)
  return {...publico,lista:url=>todas(get,url)}
