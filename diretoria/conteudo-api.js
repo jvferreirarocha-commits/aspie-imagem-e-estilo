@@ -32,7 +32,8 @@ const aspieConteudo=(()=>{
  function beneficio(x){
   const campos=['name','address','site','instagram','whatsapp','email','usage','expires','code']
   const saida=Object.fromEntries(campos.map(k=>[k,String(x[k]??'').trim()]))
-  const desconto=Number(x.discount)
+  // Campo vazio vira null (Number('') daria 0, que a API recusa).
+  const texto=String(x.discount??'').trim(),desconto=texto===''?NaN:Number(texto)
   return {...saida,texts:[0,1,2].map(i=>String(x.texts?.[i]??'').trim()),logo:x.logo?.id??null,
    discount:Number.isFinite(desconto)?desconto:null,notify:!!x.notify}
  }
@@ -111,6 +112,13 @@ const aspieConteudo=(()=>{
   raiz.append(b)
  }
 
- return {todas,registro,novidade,beneficio,edicao,conteudoEdicao,secoes,ordemDasFotos,fotosNovas,voucher,reduzir,enviar,estado}
+ // Depois de redesenhar a tela, o foco volta a um ponto conhecido (o status é lido pelo leitor de tela).
+ function focar(el){
+  if(!el)return
+  if(!el.matches('button,input,select,textarea,a[href]'))el.tabIndex=-1
+  el.focus()
+ }
+
+ return {todas,registro,novidade,beneficio,edicao,conteudoEdicao,secoes,ordemDasFotos,fotosNovas,voucher,reduzir,enviar,estado,focar}
 })()
 if(typeof module==='object')module.exports=aspieConteudo

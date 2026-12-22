@@ -42,6 +42,12 @@ test('benefício vai para a API com logo em id e desconto em número', ()=>{
  assert.equal(C.beneficio({...x,logo:null,discount:'abc'}).discount,null)
 })
 
+test('benefício com desconto vazio vai como null, não 0', ()=>{
+ for(const discount of ['','  ',undefined,null])assert.equal(C.beneficio({discount}).discount,null)
+ assert.equal(C.beneficio({discount:0}).discount,0)
+ assert.equal(C.beneficio({discount:' 20 '}).discount,20)
+})
+
 test('edição da revista: rascunho só quando não publicada ou alterada', ()=>{
  const r={id:3,rascunho:{title:'A'},publicado:{title:'A'},alterada:false,publicadoEm:'2026-12-01T00:00:00Z'}
  assert.equal(C.edicao(r).draft,null)
