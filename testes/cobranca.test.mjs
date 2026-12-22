@@ -79,3 +79,46 @@ test('sem chave do Asaas (503) mostra a mensagem clara, e só falha temporária 
  assert.equal(c.repetivel({status:422}),false)
  assert.equal(c.repetivel({status:404}),false)
 })
+
+// DOM mínimo: foco só vai para o que o index.html deixa focar (botão, campo, link ou tabindex) e cai no body se o elemento some.
+import {readFileSync} from 'node:fs'
+import vm from 'node:vm'
+function pagina(get){
+ const html=readFileSync(new URL('../cobranca/index.html',import.meta.url),'utf8')
+ const focaveis=new Set([...html.matchAll(/<(\w+)([^>]*\bid="([^"]+)"[^>]*)>/g)].filter(([,tag,attrs])=>/^(button|input|a)$/.test(tag)||/tabindex=/.test(attrs)).map(m=>m[3]))
+ const els=new Map(),body={id:'body'}
+ const document={body,activeElement:body,title:'',getElementById:id=>{
+  if(!els.has(id)){
+   let hidden=false
+   const e={id,textContent:'',value:'',classList:{toggle(){}},replaceChildren(){},querySelectorAll:()=>[],querySelector:()=>({}),
+    focus(){if(focaveis.has(id)&&!e.hidden)document.activeElement=e}}
+   Object.defineProperty(e,'hidden',{get:()=>hidden,set:v=>{hidden=v;if(v&&document.activeElement===e)document.activeElement=body}})
+   els.set(id,e)
+  }
+  return els.get(id)
+ }}
+ const ctx={document,location:{pathname:'/cobranca/',search:'?codigo='+CODIGO,hash:''},history:{replaceState(){}},URL,URLSearchParams,aspieApi:{get,post:async()=>({})}}
+ ctx.window=ctx
+ vm.createContext(ctx)
+ vm.runInContext(readFileSync(new URL('../cobranca/cobranca.js',import.meta.url),'utf8'),ctx)
+ return {document,el:document.getElementById}
+}
+const esperar=()=>new Promise(r=>setTimeout(r,0))
+
+test('"Tentar de novo" some sem jogar o foco no body (WCAG 2.4.3)', async()=>{
+ let falhas=2
+ const p=pagina(async()=>{if(falhas-->0)throw Object.assign(new Error('x'),{status:503});return {data:{status:'pago'}}})
+ await esperar()
+ const tentar=p.el('tentar')
+ assert.equal(tentar.hidden,false)
+ tentar.focus()
+ const clique=tentar.onclick()
+ assert.equal(tentar.hidden,true)
+ assert.notEqual(p.document.activeElement,p.document.body)
+ await clique;await esperar()
+ assert.equal(tentar.hidden,false,'falhou de novo: o botão volta')
+ tentar.focus()
+ await tentar.onclick();await esperar()
+ assert.notEqual(p.document.activeElement,p.document.body)
+ assert.equal(p.el('lead').textContent,'Esta cobrança já foi paga. Obrigado!')
+})

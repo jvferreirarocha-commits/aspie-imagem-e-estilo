@@ -119,7 +119,8 @@ const aspieCobranca=(()=>{
  function falhar(erro,repetir){
   avisar(mensagem(erro),false,true)
   tentar.hidden=!repetivel(erro)
-  tentar.onclick=async()=>{tentar.hidden=true;avisar('');await repetir()}
+  // Foco no lead antes de esconder o botão focado: sem isso o foco cai no body (WCAG 2.4.3).
+  tentar.onclick=async()=>{lead.focus();tentar.hidden=true;avisar('');await repetir()}
  }
 
  async function confirmar(){

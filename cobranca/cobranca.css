@@ -6,7 +6,7 @@
 #resumo dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 #aviso:not(:empty){margin:0 0 16px;font-size:.98rem;color:#8b372a}
 #aviso.ok{color:#1f5f3a}
-#aviso:focus{outline:none}
+#aviso:focus,#lead:focus{outline:none}
 #tentar{margin-bottom:16px}
 #pagamento{display:grid;gap:14px;text-align:left}
 #pagamento h2{font:400 1.7rem/1.2 Playfair,Georgia,serif;margin:0}
