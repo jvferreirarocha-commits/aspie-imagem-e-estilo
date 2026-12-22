@@ -46,7 +46,7 @@ const aspieSessao=(()=>{
 
  // Dados pessoais que as telas de demonstração guardam no localStorage (perfil, foto, notas, mensagens).
  // O localStorage é do navegador, não da conta: some no logout e quando outra pessoa entra.
- const chavePessoal=k=>k.startsWith('aspie-demo-')||k==='aspie:mensagens:1'||k==='aspie:002:board:1:photo'
+ const chavePessoal=k=>k.startsWith('aspie-demo-')||k==='aspie:mensagens:1'||k.startsWith('aspie:002:board:1')
 
  const publico={estadoSessao,destino,podeVer,podeEditar,primeiroNome,iniciais,numeroFormatado,indiceModalidade,semAcesso,chavePessoal}
  if(typeof window!=='object')return publico

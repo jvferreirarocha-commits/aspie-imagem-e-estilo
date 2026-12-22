@@ -111,7 +111,8 @@ for(let n=0;n<22;n++){
 }
 const key='aspie:002:board:1'
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}}
-const state={done:[],reminders:{},drafts:[],...read(key)}
+// Rascunhos antigos da demonstração. A chave some no logout e na troca de conta (aspieSessao.chavePessoal).
+const state={drafts:read(key).drafts||[]}
 function save(){localStorage.setItem(key,JSON.stringify(state));render()}
 function add(parent,tag,value,cls){
  const el=document.createElement(tag)
@@ -236,7 +237,7 @@ document.fonts.ready.then(()=>{
 add($('#date'),'span',cap(month)+t(' de ',' ',' de ')+now.getFullYear())
 // Números do painel, vindos da API. null = carregando ou sem permissão para ver.
 const G=aspieGestao,ver=m=>aspieSessao.podeVer(pessoa,m)
-const painel={resumo:null,fila:[null,null,null],prazoLgpd:null,parados:null,erroParados:''}
+const painel={carregando:true,resumo:null,erroResumo:'',fila:[null,null,null],erroFila:false,prazoLgpd:null,parados:null,erroParados:''}
 if(!ver('associados'))$('.card').hidden=true
 if(!ver('solicitacoes'))$('#tabs').parentElement.hidden=true
 $('#stalled').setAttribute('aria-live','polite')
@@ -249,7 +250,10 @@ async function carregarPainel(){
   pedir(ver('administracao'),'/api/diretoria/lgpd?per_page=100'),
   pedir(ver('solicitacoes'),'/api/diretoria/cadastros-parados')
  ])
+ painel.carregando=false
  painel.resumo=resumo.r?.data||null
+ painel.erroResumo=resumo.erro?t('Não foi possível carregar os indicadores. ','Could not load the indicators. ','No se pudieron cargar los indicadores. ')+resumo.erro.message:''
+ painel.erroFila=[analise,corrigidos,lgpd].some(x=>x.erro)
  painel.fila=[analise.r?.meta?.total??null,corrigidos.r?.meta?.total??null,lgpd.r?(lgpd.r.meta?.total??lgpd.r.data.length):null]
  painel.prazoLgpd=G.proximoPrazo(lgpd.r?.data)
  painel.parados=parados.r?.data||null
@@ -278,7 +282,12 @@ function drawQueue(target){
   const b=button(target,'',()=>queue(i),'')
   add(b,'b',count);add(b,'span',label)
  })
- if(!target.children.length)add(target,'p',t('Tudo em dia.','All caught up.','Todo al día.'))
+ // Falha na carga não pode parecer "Tudo em dia".
+ if(painel.erroFila){
+  add(target,'p',t('Não foi possível carregar as pendências.','Could not load pending tasks.','No se pudieron cargar los pendientes.'),'error').setAttribute('role','status')
+  button(target,t('Tentar de novo','Try again','Intentar de nuevo'),carregarPainel,'link')
+ }
+ if(!target.children.length)add(target,'p',painel.carregando?t('Carregando pendências…','Loading pending tasks…','Cargando pendientes…'):t('Tudo em dia.','All caught up.','Todo al día.'))
 }
 $('#bell').onclick=()=>{show(t('Pendências do dia','Today’s tasks','Pendientes de hoy'));drawQueue(add(content,'div',null,'pending'))}
 const directory=setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel:carregarPainel})
@@ -291,6 +300,9 @@ function indicadores(){
  $('.growth').lastChild.textContent=(r?r.novosNoMes:'—')+t(' novos no mês',' new this month',' nuevos este mes')
  $('#peopleSub b').textContent=painel.fila[0]||''
  $('#peopleSub b').hidden=!painel.fila[0]
+ let aviso=$('.card .erroResumo')
+ if(painel.erroResumo&&!aviso){aviso=add($('.card'),'p',null,'error erroResumo');aviso.setAttribute('role','status')}
+ if(aviso)aviso.textContent=painel.erroResumo
 }
 let tab=0
 function registrations(){
@@ -326,8 +338,8 @@ function registrations(){
  }
 }
 function schedule(){
- const presence=read('aspie:000:aulas:1')
- const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c)+' · '+(({1:38,2:12,3:7}[c.id]||0)+Number(!!presence[c.id]?.yes))+t(' presenças',' confirmed',' asistencias'),detail:c.name+' · '+c.desc}))
+ // Sem número de presenças até a tela de aulas ler da API: o catálogo local tem contagens de exemplo.
+ const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c),detail:c.name+' · '+c.desc}))
  const A=aspieAgenda
  const meetings=A.visible(A.board).map(e=>({event:e.id,title:A.title(e),date:A.stamp(e),desc:[e.city||e.format,e.time].join(' · '),detail:e.about||e.place||e.format}))
  return [...lessons,...meetings].filter(c=>c.date>=new Date()).sort((a,b)=>a.date-b.date)
@@ -405,7 +417,13 @@ function drafts(){
 $('#drafts').onclick=drafts
 // Atalhos de criação só para quem edita o módulo: novidade, aula, evento, cobrança, associado.
 ;['novidades','aulas','calendario','financeiro','associados'].flatMap((m,i)=>aspieSessao.podeEditar(pessoa,m)?[i]:[]).forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":location.hash="novidades/nova",''))
-function render(){indicadores();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
+const bellLabel=$('#bell').getAttribute('aria-label')
+function bell(){
+ const total=queues.reduce((n,q,i)=>n+pending(i),0)
+ $('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&(total>0||painel.erroFila))
+ $('#bell').setAttribute('aria-label',bellLabel+(total?' · '+total:'')+(painel.erroFila?' · '+t('erro ao carregar','failed to load','error al cargar'):''))
+}
+function render(){indicadores();drawQueue($('#queue'));bell();registrations();events($('#events'));finance()}
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
 ledger.start()
 setupAdmin({$,show,modal,content,atualizarPainel:carregarPainel})
