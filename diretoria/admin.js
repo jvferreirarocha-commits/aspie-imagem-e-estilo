@@ -246,12 +246,13 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   const r=await carregar($('#adbody'),()=>Promise.all([api.get('/api/diretoria/cargos'),api.get('/api/diretoria/convites')]),()=>roles(i))
   if(!r)return
   const list=r[0].data,convites=r[1].data,role=list[i]||list[0],panel=split(list.map(x=>x.nome),i,roles)
-  const pode=edita&&!role.protegido
+  // O próprio cargo só a Presidência altera (a API recusa com 403).
+  const proprio=role.pessoas.some(p=>p.id===pessoa?.id),pode=edita&&!role.protegido&&!proprio
   const pendentes=convites.filter(c=>c.cargo?.id===role.id)
   panel.innerHTML=`<section><div class="adtop"><h2>${esc(role.nome)}</h2>${role.protegido?'<span class="adtag">Acesso integral</span>':pode?button('Renomear','edit'):''}</div>
   <form class="adform"><div class="admatrix" role="group" aria-label="Permissões de ${esc(role.nome)}"><div class="adperm adhead"><span>Módulo</span>${levels.map(s=>'<span>'+G.NIVEIS[s]+'</span>').join('')}</div>
   ${modules.map(m=>'<div class="adperm"><span>'+G.MODULOS[m]+'</span>'+levels.map(s=>`<label><input type="radio" name="${m}" value="${s}" aria-label="${G.MODULOS[m]} · ${G.NIVEIS[s]}" ${role.permissoes[m]===s?'checked':''} ${pode?'':'disabled'}></label>`).join('')+'</div>').join('')}</div>
-  ${hint(role.protegido?'O acesso da Presidência é protegido para evitar bloqueios do painel.':'Quem tem este cargo passa a ver o painel com estas permissões no próximo carregamento da página.')}${pode?footer():edita?'':soLeitura}</form></section>
+  ${hint(role.protegido?'O acesso da Presidência é protegido para evitar bloqueios do painel.':proprio&&edita?'Este é o seu cargo: só a Presidência altera as permissões e o nome dele.':'Quem tem este cargo passa a ver o painel com estas permissões no próximo carregamento da página.')}${pode?footer():edita?'':soLeitura}</form></section>
   <section><div class="adtop"><h2>Quem tem este cargo</h2>${edita?button('＋ Convidar pessoa','invite'):''}</div>
   ${role.pessoas.map(p=>'<div class="adrow"><span>'+esc(p.nome)+' · '+esc(p.email)+'</span>'+(p.id===pessoa?.id?'<span class="adtag">Conta atual</span>':'')+'</div>').join('')}
   ${pendentes.map(c=>'<div class="adrow"><span>'+esc(c.email)+' · Convite pendente até '+fmt(c.expiraEm)+'</span>'+(edita?button('Cancelar convite','remove'):'')+'</div>').join('')}
