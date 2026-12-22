@@ -60,10 +60,11 @@ const alertsControl=(()=>{
    const on=e.target.checked
    erro.textContent=''
    if(board){localStorage.setItem(key,on?'1':'0');sync();return}
+   const tinhaFoco=document.activeElement===input
    input.disabled=true
    try{await salvar({ativas:on})}
    catch(falha){erro.textContent=falha.message}
-   finally{input.disabled=false;sync()}
+   finally{input.disabled=false;sync();if(tinhaFoco)input.focus()}
   }
   parent.after(box)
   sync()
@@ -106,11 +107,15 @@ const alertsControl=(()=>{
   alvo.onclick=async e=>{
    if(n.lida)return
    e.preventDefault()
-   try{await aspieApi.post('/api/notificacoes/'+encodeURIComponent(n.id)+'/lida');n.lida=true;naoLidas=Math.max(0,naoLidas-1)}
-   catch(falha){if(!destino){estado.textContent=falha.message;return}}
-   li.className='lida'
-   alvo.querySelector('.avisos-sr')?.remove()
-   bellLabel()
+   try{
+    await aspieApi.post('/api/notificacoes/'+encodeURIComponent(n.id)+'/lida')
+    n.lida=true
+    naoLidas=Math.max(0,naoLidas-1)
+    li.className='lida'
+    alvo.querySelector('.avisos-sr')?.remove()
+    bellLabel()
+   }catch(falha){if(!destino){estado.textContent=falha.message;return}}
+   // Com link, segue mesmo se não marcou: a notificação continua não lida no servidor e na tela.
    if(destino)location.assign(destino)
   }
   li.append(alvo)

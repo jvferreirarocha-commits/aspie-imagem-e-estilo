@@ -149,7 +149,10 @@ async function exclusao(aqui){
    botao.disabled=true
    botao.setAttribute('aria-expanded','false')
    estado.textContent=t('Em análise até ','In review until ','En análisis hasta ')+dataCurta(r.data?.prazoEm)
-   botao.focus()
+   // O botão desabilitado não recebe foco: a confirmação vai para um texto focável.
+   const feito=$('#exclusao-msg')
+   feito.textContent=t('Pedido enviado. A diretoria responde até ','Request sent. The board replies by ','Solicitud enviada. La dirección responde hasta ')+dataCurta(r.data?.prazoEm)+'.'
+   feito.focus()
   }catch(erro){
    msg.textContent=erro.message
    aspieApi.marcarErros(form,erro)
@@ -160,7 +163,10 @@ async function exclusao(aqui){
   if(aqui!==vez)return
   if(ultimo?.situacao==='aberto'){botao.disabled=true;form.hidden=true;estado.textContent=t('Em análise até ','In review until ','En análisis hasta ')+dataCurta(ultimo.prazoEm)}
   else if(ultimo?.situacao==='recusado')estado.textContent=t('Último pedido recusado','Last request declined','Última solicitud rechazada')+(ultimo.motivo?' · '+ultimo.motivo:'')
- }catch{/* sem a lista, o botão continua: a API recusa pedido repetido (422) */}
+ }catch{
+  // Sem a lista, o botão continua (a API recusa pedido repetido com 422), mas a pessoa sabe que o estado não veio.
+  if(aqui===vez)estado.textContent=t('Não foi possível verificar pedidos anteriores','Unable to check previous requests','No se pudieron verificar solicitudes anteriores')
+ }
 }
 function account(){
  const senha='<a id="manage" href="../../login/senha/">'+t('Alterar senha','Change password','Cambiar contraseña')+'<span>→</span></a>'
@@ -171,7 +177,7 @@ function account(){
  const pedirExclusao='<button id="exclusao" class="setting" type="button" aria-expanded="false" aria-controls="form-exclusao">'+t('Solicitar exclusão da conta','Request account deletion','Solicitar eliminación de la cuenta')+'<small>→</small></button>'+
   '<form id="form-exclusao" class="confirmar" hidden><p>'+t('A diretoria confere o pedido e apaga seus dados pessoais. Os registros financeiros ficam guardados, como a lei exige.','The board reviews the request and erases your personal data. Financial records are kept, as required by law.','La dirección revisa la solicitud y borra tus datos personales. Los registros financieros se conservan, como exige la ley.')+'</p>'+
   '<label for="senha-exclusao">'+t('Sua senha, para confirmar','Your password, to confirm','Tu contraseña, para confirmar')+'</label><input id="senha-exclusao" name="senha" type="password" autocomplete="current-password" required maxlength="255">'+
-  '<button type="submit">'+t('Enviar pedido de exclusão','Send deletion request','Enviar solicitud de eliminación')+'</button><p role="status"></p></form>'
+  '<button type="submit">'+t('Enviar pedido de exclusão','Send deletion request','Enviar solicitud de eliminación')+'</button><p role="status"></p></form><p id="exclusao-msg" role="status" tabindex="-1"></p>'
  return '<a id="manage" href="../perfil/">'+t('Editar perfil','Edit profile','Editar perfil')+'<span>→</span></a>'+
  actions.map((a,i)=>i===0?senha.replace('id="manage"','class="setting"'):'<button class="setting" disabled>'+a+'<small>'+later+'</small></button>').join('')+pedirExclusao+sairTodas
 }
@@ -237,12 +243,12 @@ async function preferenciasApi(aqui){
 $('#detail').onchange=async e=>{
  const el=e.target
  if(!el.dataset.tipo)return
- const ligado=el.checked
+ const ligado=el.checked,tinhaFoco=document.activeElement===el
  el.disabled=true
  aviso('')
  try{await alertsControl.salvar({tipos:{[el.dataset.tipo]:{[el.dataset.canal]:ligado}}})}
  catch(erro){el.checked=!ligado;aviso(erro.message)}
- finally{alertsControl.sync()}
+ finally{alertsControl.sync();if(tinhaFoco)el.focus()}
 }
 function appearance(){
  const names=t(['Pequeno','Padrão','Grande','Extra'],['Small','Default','Large','Extra'],['Pequeño','Normal','Grande','Extra'])
