@@ -35,9 +35,36 @@ const aspieFinanceiro=(()=>{
  }
 
  // Formulário do cupom -> corpo do POST/PATCH. Percentual inteiro de 1 a 100; valor fixo em centavos.
- function cupomParaApi({code,percent,discount,expires,limit,mode,active}){
+ // valeCadastro e valeRenovacao: onde o cupom vale (pelo menos um, conferido na tela). descontoCiclo: no recorrente, nas 12 parcelas.
+ function cupomParaApi({code,percent,discount,expires,limit,mode,active,valeCadastro,valeRenovacao,descontoCiclo}){
   const value=percent?(/^\d{1,3}$/.test(String(discount).trim())?Number(discount):0):centavos(discount)
-  return {code:String(code||'').trim().toUpperCase(),percent:!!percent,value,expires:expires||null,limit:Number(limit)>0?Number(limit):null,mode:mode||'todas',active:!!active}
+  return {code:String(code||'').trim().toUpperCase(),percent:!!percent,value,expires:expires||null,limit:Number(limit)>0?Number(limit):null,mode:mode||'todas',active:!!active,
+   valeCadastro:!!valeCadastro,valeRenovacao:!!valeRenovacao,descontoCiclo:!!descontoCiclo}
+ }
+ // Onde o cupom vale, para a lista. Cupom antigo, sem os campos, vale só no cadastro.
+ function ondeVale(c){
+  const cadastro=c?.valeCadastro??true,renovacao=!!c?.valeRenovacao
+  return cadastro&&renovacao?'Cadastro e renovação':renovacao?'Renovação':'Cadastro'
+ }
+ // Estorno de cobrança da associação (não avulsa) pergunta o que fazer com o período pago.
+ const daAssociacao=tipo=>['anuidade','parcela','renovacao'].includes(tipo)
+ // R4: estorno total cancela o período pago por padrão; o parcial mantém.
+ const manterPorPadrao=parcial=>!!parcial
+ // Estorno parcial: reais digitados -> centavos, de 1 centavo até o que ainda pode voltar (restante, em centavos).
+ function valorEstorno(texto,restante){
+  if(!(restante>0))return {erro:'Não há mais nada a devolver nesta cobrança.'}
+  const valor=centavos(texto)
+  if(!valor)return {erro:'Informe o valor a devolver, como 50,00.'}
+  if(valor>restante)return {erro:'O valor passa do que ainda pode ser devolvido ('+(restante/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+').'}
+  return {valor}
+ }
+ // Corpo do POST .../estornar. valor só no parcial (sem ele a API devolve o que falta); manterPeriodo só quando a
+ // pergunta existe (manter null na avulsa); cancelar a assinatura só no total. devolve: o que volta, para a confirmação.
+ function corpoEstorno({motivo,parcial,valor,restante,manter,cancelarAssinatura}){
+  const corpo={motivo,cancelarAssinatura:!parcial&&!!cancelarAssinatura}
+  if(manter!==null&&manter!==undefined)corpo.manterPeriodo=!!manter
+  if(parcial)corpo.valor=valor
+  return {corpo,devolve:parcial?valor:restante}
  }
 
  // Nome do arquivo no Content-Disposition, ou o padrão.
@@ -51,10 +78,13 @@ const aspieFinanceiro=(()=>{
  function avisos(resumo){
   if(resumo?.status==='erro')return ['Não foi possível carregar os totais. '+(resumo.erro||'')]
   const n=resumo?.raw?.estornosComFalha,w=resumo?.raw?.webhooksComFalha
-  return [n&&n+(n===1?' estorno falhou':' estornos falharam')+'. Abra a cobrança e repita o estorno.',w&&w+' aviso'+(w===1?'':'s')+' do Asaas com falha. Fale com o suporte técnico.'].filter(Boolean)
+  const x=resumo?.raw?.estornosExternos
+  return [n&&n+(n===1?' estorno falhou':' estornos falharam')+'. Abra a cobrança e repita o estorno.',
+   x&&x+(x===1?' estorno foi feito':' estornos foram feitos')+' direto no Asaas. Confira o vencimento nas fichas das associadas.',
+   w&&w+' aviso'+(w===1?'':'s')+' do Asaas com falha. Fale com o suporte técnico.'].filter(Boolean)
  }
 
- return {tipos,formas,abas,vencimentos,modalidades,cor,centavos,filtros,linkPagamento,cupomParaApi,nomeArquivo,avisos}
+ return {tipos,formas,abas,vencimentos,modalidades,cor,centavos,filtros,linkPagamento,cupomParaApi,ondeVale,daAssociacao,manterPorPadrao,valorEstorno,corpoEstorno,nomeArquivo,avisos}
 })()
 if(typeof module==='object')module.exports=aspieFinanceiro
 
@@ -128,7 +158,7 @@ function setupFinance({$,brl,now}){
  const loading=t=>'<p class="fempty">'+(t||'Carregando…')+'</p>'
  const failure=e=>'<p class="fempty ferror" role="alert">'+esc(e.message)+'</p>'
  function table(items,selected,click){
-  $('#frows').innerHTML=items.length?'<div class="fline fhead"><span>Pagador</span><span>Cobrança</span><span>Valor</span><span>Vence em</span><span>Situação</span></div>'+items.map(x=>`<button class="fline" aria-pressed="${selected?.id===x.id}"><span><b>${esc(payer(x))}</b><small>${esc(x.group)}</small></span><span>${esc(x.description)}</span><strong>${brl(x.amount)}</strong><span>${date(x.due)}</span>${badge(x)}</button>`).join(''):blank
+  $('#frows').innerHTML=items.length?'<div class="fline fhead"><span>Pagador</span><span>Cobrança</span><span>Valor</span><span>Vence em</span><span>Situação</span></div>'+items.map(x=>`<button class="fline" aria-pressed="${selected?.id===x.id}"><span><b>${esc(payer(x))}</b><small>${esc(x.group)}</small></span><span>${esc(x.description)}</span><strong>${brl(x.amount)}${x.refundedAmount&&x.status==='pago'?'<small>'+brl(x.refundedAmount)+' estornado</small>':''}${x.refundError?'<small class="ferror">Estorno com problema</small>':''}</strong><span>${date(x.due)}</span>${badge(x)}</button>`).join(''):blank
   // Só troca o aria-pressed: redesenhar a lista tiraria o foco do botão.
   const buttons=[...document.querySelectorAll('#frows button')]
   buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(o=>o.setAttribute('aria-pressed',o===b));click(items[i])})
@@ -184,26 +214,60 @@ function setupFinance({$,brl,now}){
   if(x.status==='pago'&&canEdit)refundForm(links,x,changed)
  }
  function refundForm(links,x,changed){
-  links.insertAdjacentHTML('beforeend',`<details><summary>Estornar pagamento</summary><form>
+  // Parcial já feito deixa a cobrança paga com refundedAmount: o total devolve o que falta. Sem nada a devolver, sem estorno.
+  const restante=x.amount-(x.refundedAmount||0)
+  if(restante<=0)return
+  const periodo=F.daAssociacao(x.type)
+  links.insertAdjacentHTML('beforeend',`<details><summary>Estornar pagamento</summary><form novalidate>
    <label>Motivo do estorno<textarea name="motivo" required minlength="5" maxlength="500" rows="3"></textarea></label>
-   ${x.type==='parcela'?'<label class="fbar">Cancelar também a assinatura<input type="checkbox" name="cancelarAssinatura"></label>':''}
+   <fieldset aria-describedby="festornoErro"><legend>Quanto devolver?</legend>
+    <label class="fradio"><input type="radio" name="parcial" value="0" checked>Estorno total (${brl(restante)})</label>
+    <label class="fradio"><input type="radio" name="parcial" value="1">Estorno parcial</label>
+    <div id="fvalor" hidden><label>Valor a devolver (R$)<input name="valor" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-describedby="fvalorAjuda festornoErro"></label><small id="fvalorAjuda">Até ${brl(restante)}.</small></div>
+    <small id="fescolha" role="status"></small>
+   </fieldset>
+   ${x.type==='parcela'?'<label class="fbar" id="fassinatura">Cancelar também a assinatura<input type="checkbox" name="cancelarAssinatura"></label>':''}
+   ${periodo?`<fieldset aria-describedby="festornoErro"><legend>O que acontece com a associação?</legend>
+    <label class="fradio"><input type="radio" name="manterPeriodo" value="0" checked aria-describedby="fperiodo0">Cancelar o período pago</label><small id="fperiodo0">O vencimento volta ao que era antes desta cobrança.</small>
+    <label class="fradio"><input type="radio" name="manterPeriodo" value="1" aria-describedby="fperiodo1">Manter o período pago</label><small id="fperiodo1">Cortesia: o dinheiro volta e o vencimento não muda.</small>
+   </fieldset>`:''}
    <p>O valor volta para quem pagou. As taxas do Asaas não são devolvidas.</p>
-   <button class="fbtn primary">Confirmar estorno</button><small class="ferror" role="alert"></small></form></details>`)
-  const form=links.querySelector('details form'),f=form.elements,msg=form.querySelector('[role=alert]')
+   <button class="fbtn primary">Confirmar estorno</button><small class="ferror" id="festornoErro" role="alert"></small></form></details>`)
+  const form=links.querySelector('details form'),f=form.elements,msg=form.querySelector('#festornoErro')
+  const parcial=()=>f.parcial.value==='1'
+  // Trocar total/parcial volta a pergunta do período ao padrão daquele tipo e avisa a mudança (sem mover o foco).
+  for(const r of f.parcial)r.onchange=()=>{
+   const p=parcial()
+   form.querySelector('#fvalor').hidden=!p
+   const assinatura=form.querySelector('#fassinatura')
+   if(assinatura){assinatura.hidden=p;if(p)f.cancelarAssinatura.checked=false}
+   if(periodo)f.manterPeriodo.value=F.manterPorPadrao(p)?'1':'0'
+   form.querySelector('#fescolha').textContent=(p?'Informe o valor a devolver no campo abaixo.':'Estorno total de '+brl(restante)+'.')
+    +(periodo?' Período pago: '+(F.manterPorPadrao(p)?'manter':'cancelar')+'.':'')
+  }
+  form.oninput=e=>{e.target.setCustomValidity?.('');e.target.removeAttribute('aria-invalid')}
   form.onsubmit=async e=>{
    e.preventDefault()
    const motivo=f.motivo.value.trim()
    if(motivo.length<5)return invalid(f.motivo,'Descreva o motivo com pelo menos 5 caracteres.')
-   if(!confirm('Estornar '+brl(x.amount)+' de '+(x.name||'quem pagou')+'?'))return
+   const v=parcial()?F.valorEstorno(f.valor.value,restante):{}
+   if(v.erro)return invalid(f.valor,v.erro)
+   const {corpo,devolve}=F.corpoEstorno({motivo,parcial:parcial(),valor:v.valor,restante,manter:periodo?f.manterPeriodo.value==='1':null,cancelarAssinatura:f.cancelarAssinatura?.checked})
+   if(!confirm('Estornar '+brl(devolve)+' de '+(x.name||'quem pagou')+'?'+(!periodo?'':corpo.manterPeriodo?' O vencimento não muda.':' O vencimento volta ao de antes desta cobrança.')))return
    msg.textContent=''
    sending(form,async()=>{
     try{
-     await api.post(BASE+'/cobrancas/'+x.id+'/estornar',{motivo,cancelarAssinatura:!!f.cancelarAssinatura?.checked})
+     await api.post(BASE+'/cobrancas/'+x.id+'/estornar',corpo)
      if(!form.isConnected)return
      const totals=loadSummary().then(()=>true,()=>false)
      changed?.();await detail(x,changed);focusDetail()
      say('Estorno registrado.'+(await totals?'':' Os totais do mês não foram atualizados.'))
-    }catch(err){if(form.isConnected){msg.textContent=why(err);api.marcarErros(form,err)}}
+    }catch(err){
+     if(!form.isConnected)return
+     msg.textContent=why(err);api.marcarErros(form,err)
+     // Falha ou resultado incerto fica em refundError: a lista passa a mostrar "Estorno com problema".
+     if(err.errors?.estorno)changed?.()
+    }
    })
   }
  }
@@ -391,21 +455,28 @@ function setupFinance({$,brl,now}){
   api.get(BASE+'/cupons').then(r=>{if(codes.isConnected){list=r.data;edit(list.length?0:-1)}},e=>{if(codes.isConnected)codes.innerHTML=failure(e)}).finally(()=>codes.removeAttribute('aria-busy'))
   function edit(index){
    $('#fcodes').innerHTML=list.length?'<div class="fline fhead"><span>Código</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Modalidade</span></div>'+list.map((x,i)=>
-    `<button class="fline" aria-pressed="${index===i}"><span><b>${esc(x.code)}</b><small>${esc(x.state)}</small></span><strong>${x.percent?x.value+'%':brl(x.value)}</strong><span>${x.expires?date(x.expires):'Sem vencimento'}</span><span>${x.used+(x.limit?' de '+x.limit:'')} usos</span><span>${esc(x.modeName)}</span></button>`
+    `<button class="fline" aria-pressed="${index===i}"><span><b>${esc(x.code)}</b><small>${esc(x.state)} · ${esc(F.ondeVale(x))}</small></span><strong>${x.percent?Number(x.value)+'%':brl(x.value)}</strong><span>${x.expires?date(x.expires):'Sem vencimento'}</span><span>${Number(x.used)+(x.limit?' de '+Number(x.limit):'')} usos</span><span>${esc(x.modeName)}</span></button>`
    ).join(''):'<p class="fempty">Nenhum cupom cadastrado.</p>'
    root.querySelectorAll('#fcodes button').forEach((b,i)=>b.onclick=()=>{edit(i);focusDetail()})
-   const x=list[index]||{code:'',percent:true,used:0,active:true,mode:null}
+   const x=list[index]||{code:'',percent:true,used:0,active:true,mode:null,valeCadastro:true,valeRenovacao:false,descontoCiclo:false}
    $('#fdetail').innerHTML=`<h2>${index<0?'Novo':'Editar'} cupom</h2><form novalidate>
    <label>Código<input id="fcode" name="code" maxlength="30" pattern="[A-Za-z0-9_\\-]+" required value="${esc(x.code)}" placeholder="Ex. BEMVINDA"></label>
    <div class="ffields"><label>Tipo<select name="percent"><option>Percentual</option><option>Valor fixo (R$)</option></select></label>
-   <label>Desconto<input required inputmode="decimal" name="value" value="${x.value?(x.percent?x.value:(x.value/100).toFixed(2).replace('.',',')):''}"></label></div>
+   <label>Desconto<input required inputmode="decimal" name="value" value="${x.value?(x.percent?Number(x.value):(Number(x.value)/100).toFixed(2).replace('.',',')):''}"></label></div>
    <label>Validade (opcional)<input name="expires" type="date" value="${esc(x.expires||'')}"></label>
-   <div class="ffields"><label>Limite de usos<input name="limit" type="number" min="${Math.max(1,x.used)}" max="999999" placeholder="Ilimitado" value="${x.limit||''}"></label>
+   <div class="ffields"><label>Limite de usos<input name="limit" type="number" min="${Math.max(1,Number(x.used)||0)}" max="999999" placeholder="Ilimitado" value="${Number(x.limit)||''}"></label>
    <label>Modalidade<select name="mode">${F.modalidades.map(([l,v])=>'<option value="'+v+'">'+l+'</option>').join('')}</select></label></div>
+   <fieldset aria-describedby="fondeAjuda"><legend>Onde o cupom vale</legend>
+    <label class="fbar">Cadastro<input type="checkbox" name="valeCadastro" role="switch" ${(x.valeCadastro??true)?'checked':''}></label>
+    <label class="fbar">Renovação<input type="checkbox" name="valeRenovacao" role="switch" ${x.valeRenovacao?'checked':''}></label>
+    <small id="fondeAjuda">Marque ao menos uma opção.</small>
+   </fieldset>
+   <label class="fbar">Desconto em todas as parcelas do ano<input type="checkbox" name="descontoCiclo" role="switch" aria-describedby="fcicloAjuda" ${x.descontoCiclo?'checked':''}></label>
+   <small id="fcicloAjuda">No plano recorrente, aplica o desconto nas 12 parcelas do ano. Desmarcado, vale só na 1ª parcela.</small>
    <label class="fbar">Cupom ativo<input type="checkbox" name="active" role="switch" ${x.active?'checked':''}></label>
-   <p>Válido apenas na primeira cobrança. No plano recorrente, o desconto vale para a primeira parcela.</p>
-   ${canEdit?'<div class="fbar"><button type="button" class="fbtn">Cancelar</button><button class="fbtn primary">Salvar</button></div>':readOnly}<small role="status"></small></form>`
-   const form=root.querySelector('#fdetail form'),f=form.elements,status=form.querySelector('[role=status]')
+   <p>No plano anual, o desconto vale na cobrança do cadastro ou da renovação, conforme marcado acima.</p>
+   ${canEdit?'<div class="fbar"><button type="button" class="fbtn">Cancelar</button><button class="fbtn primary">Salvar</button></div>':readOnly}<small role="status"></small><small class="ferror" role="alert"></small></form>`
+   const form=root.querySelector('#fdetail form'),f=form.elements,status=form.querySelector('[role=status]'),alerta=form.querySelector('[role=alert]')
    form.inert=!canEdit
    f.percent.selectedIndex=x.percent?0:1;f.mode.value=x.mode||'todas'
    f.percent.onchange=()=>f.value.value=''
@@ -415,11 +486,13 @@ function setupFinance({$,brl,now}){
    form.oninput=e=>e.target.setCustomValidity('')
    form.onsubmit=async e=>{
     e.preventDefault()
-    const body=F.cupomParaApi({code:f.code.value,percent:!f.percent.selectedIndex,discount:f.value.value,expires:f.expires.value,limit:f.limit.value,mode:f.mode.value,active:f.active.checked})
+    const body=F.cupomParaApi({code:f.code.value,percent:!f.percent.selectedIndex,discount:f.value.value,expires:f.expires.value,limit:f.limit.value,mode:f.mode.value,active:f.active.checked,
+     valeCadastro:f.valeCadastro.checked,valeRenovacao:f.valeRenovacao.checked,descontoCiclo:f.descontoCiclo.checked})
     if(!body.code||!f.code.checkValidity())return invalid(f.code,'Use só letras, números, - e _.')
+    if(!body.valeCadastro&&!body.valeRenovacao)return invalid(f.valeCadastro,'Marque onde o cupom vale: cadastro, renovação ou os dois.')
     if(!body.value||body.percent&&body.value>100)return invalid(f.value,body.percent?'Informe um percentual inteiro maior que 0 e até 100.':'Informe um valor positivo.')
     if(!f.limit.checkValidity())return invalid(f.limit,'O limite não pode ser menor que os usos já feitos.')
-    status.textContent='Salvando…'
+    status.textContent='Salvando…';alerta.textContent=''
     sending(form,async()=>{
      try{
       const isNew=x.id==null
@@ -427,7 +500,7 @@ function setupFinance({$,brl,now}){
       if(!form.isConnected)return
       list=isNew?[...list,saved]:list.map(c=>c.id===saved.id?saved:c)
       edit(list.findIndex(c=>c.id===saved.id));focusDetail();say('Cupom salvo.')
-     }catch(err){if(form.isConnected){status.textContent=err.message;api.marcarErros(form,err)}}
+     }catch(err){if(form.isConnected){status.textContent='';alerta.textContent=err.message;api.marcarErros(form,err)}}
     })
    }
   }

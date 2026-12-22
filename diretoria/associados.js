@@ -44,6 +44,16 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   el.removeAttribute('aria-label')
   return el
  }
+ // Grupo de rádios com legenda; cada opção pode ter uma explicação (aria-describedby). opcoes: [[valor, texto, explicação], ...].
+ // Nenhuma vem marcada: quem chama confere se a pessoa escolheu.
+ function escolha(p,legenda,name,opcoes){
+  const fs=add(p,'fieldset');add(fs,'legend',legenda)
+  return opcoes.map(([v,s,d],k)=>{
+   const l=add(fs,'label',null,'check'),r=add(l,'input');r.type='radio';r.name=name;r.value=v;r.required=true;add(l,'span',s)
+   if(d){const nota=add(fs,'small',d);nota.id=name+'-'+k;r.setAttribute('aria-describedby',nota.id)}
+   return r
+  })
+ }
  // Aviso que o leitor de tela anuncia (carregando, vazio, resultado).
  function aviso(p,texto=''){const el=add(p,'p',texto,'listStatus');el.setAttribute('role','status');return el}
  function falha(p,erro,repetir){
@@ -215,12 +225,15 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   if(!naRota('associados/'+m.id))return
   root.replaceChildren()
   btn(root,'← '+title,()=>goto('associados'),'link')
-  const status=aviso(root,mensagem)
+  // A região de aviso nasce vazia e é preenchida depois, para o leitor de tela anunciar.
+  const status=aviso(root,'')
+  if(mensagem)setTimeout(()=>{status.textContent=mensagem},100)
   const ativa=m.situacao!=='cancelada'
   const top=group(root,'memberTop'),info=box(top,'identity')
   add(info,'div','Membro '+(m.modalidade?.nome||'')+' · Desde '+G.dataBr(m.desde),'label')
   add(info,'h2',m.nome,'headline')
   const chips=group(info);selo(chips,m);badge(chips,cobranca(m),4)
+  if(m.cobrancaPausada)badge(chips,'Cobrança pausada',1)
   if(m.convitePendente)badge(chips,'Convite pendente',4)
   if(m.contaBloqueada)badge(chips,'Conta bloqueada',3)
   if(editaAssociados&&ativa){
@@ -250,7 +263,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    ;[['CPF · protegido',m.cpf||'—'],['Apelido na plataforma',m.apelido||'—'],['E-mail',email],['Telefone',telefone(m.telefone)],['Endereço',endereco(m.endereco)],['Especialidades',(m.especialidades||[]).join(', ')||'—'],['Aparece no diretório',m.aceiteDiretorio?'Sim':'Não']].forEach(([k,v])=>row(area,k,v))
    const fin=add(layout,'section')
    add(group(fin,'row'),'h2','Associação')
-   ;[['Número','ASPIE · '+m.numeroFormatado],['Modalidade',m.modalidade?.nome||'—'],['Cobrança',cobranca(m)],['Vencimento',G.dataBr(m.venceEm)],['Situação',(G.SITUACOES[m.situacao]||m.situacao)+(m.suspensaPor?' · por '+m.suspensaPor:'')]].forEach(([k,v])=>row(fin,k,v))
+   ;[['Número','ASPIE · '+m.numeroFormatado],['Modalidade',m.modalidade?.nome||'—'],['Cobrança',cobranca(m)],['Vencimento',G.dataBr(m.venceEm)],['Situação',(G.SITUACOES[m.situacao]||m.situacao)+(m.suspensaPor?' · por '+m.suspensaPor:'')+(m.cobrancaPausada?' · cobrança pausada':'')]].forEach(([k,v])=>row(fin,k,v))
   }else if(section===1)historico(area,m)
   else if(section===3)cobrancas(area,m)
   else observacoes(area,m)
@@ -298,7 +311,11 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   }catch(erro){status.textContent='';falha(area,erro)}
  }
  // Depois de uma ação: fecha o diálogo, redesenha a ficha com a resposta e atualiza os números do painel.
- function concluido(ficha,mensagem){modal.close();drawProfile(ficha,mensagem);atualizarPainel()}
+ // O foco vai para o nome na ficha redesenhada (o botão que abriu o diálogo não existe mais).
+ function concluido(ficha,mensagem){
+  modal.close();drawProfile(ficha,mensagem);atualizarPainel()
+  const nome=root.querySelector('.identity h2');if(nome){nome.tabIndex=-1;nome.focus()}
+ }
  function camposEndereco(form,e){
   const f={}
   for(const [k,label,max,req] of [['cep','CEP',9,false],['logradouro','Rua',150,false],['numero','Número',18,false],['complemento','Complemento (opcional)',120,false],['bairro','Bairro',120,false],['cidade','Cidade',120,false]]){
@@ -347,7 +364,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   const action={date:'Estender vencimento',type:'Trocar modalidade',access:m.situacao==='suspensa'?'Reativar acesso':'Suspender acesso'}[op]
   show(action);add(content,'p',m.nome)
   const form=add(content,'form')
-  let due,kind,plano
+  let due,kind,plano,pausar
   if(op==='date'){
    due=input(form,'Novo vencimento','date',m.venceEm||'',true,'venceEm')
    due.min=G.iso(new Date(Date.now()+864e5))
@@ -364,9 +381,17 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    kind.onchange=ajustar;ajustar()
    add(form,'small','Modalidade sem cobrança fica sem vencimento.')
   }
-  if(op==='access')add(form,'small',m.situacao==='suspensa'?'A situação volta pelo vencimento: em dia, carência ou vencida.':'A pessoa perde o acesso ao conteúdo exclusivo até ser reativada.')
+  if(op==='access'&&m.situacao==='suspensa')add(form,'small','A situação volta pelo vencimento: em dia, carência ou vencida.'+(m.cobrancaPausada?' A cobrança, que estava pausada, volta a ser gerada.':''))
+  if(op==='access'&&m.situacao!=='suspensa'){
+   add(form,'small','A pessoa perde o acesso ao conteúdo exclusivo até ser reativada.')
+   if(m.podePausarCobranca)pausar=escolha(form,'O que fazer com a cobrança?','pausarCobranca',[
+    ['1','Pausar a cobrança','No recorrente, a assinatura para. No anual, a renovação em aberto é cancelada. Parcela já vencida continua devida.'],
+    ['0','Manter a cobrança','Continua cobrando. Mesmo pagando, a associada continua suspensa até alguém reativar.']])
+  }
   const reason=input(form,'Motivo','textarea','',true,'motivo')
-  submit(form,'Confirmar',async()=>{
+  // Suspender confere a escolha por JS (novalidate), para o erro ir ao alerta ligado ao grupo.
+  if(pausar)form.noValidate=true
+  const erroForm=submit(form,'Confirmar',async()=>{
    const motivo=reason.value.trim()
    if(!motivo)return 'Informe o motivo.'
    let r
@@ -375,9 +400,20 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
     if(!kind.value)return 'Escolha a nova modalidade.'
     r=await api.post('/api/diretoria/associadas/'+m.id+'/modalidade',{modalidade:kind.value,motivo,...(plano.disabled?{}:{plano:plano.value}),...(!due.disabled&&due.value?{venceEm:due.value}:{})})
    }
-   if(op==='access')r=await api.post('/api/diretoria/associadas/'+m.id+'/'+(m.situacao==='suspensa'?'reativar':'suspender'),{motivo})
+   if(op==='access'){
+    const reativando=m.situacao==='suspensa',marcado=pausar?.find(x=>x.checked)
+    if(pausar&&!marcado){for(const x of pausar)x.setAttribute('aria-invalid','true');pausar[0].focus();return 'Escolha o que fazer com a cobrança.'}
+    try{r=await api.post('/api/diretoria/associadas/'+m.id+'/'+(reativando?'reativar':'suspender'),G.corpoSuspender(reativando,motivo,marcado&&marcado.value==='1'))}
+    catch(erro){const texto=G.falhaAcesso(erro,reativando,m.cobrancaPausada);if(texto)return texto;throw erro}
+    return concluido(r.data,G.mensagemAcesso(action,r.pendencias??r.data?.pendencias))
+   }
    concluido(r.data,action+': feito.')
   })
+  if(pausar){
+   erroForm.id='erro-acesso'
+   pausar[0].closest('fieldset').setAttribute('aria-describedby','erro-acesso')
+   for(const x of pausar)x.onchange=()=>{for(const y of pausar)y.removeAttribute('aria-invalid')}
+  }
  }
  function invite(m){
   show('Convite de acesso')

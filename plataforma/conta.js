@@ -62,8 +62,73 @@ const aspieConta=(()=>{
  // Link de notificação: só caminho do próprio site.
  const linkAviso=link=>api.caminhoSeguro(link)
 
- const publico={iso,dia,dataCurta,dinheiro,telefone,telefoneDigitos,especialidades,linkPagamento,motivo,podePagar,nomeSituacao,parcelas,ultimoPedido,pedidoAberto,linkAviso}
+ // Cupom da renovação (R6). Código como a API guarda: sem espaços nas pontas, em maiúsculas.
+ const codigoCupom=v=>String(v??'').trim().toUpperCase()
+ // Valor com o cupom, pelo plano da associada. d: resposta de /api/publico/cupons/validar (centavos). t: tradução (pt, en, es).
+ // No recorrente, descontoCiclo diz se o desconto vale nas 12 parcelas do ciclo ou só na primeira.
+ function textoCupomRenovacao(d,plano,t){
+  const recorrente=plano==='recorrente',valor=dinheiro(recorrente?d?.mensal:d?.anual)
+  if(!valor)return ''
+  const centavos=recorrente?d.descontoMensal:d.descontoAnual,desconto=centavos>0?dinheiro(centavos):''
+  const extra=desconto?t(' (desconto de '+desconto+')',' ('+desconto+' off)',' (descuento de '+desconto+')'):''
+  const inicio=!recorrente?t('Renovação com o cupom: ','Renewal with the coupon: ','Renovación con el cupón: ')
+   :d.descontoCiclo?t('Cada uma das 12 parcelas do ano com o cupom: ','Each of the 12 installments this year with the coupon: ','Cada una de las 12 cuotas del año con el cupón: ')
+   :t('Primeira parcela com o cupom (as outras sem desconto): ','First installment with the coupon (the others at full price): ','Primera cuota con el cupón (las demás sin descuento): ')
+  return inicio+valor+extra+'.'
+ }
+ // Código a enviar no pedido: '' sem cupom; null se é o mesmo que a API já recusou (a tela foca o campo e não envia).
+ function codigoParaEnviar(digitado,recusado){
+  const code=codigoCupom(digitado)
+  return code&&code===recusado?null:code
+ }
+ // Recusa do cupom no pedido de renovação. Já há cobrança gerada sem o cupom: apagar o cupom e renovar abre essa cobrança.
+ function mensagemCupomRecusado(texto,t){
+  if(!/já foi gerada/i.test(String(texto||'')))return texto
+  return texto+t(' Para pagar a cobrança já gerada, apague o cupom e renove de novo.',' To pay the payment already created, clear the coupon and renew again.',' Para pagar el cobro ya generado, borra el cupón y renueva de nuevo.')
+ }
+
+ const publico={iso,dia,dataCurta,dinheiro,telefone,telefoneDigitos,especialidades,linkPagamento,motivo,podePagar,nomeSituacao,parcelas,ultimoPedido,pedidoAberto,linkAviso,codigoCupom,textoCupomRenovacao,codigoParaEnviar,mensagemCupomRecusado}
  if(typeof window!=='object')return publico
+
+ // Campo opcional "Cupom" antes de gerar a renovação. Confere na API ao sair do campo; o servidor confere de novo no pedido.
+ // codigo(): o código digitado ('' sem cupom) ou null se a API já recusou (foca o campo). erro(e): mostra o 422 errors.cupom do pedido.
+ function campoCupom(caixa,{modalidade,plano,t}){
+  caixa.innerHTML='<label for="cupom-renovacao"></label><input id="cupom-renovacao" name="cupom" maxlength="30" autocomplete="off" aria-describedby="cupom-renovacao-msg"><small id="cupom-renovacao-msg" role="status"></small>'
+  const [rotulo,campo,msg]=caixa.children
+  let ultimo='',recusado=''
+  const textos=()=>{rotulo.textContent=t('Cupom de desconto (opcional)','Discount coupon (optional)','Cupón de descuento (opcional)')}
+  function dizer(texto,erro=false){
+   msg.textContent=texto
+   if(erro)campo.setAttribute('aria-invalid','true');else campo.removeAttribute('aria-invalid')
+  }
+  async function validar(){
+   const code=codigoCupom(campo.value)
+   if(code===ultimo)return
+   ultimo=code;recusado=''
+   if(!code){dizer('');return}
+   dizer(t('Conferindo o cupom…','Checking the coupon…','Verificando el cupón…'))
+   try{
+    const r=await api.post('/api/publico/cupons/validar',{code,modalidade,contexto:'renovacao'})
+    if(code===ultimo)dizer(textoCupomRenovacao(r?.data,plano,t))
+   }catch(erro){
+    if(code!==ultimo)return
+    if(erro.status===422){recusado=code;dizer(erro.message,true);return}
+    // Rede ou limite: não bloqueia; o pedido de renovação confere o cupom.
+    ultimo=''
+    dizer(t('Não foi possível conferir o cupom agora. Ele será conferido ao gerar a cobrança.','Unable to check the coupon now. It will be checked when the payment is created.','No se pudo verificar el cupón ahora. Se verificará al generar el cobro.'))
+   }
+  }
+  campo.addEventListener('input',()=>{ultimo='';recusado='';dizer('')})
+  campo.addEventListener('change',validar)
+  textos()
+  return {textos,
+   codigo(){const code=codigoParaEnviar(campo.value,recusado);if(code===null)campo.focus();return code},
+   erro(e){
+    if(!e?.errors?.cupom)return false
+    recusado=codigoCupom(campo.value);dizer(mensagemCupomRecusado(e.errors.cupom,t),true);campo.focus()
+    return true
+   }}
+ }
 
  // Ficha da própria associada, pedida uma vez por página (portal, home e renovação usam).
  let ficha
@@ -72,6 +137,6 @@ const aspieConta=(()=>{
   ficha.catch(()=>{ficha=null})
   return ficha
  }
- return {...publico,perfil}
+ return {...publico,perfil,campoCupom}
 })()
 if(typeof module==='object')module.exports=aspieConta

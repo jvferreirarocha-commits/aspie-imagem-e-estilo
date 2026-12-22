@@ -78,3 +78,9 @@ test('voucher do painel na língua escolhida (o voucher usa pt, en, es)', ()=>{
  assert.equal(x.logo,'/api/arquivos/1')
  assert.equal(C.voucher({texts:['pt','es','en'],logo:null},2)[0].logo,'')
 })
+
+test('conteúdo publicado antes (firstPublished, mesmo despublicado) mostra a ajuda de avisar de novo', ()=>{
+ assert.equal(C.jaPublicado(undefined),false)
+ assert.equal(C.jaPublicado({status:'rascunho',draft:{},live:null,firstPublished:null}),false)
+ assert.equal(C.jaPublicado({status:'rascunho',draft:{},live:null,firstPublished:'2027-01-02T10:00:00-03:00'}),true)
+})

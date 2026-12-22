@@ -105,3 +105,7 @@
 .fpix{display:block;margin:16px auto 0;width:180px;height:180px;image-rendering:pixelated}
 /* Borda opaca (contraste 3:1 com o fundo) para o limite do campo aparecer. */
 #financeiro input:not([type=checkbox]),#financeiro select,#financeiro textarea{border-color:#6b7a90}
+#financeiro fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
+#financeiro legend{font-size:.85rem;font-weight:600;margin-bottom:6px}
+#financeiro label.fradio{display:flex;align-items:center;gap:9px}
+#financeiro input[type=radio]{width:18px;height:18px;padding:0;flex:none;accent-color:#1052a7}

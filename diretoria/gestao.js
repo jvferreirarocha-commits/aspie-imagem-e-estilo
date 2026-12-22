@@ -116,7 +116,25 @@ const aspieGestao=(()=>{
   return {linhas,total:linhas.reduce((t,[,v])=>t+v,0),temConta:c?.temConta===true}
  }
 
- const publico={titularExterno,contagensTitular,SITUACOES,SELO,ETAPAS,PASSOS,DOCUMENTO,NIVEIS,MODULOS,ORIGENS,UFS,ORDEM,iso,consulta,centavos,reais,valorCampo,dataBr,dataHora,listaDias,listaTexto,linhas,mudancas,descrever,inicioPeriodo,linkSeguro,faixa,errosImportacao,rotuloAprovar,proximoPrazo}
+ // Suspender ou reativar com a cobrança no Asaas (R3): Asaas fora do ar (502), sem chave (503) ou gravação que falhou
+ // depois do Asaas (500, a API desfaz no Asaas) não mudam nada. O api.js troca 5xx pela mensagem genérica; aqui a
+ // diretoria fica sabendo que a situação não mudou. null: use a do erro. pausada: a ficha tinha a cobrança pausada.
+ function falhaAcesso(erro,reativando,pausada=false){
+  if(erro?.status===500)return 'Não foi possível concluir; nada mudou. Tente de novo.'
+  if(erro?.status!==502&&erro?.status!==503)return null
+  const causa=erro.status===503?'O pagamento on-line não está configurado.':'O Asaas não respondeu.'
+  if(reativando)return causa+' A associada continua suspensa'+(pausada?', com a cobrança pausada':'')+'. Tente de novo mais tarde.'
+  return causa+' A associada não foi suspensa. Tente de novo mais tarde ou suspenda mantendo a cobrança.'
+ }
+ // Mensagem depois de suspender ou reativar. pendencias: o que o Asaas não deixou desfazer, para a diretoria conferir.
+ function mensagemAcesso(acao,pendencias){
+  const lista=(Array.isArray(pendencias)?pendencias:[]).map(p=>String(p).trim().replace(/\.$/,'')).filter(Boolean)
+  return acao+(lista.length?': feito, mas confira: '+lista.join('; ')+'.':': feito.')
+ }
+ // Corpo do suspender ou do reativar. pausar: a escolha "Pausar a cobrança" (sem a pergunta, false).
+ const corpoSuspender=(reativando,motivo,pausar)=>reativando?{motivo}:{motivo,pausarCobranca:!!pausar}
+
+ const publico={titularExterno,contagensTitular,SITUACOES,SELO,ETAPAS,PASSOS,DOCUMENTO,NIVEIS,MODULOS,ORIGENS,UFS,ORDEM,iso,consulta,centavos,reais,valorCampo,dataBr,dataHora,listaDias,listaTexto,linhas,mudancas,descrever,inicioPeriodo,linkSeguro,faixa,errosImportacao,rotuloAprovar,proximoPrazo,falhaAcesso,mensagemAcesso,corpoSuspender}
  if(typeof window!=='object')return publico
 
  // Baixa um CSV da API (cookie da sessão) sem sair da página. Erro: lança ApiErro com a mensagem amigável.

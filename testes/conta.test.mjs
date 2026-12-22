@@ -72,3 +72,27 @@ test('link da notificação só dentro do site', ()=>{
  assert.equal(conta.linkAviso('https://mal.com'),null)
  assert.equal(conta.linkAviso(null),null)
 })
+
+test('cupom da renovação: código em maiúsculas e valor pelo plano', ()=>{
+ const t=pt=>pt
+ assert.equal(conta.codigoCupom('  volta10 '),'VOLTA10')
+ assert.equal(conta.codigoCupom(null),'')
+ const d={anual:44991,mensal:4491,descontoAnual:4999,descontoMensal:499}
+ assert.equal(conta.textoCupomRenovacao(d,'anual',t),'Renovação com o cupom: R$\u00a0449,91 (desconto de R$\u00a049,99).')
+ assert.equal(conta.textoCupomRenovacao(d,'recorrente',t),'Primeira parcela com o cupom (as outras sem desconto): R$\u00a044,91 (desconto de R$\u00a04,99).')
+ assert.equal(conta.textoCupomRenovacao({...d,descontoCiclo:true},'recorrente',t),'Cada uma das 12 parcelas do ano com o cupom: R$\u00a044,91 (desconto de R$\u00a04,99).')
+ assert.equal(conta.textoCupomRenovacao({anual:1000},'anual',t),'Renovação com o cupom: R$\u00a010,00.')
+ assert.equal(conta.textoCupomRenovacao(null,'anual',t),'')
+ assert.equal(conta.textoCupomRenovacao({...d,descontoAnual:0},'anual',t),'Renovação com o cupom: R$\u00a0449,91.')
+ assert.equal(conta.textoCupomRenovacao({descontoMensal:499},'recorrente',t),'')
+})
+
+test('cupom da renovação: não reenvia o código já recusado; recusa por cobrança já gerada explica o caminho', ()=>{
+ const t=pt=>pt
+ assert.equal(conta.codigoParaEnviar('',''),'')
+ assert.equal(conta.codigoParaEnviar(' volta10 ',''),'VOLTA10')
+ assert.equal(conta.codigoParaEnviar('volta10','VOLTA10'),null)
+ assert.equal(conta.codigoParaEnviar('outro','VOLTA10'),'OUTRO')
+ assert.equal(conta.mensagemCupomRecusado('Cupom esgotado.',t),'Cupom esgotado.')
+ assert.match(conta.mensagemCupomRecusado('Sua cobrança de renovação já foi gerada sem este cupom. Pague a cobrança em aberto ou fale com a ASPIE.',t),/apague o cupom e renove de novo\.$/)
+})

@@ -109,6 +109,8 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
     +toggle('Suspender ao fim da carência','financeiro.suspender_atraso',fin.suspender_atraso)+toggle('Suspender em caso de contestação','financeiro.suspender_contestacao',fin.suspender_contestacao)
     +'<div class="adpair">'+(fin.migracao_dias_antes!==undefined?numero('Cobrança das associadas migradas (dias antes do vencimento)','financeiro.migracao_dias_antes',fin.migracao_dias_antes,1,90):'')
     +(c.cadastro?.validade_sem_cobranca_meses!==undefined?numero('Validade da modalidade sem cobrança (meses)','cadastro.validade_sem_cobranca_meses',c.cadastro.validade_sem_cobranca_meses,1,120):'')+'</div>'
+    +(fin.aviso_estorno_email!==undefined?input('E-mail para aviso de estorno feito no Asaas','financeiro.aviso_estorno_email',fin.aviso_estorno_email,'type="email" maxlength="120" aria-describedby="avisoEstorno"')
+     +'<p class="adhint" id="avisoEstorno">Recebe um aviso quando alguém estorna uma cobrança direto no painel do Asaas, fora da plataforma. Nesse caso o estorno total cancela o período pago e o parcial mantém; confira o vencimento da associada e corrija em "Estender vencimento", se for preciso.</p>':'')
     +hint('Separe os dias de aviso por vírgula, de 1 a 365. As regras valem para as próximas cobranças e mudanças de situação.'),
    Object.keys(c.emails||{}).map(k=>toggle(esc(mails[k]||k),'emails.'+k,c.emails[k])).join('')+hint('Desligar um e-mail interrompe o envio automático dele para todas as pessoas.'),
    c.aulas?.categorias?`<div class="topicEditor">
@@ -170,6 +172,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
     if(!dias)return invalid(f['financeiro.avisos_dias'],'Separe por vírgula até 10 números de 1 a 365.')
     depois={financeiro:{carencia_dias:+v('financeiro.carencia_dias'),avisos_dias:dias,suspender_atraso:f['financeiro.suspender_atraso'].checked,suspender_contestacao:f['financeiro.suspender_contestacao'].checked}}
     if(f['financeiro.migracao_dias_antes'])depois.financeiro.migracao_dias_antes=+v('financeiro.migracao_dias_antes')
+    if(f['financeiro.aviso_estorno_email'])depois.financeiro.aviso_estorno_email=v('financeiro.aviso_estorno_email')||null
     if(f['cadastro.validade_sem_cobranca_meses'])depois.cadastro={validade_sem_cobranca_meses:+v('cadastro.validade_sem_cobranca_meses')}
    }
    if(i===2)depois={emails:Object.fromEntries(Object.keys(c.emails||{}).map(k=>[k,f['emails.'+k].checked]))}

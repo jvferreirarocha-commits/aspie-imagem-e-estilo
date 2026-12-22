@@ -26,3 +26,10 @@
 @media(prefers-reduced-motion:reduce){#renew-link{transition:none}}
 .renew-charge{margin:14px auto 0;font-weight:700;color:#963626;text-align:center}
 #renew-link[aria-disabled=true]{opacity:.7;cursor:progress}
+.renew-coupon{display:grid;gap:7px;max-width:320px;margin:clamp(20px,3vh,30px) auto 0;text-align:left}
+.renew-coupon label{font-size:.9rem;color:#465870}
+.renew-coupon input{height:46px;padding:0 14px;border:1px solid #6b7a90;border-radius:12px;background:#fff;font:inherit;color:#0a2955;text-transform:uppercase}
+.renew-coupon input[aria-invalid=true]{border-color:#963626}
+.renew-coupon small{font-size:.85rem;color:#526077;line-height:1.5}
+.renew-coupon small:empty{display:none}
+.renew-coupon[hidden]{display:none}
