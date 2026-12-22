@@ -29,9 +29,10 @@ for(const option of $('#languages').children){
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#language'))languages(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#languages').hidden){languages(false);$('#language').focus()}})
-addEventListener('pageshow',()=>{
+addEventListener('pageshow',e=>{
  if(lang!==localStorage.getItem('aspie-lang'))location.reload()
  preferences();render()
+ if(e.persisted)carregarPainel()
 })
 addEventListener('storage',e=>{
  if(e.key==='aspie-lang')location.reload()
@@ -63,7 +64,9 @@ for(const [seletor,modulos] of [['#msgLink','contatos'],['#newsLink','novidades'
  for(const el of document.querySelectorAll(seletor))el.style.setProperty('display','none','important')
 }
 $('#calendar').firstChild.textContent=t('Abrir calendário ','Open calendar ','Abrir calendario ')
-$('.growth').lastChild.textContent=t('14 novos no mês','14 new this month','14 nuevos este mes')
+$('.card .number').textContent='—'
+for(const b of document.querySelectorAll('.stats b'))b.textContent='—'
+$('.growth').lastChild.textContent=t('— novos no mês','— new this month','— nuevos este mes')
 document.querySelectorAll('.stats span').forEach((el,i)=>{
  el.lastChild.textContent=t(el.lastChild.textContent,[' in grace period',' overdue',' suspended'][i],[' en período de gracia',' vencidos',' suspendidos'][i])
 })
@@ -231,14 +234,35 @@ document.fonts.ready.then(()=>{
  if(Number.isFinite(offset))dayNumber.style.setProperty('--date-offset',offset+'em')
 })
 add($('#date'),'span',cap(month)+t(' de ',' ',' de ')+now.getFullYear())
-const names=['Nara Pinto','Bia Lima','Leo Matos','Luiza Reis','Clara Rocha','Rita Dias','Iara Alves','Paula Leal','Dora Martins','Alice Souza','Raquel Castro','Lara Dias','Julia Luz','Maria Porto']
+// Números do painel, vindos da API. null = carregando ou sem permissão para ver.
+const G=aspieGestao,ver=m=>aspieSessao.podeVer(pessoa,m)
+const painel={resumo:null,fila:[null,null,null],prazoLgpd:null,parados:null,erroParados:''}
+if(!ver('associados'))$('.card').hidden=true
+if(!ver('solicitacoes'))$('#tabs').parentElement.hidden=true
+$('#stalled').setAttribute('aria-live','polite')
+async function carregarPainel(){
+ const pedir=(pode,url)=>pode?aspieApi.get(url).then(r=>({r}),erro=>({erro})):Promise.resolve({})
+ const [resumo,analise,corrigidos,lgpd,parados]=await Promise.all([
+  pedir(ver('associados'),'/api/diretoria/associadas/resumo'),
+  pedir(ver('solicitacoes'),'/api/diretoria/solicitacoes?etapa=analise&per_page=1'),
+  pedir(ver('solicitacoes'),'/api/diretoria/solicitacoes?corrigidos=1&per_page=1'),
+  pedir(ver('administracao'),'/api/diretoria/lgpd?per_page=100'),
+  pedir(ver('solicitacoes'),'/api/diretoria/cadastros-parados')
+ ])
+ painel.resumo=resumo.r?.data||null
+ painel.fila=[analise.r?.meta?.total??null,corrigidos.r?.meta?.total??null,lgpd.r?(lgpd.r.meta?.total??lgpd.r.data.length):null]
+ painel.prazoLgpd=G.proximoPrazo(lgpd.r?.data)
+ painel.parados=parados.r?.data||null
+ painel.erroParados=parados.erro?.message||''
+ render()
+}
 const queues=[
- [t('Solicitações para analisar','Applications to review','Solicitudes por revisar'),names.slice(7,13),t('Solicitação de associação','Membership application','Solicitud de membresía')],
- [t('Documentos corrigidos','Corrected documents','Documentos corregidos'),names.slice(3,5),t('Novo comprovante para revisão','New document for review','Nuevo documento para revisión')],
- [t('Pedido LGPD · prazo ','LGPD request · due ','Solicitud LGPD · plazo ')+day(shift(15)),[names[6]],t('Solicitação de acesso aos dados pessoais','Personal data access request','Solicitud de acceso a datos personales')],
- [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta'),names.slice(4,9),t('Dúvida sobre aulas e benefícios','Question about classes and benefits','Consulta sobre clases y beneficios')]
+ [t('Solicitações para analisar','Applications to review','Solicitudes por revisar')],
+ [t('Documentos corrigidos','Corrected documents','Documentos corregidos')],
+ [t('Pedidos LGPD abertos','Open LGPD requests','Solicitudes LGPD abiertas')],
+ [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta')]
 ]
-const pending=i=>i<2?directory.pending(i):i===2?aspieAdmin.open():aspieChat.pending()
+const pending=i=>i<3?painel.fila[i]||0:aspieChat.pending().length
 function queue(i){
  modal.close()
  if(i===3)location.hash='mensagens'
@@ -248,8 +272,8 @@ function queue(i){
 function drawQueue(target){
  target.replaceChildren()
  queues.forEach(([label],i)=>{
-  const count=pending(i).length
-  if(i===2&&count)label='Pedidos LGPD · meta '+aspieAdmin.deadline(pending(i).at(-1))
+  const count=pending(i)
+  if(i===2&&count&&painel.prazoLgpd)label=t('Pedidos LGPD · prazo ','LGPD requests · due ','Solicitudes LGPD · plazo ')+G.dataBr(painel.prazoLgpd).slice(0,5)
   if(!count)return
   const b=button(target,'',()=>queue(i),'')
   add(b,'b',count);add(b,'span',label)
@@ -257,31 +281,48 @@ function drawQueue(target){
  if(!target.children.length)add(target,'p',t('Tudo em dia.','All caught up.','Todo al día.'))
 }
 $('#bell').onclick=()=>{show(t('Pendências do dia','Today’s tasks','Pendientes de hoy'));drawQueue(add(content,'div',null,'pending'))}
-const statuses=[t('Em dia','Current','Al día'),t('Em carência','Grace period','En período de gracia'),t('Vencido','Overdue','Vencido'),t('Suspenso','Suspended','Suspendido')]
-const directory=setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,render,now,shift,brl:amount=>(amount/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})})
+const directory=setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel:carregarPainel})
 const members=directory.members
 $('#all').onclick=directory.list
-const missing=[t('comprovante de matrícula','proof of enrollment','certificado de matrícula'),t('foto','photo','foto'),t('endereço','address','dirección'),t('certificado de formação','training certificate','certificado de formación')]
+function indicadores(){
+ const r=painel.resumo,p=r?.porSituacao||{}
+ $('.card .number').textContent=r?p.em_dia??0:'—'
+ document.querySelectorAll('.stats b').forEach((b,i)=>b.textContent=r?p[['carencia','vencida','suspensa'][i]]??0:'—')
+ $('.growth').lastChild.textContent=(r?r.novosNoMes:'—')+t(' novos no mês',' new this month',' nuevos este mes')
+ $('#peopleSub b').textContent=painel.fila[0]||''
+}
 let tab=0
 function registrations(){
- $('#tabs').replaceChildren();$('#stalled').replaceChildren()
- ;[t('Pagou, cadastro incompleto · 4','Paid, incomplete · 4','Pagó, registro incompleto · 4'),t('Aprovado, não pagou · 3','Approved, unpaid · 3','Aprobado, sin pago · 3')].forEach((v,i)=>{
-  button($('#tabs'),v,()=>{tab=i;registrations()},'').setAttribute('aria-pressed',i===tab)
- })
- names.slice(tab?4:0,tab?7:4).forEach((name,i)=>{
-  const date=day(shift(-10-i*2))
-  const info=tab?t('Aprovação em ','Approved on ','Aprobación el ')+date+t(' · Pagamento pendente',' · Awaiting payment',' · Pago pendiente'):t('Pagou em ','Paid on ','Pagó el ')+date+t(' · Falta ',' · Missing ',' · Falta ')+missing[i]
-  const line=row($('#stalled'),name,info,name.split(' ').map(n=>n[0]).join(''))
+ const tabsEl=$('#tabs'),list=$('#stalled'),d=painel.parados
+ tabsEl.replaceChildren();list.replaceChildren()
+ if(!d){add(list,'p',painel.erroParados||t('Carregando cadastros parados…','Loading stalled registrations…','Cargando registros pendientes…'),painel.erroParados?'error':'');return}
+ const grupos=[['pagouIncompleto',t('Pagou, cadastro incompleto','Paid, incomplete','Pagó, registro incompleto')],['aprovadoSemPagamento',t('Aprovado, não pagou','Approved, unpaid','Aprobado, sin pago')]]
+ grupos.forEach(([k,v],i)=>button(tabsEl,v+' · '+d[k].length,()=>{tab=i;registrations()},'').setAttribute('aria-pressed',i===tab))
+ const itens=d[grupos[tab][0]]
+ if(!itens.length)add(list,'p',t('Nenhum cadastro parado.','No stalled registrations.','No hay registros pendientes.'))
+ for(const item of itens){
+  const dias=item.diasParado===1?t(' dia',' day',' día'):t(' dias',' days',' días')
+  const info=tab?t('Aprovação em ','Approved on ','Aprobación el ')+day(item.desde)+t(' · Pagamento pendente',' · Awaiting payment',' · Pago pendiente'):t('Parado há ','Stalled for ','Pendiente hace ')+item.diasParado+dias+(item.pendencia?' · '+item.pendencia:'')
+  const line=row(list,item.nome,item.modalidade+' · '+info,aspieSessao.iniciais(item.nome))
   line.firstChild.classList.add('avatar')
-  if(state.reminders[name])add(line.children[1],'small',t('Último lembrete em ','Last reminder on ','Último recordatorio el ')+state.reminders[name])
-  button(line,t('Lembrar','Remind','Recordar'),()=>{
+  if(item.ultimoLembrete)add(line.children[1],'small',t('Último lembrete em ','Last reminder on ','Último recordatorio el ')+G.dataHora(item.ultimoLembrete)+' · '+item.lembretes+t(' no total',' in total',' en total'))
+  if(!aspieSessao.podeEditar(pessoa,'solicitacoes'))continue
+  const lembrar=button(line,t('Lembrar','Remind','Recordar'),()=>{
    show(t('Lembrete de cadastro','Registration reminder','Recordatorio de registro'))
-   add(content,'p',name+' · '+info)
-   add(content,'p',t('Olá, ','Hello, ','Hola, ')+name.split(' ')[0]+'! '+(tab?t('Seu cadastro foi aprovado. Para ativar a associação, conclua o pagamento.','Your application was approved. Complete payment to activate your membership.','Tu registro fue aprobado. Completa el pago para activar tu membresía.'):t('Para concluir seu cadastro na ASPIE, precisamos do seguinte item — ','To complete your ASPIE registration, please provide your ','Para completar tu registro en ASPIE, necesitamos el siguiente documento — ')+missing[i]+'.'))
-   add(content,'small',t('O registro fica neste navegador e não envia e-mail.','Saved in this browser. No email will be sent.','Se guarda en este navegador. No se enviará ningún correo.'))
-   button(content,t('Registrar lembrete','Record reminder','Registrar recordatorio'),()=>{state.reminders[name]=new Date().toLocaleString(locale,{dateStyle:'short',timeStyle:'short'});save();modal.close()},'primary')
+   add(content,'p',item.nome+' · '+info)
+   add(content,'p',t('A ASPIE envia por e-mail um lembrete para ','ASPIE will email a reminder to ','ASPIE enviará un recordatorio a ')+item.email+(tab?t(' concluir o pagamento.',' to complete payment.',' para completar el pago.'):t(' concluir o cadastro.',' to complete the registration.',' para completar el registro.')))
+   const erro=add(content,'p','','error');erro.setAttribute('role','alert')
+   const enviar=button(content,t('Enviar lembrete','Send reminder','Enviar recordatorio'),async()=>{
+    enviar.disabled=true;erro.textContent=''
+    try{
+     const r=await aspieApi.post('/api/diretoria/cadastros-parados/'+item.id+'/lembrete')
+     painel.parados={...d,[grupos[tab][0]]:itens.map(x=>x.id===item.id?{...x,...r.data}:x)}
+     modal.close();registrations()
+    }catch(e){erro.textContent=e.message;enviar.disabled=false}
+   },'primary')
   })
- })
+  lembrar.setAttribute('aria-label',t('Lembrar ','Remind ','Recordar a ')+item.nome)
+ }
 }
 function schedule(){
  const presence=read('aspie:000:aulas:1')
@@ -363,10 +404,10 @@ function drafts(){
 $('#drafts').onclick=drafts
 // Atalhos de criação só para quem edita o módulo: novidade, aula, evento, cobrança, associado.
 ;['novidades','aulas','calendario','financeiro','associados'].flatMap((m,i)=>aspieSessao.podeEditar(pessoa,m)?[i]:[]).forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":location.hash="novidades/nova",''))
-function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
+function render(){indicadores();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
 ledger.start()
-setupAdmin({$,render,show,modal,content,brl})
+setupAdmin({$,show,modal,content,atualizarPainel:carregarPainel})
 setupSiteEditor({$,show,modal,content})
 setupClub({$})
 setupPhotos({$})
@@ -374,6 +415,7 @@ setupPress({$})
 setupBoardCalendar({$,members,render})
 setupNewsBoard({$,state,save})
 aspieChat.start(render)
+carregarPainel()
 const quick=$('#quickBtn')
 if(!$('#actions').children.length)$('#quick').style.display='none'
 function shortcuts(open){
