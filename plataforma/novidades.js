@@ -140,13 +140,17 @@ if(document.querySelector('#homeNews')&&sessionStorage.getItem('aspie-demo')==='
  const N=aspieNews,reader=N.reader(),root=document.querySelector('#homeNews'),more=document.querySelector('#allNews')
  const vazio=document.querySelector('.empty-news')
  let posts=[],falha=''
- vazio.setAttribute('aria-live','polite')
+ // Aviso de erro num elemento que não some (aria-live em elemento que alterna hidden falha em leitor de tela).
+ const aviso=document.createElement('p')
+ aviso.setAttribute('role','status')
+ vazio.after(aviso)
  function paint(){
   const l=N.lang()
   root.replaceChildren()
   root.hidden=!posts.length;more.hidden=!posts.length
-  vazio.hidden=!!posts.length
-  if(falha)vazio.querySelector('p').textContent=falha
+  // Com falha e sem novidades, "Ainda não há publicações" seria falso: fica só o aviso.
+  vazio.hidden=!!posts.length||!!falha
+  aviso.textContent=falha
   more.textContent=({pt:'Ver todas',en:'View all',es:'Ver todas'})[l]+' ↗'
   more.onclick=()=>reader.archive(posts,l)
   posts.slice(0,2).forEach(p=>N.card(root,p,l,()=>reader.show(p,l)))

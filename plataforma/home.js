@@ -377,18 +377,7 @@ async function reloadAgenda(){
  calendar()
 }
 addEventListener('pageshow',e=>{if(e.persisted)reloadAgenda()})
-q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
- if(!alertsControl.enabled()||localStorage.getItem('aspie-demo-alert-20')==='0')return
- const list=q('#notifications>p')
- list.querySelectorAll('[data-meeting]').forEach(a=>a.remove())
- for(const e of meetings.filter(e=>e.notify&&A.stamp(e)>=new Date()).slice(0,3).reverse()){
-  if(!list.querySelector('a'))list.replaceChildren()
-  const a=document.createElement('a');a.dataset.meeting=e.id;a.href='#calendario'
-  a.textContent=e.date.slice(5).split('-').reverse().join('/')+' · '+meetingLabel(e)
-  a.onclick=()=>{closePanel();goCalendar(new Date(e.date+'T12:00:00'))}
-  list.prepend(a)
- }
-}))
+// Aviso de evento novo no sino: vem de /api/notificacoes (tipo "eventos"); a leitura de /api/eventos não traz "notify".
 render()
 reloadAgenda()
 syncAlbums()
