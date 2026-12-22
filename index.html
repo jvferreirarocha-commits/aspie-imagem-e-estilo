@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ASPIE | Associação dos Profissionais de Imagem e Estilo</title>
 <link rel="stylesheet" href="style.css?v=36">
-<link rel="stylesheet" href="publico.css?v=2">
+<link rel="stylesheet" href="publico.css?v=3">
 </head>
 <body>
 <header>
@@ -219,6 +219,7 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
   <div class="pub-campo"><label for="contato-assunto" data-t="campoAssunto">Assunto</label><input id="contato-assunto" name="assunto" maxlength="160" required></div>
   <div class="pub-campo"><label for="contato-mensagem" data-t="campoMensagem">Mensagem</label><textarea id="contato-mensagem" name="mensagem" rows="5" maxlength="5000" required></textarea></div>
   <div class="pub-isca" aria-hidden="true"><label for="contato-site">Site</label><input id="contato-site" name="site" tabindex="-1" autocomplete="off"></div>
+  <p class="pub-nota pub-lgpd"><span data-t="lgpdContato">Usamos estes dados só para responder sua mensagem.</span> <a href="./privacidade/" data-t="saibaPolitica">Saiba mais na Política de privacidade.</a></p>
   <p class="pub-retorno" role="status" aria-live="polite"></p>
   <button type="submit" class="pub-enviar" data-t="enviarMensagem">Enviar mensagem</button>
  </form>
@@ -249,6 +250,7 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
     <h3 id="newsletter-titulo" data-t="newsletterTitulo">Receba a newsletter</h3>
     <label for="newsletter-email" data-t="newsletterRotulo">Seu e-mail</label>
     <div><input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="120" required><button type="submit" data-t="newsletterBotao">Inscrever</button></div>
+    <p class="pub-lgpd"><span data-t="lgpdNewsletter">Usamos seu e-mail só para enviar a newsletter. Você pode cancelar quando quiser.</span> <a href="./privacidade/" data-t="saibaPolitica">Saiba mais na Política de privacidade.</a></p>
     <div class="pub-isca" aria-hidden="true"><label for="newsletter-site">Site</label><input id="newsletter-site" name="site" tabindex="-1" autocomplete="off"></div>
     <p class="pub-retorno" role="status" aria-live="polite"></p>
    </form>
@@ -282,5 +284,5 @@ siteContent.carregar().then(iniciarHome,iniciarHome)
 </script>
 <script src="./api.js?v=3"></script>
 <script src="./publico.js?v=5"></script>
-<script src="./site-publico.js?v=7"></script>
+<script src="./site-publico.js?v=8"></script>
 <script src="./cookies.js?v=2"></script></body></html>

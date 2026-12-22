@@ -64,3 +64,9 @@
  .pub-colunas,.pub-campos{grid-template-columns:100%}
  .pub-newsletter{width:100%}
 }
+/* Linha de privacidade dos formulários (contato e newsletter): o link não herda o botão-pílula do site. */
+.pub-lgpd{font-size:15px!important}
+.pub-lgpd a,.foot-info .pub-lgpd a{display:inline;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;font:inherit;color:#104faf;text-decoration:underline;text-underline-offset:3px}
+.pub-lgpd a:hover{background:none;color:#0a2955}
+.foot-info .pub-lgpd a{color:#b5d4ff}
+.foot-info .pub-lgpd a:hover{background:none;color:white}
