@@ -1,25 +1,57 @@
-const $=s=>document.querySelector(s)
-const isJoin=!!$('#member')
-const labels={
- 'pt-BR':['Voltar ao login','Cadastro','Preencha seus dados para solicitar sua associação.','Nome','Sobrenome','CPF','Telefone','E-mail','Modalidade de associação','Selecione uma modalidade','Membro Efetivo','Membro Estudante','Membro Afiliado','Membro Honorário','Criar senha','Cadastrar-se','Seu nome','Seu sobrenome','Crie sua senha','Mostrar senha','Ocultar senha','Certificado de formação em Consultoria de Imagem','Comprovante de matrícula','Anexar documento','Informe o telefone com DDD.','O cadastro ainda não está disponível. Nenhum dado foi enviado.','Recuperar senha','Informe o e-mail cadastrado para receber o link de redefinição de senha.','E-mail cadastrado','Enviar link de recuperação','O envio ainda não está disponível. Nenhum e-mail foi enviado.','A imagem nos une.','O futuro, construímos juntos.'],
- en:['Back to login','Register','Enter your details to apply for membership.','First name','Last name','CPF','Phone','Email','Membership category','Choose a category','Full member','Student member','Affiliate member','Honorary member','Create a password','Register','First name','Last name','Create your password','Show password','Hide password','Image consulting course certificate','Proof of enrollment','Attach document','Enter a phone number with area code.','Registration is not available yet. No information was sent.','Reset password','Enter your registered email address to receive a password reset link.','Registered email','Send reset link','Email delivery is not available yet. No email was sent.','Image brings us together.','Together, we shape the future.'],
- es:['Volver al inicio de sesión','Registro','Completa tus datos para solicitar la afiliación.','Nombre','Apellido','CPF','Teléfono','Correo electrónico','Modalidad de afiliación','Selecciona una modalidad','Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario','Crear contraseña','Registrarse','Tu nombre','Tu apellido','Crea tu contraseña','Mostrar contraseña','Ocultar contraseña','Certificado de formación en Consultoría de Imagen','Comprobante de matrícula','Adjuntar documento','Ingresa el teléfono con código de área.','El registro aún no está disponible. No se enviaron datos.','Recuperar contraseña','Ingresa tu correo registrado para recibir el enlace de recuperación.','Correo registrado','Enviar enlace','El envío aún no está disponible. No se envió ningún correo.','La imagen nos une.','El futuro lo construimos juntos.']
-}
-let lang='pt-BR'
-try{const saved=localStorage.getItem('aspie-lang');if(Object.hasOwn(labels,saved))lang=saved}catch{}
-document.documentElement.lang=lang
-const t=labels[lang]
-$('.back span').textContent=t[0]
-$('aside span').textContent=t[31]
-$('aside em').textContent=t[32]
-const fields=isJoin?'h1,.lead,label:not(#proof),option,.submit':'h1,.lead,label,.submit'
-document.querySelectorAll(fields).forEach((el,i)=>el.textContent=t[i+(isJoin?1:26)])
-document.title=$('h1').textContent+' | ASPIE'
-if(isJoin){
- const file=$('#file'),type=$('#member'),phone=$('#phone'),pwd=$('#password'),eye=$('#show')
+// Formulário de cadastro (cadastro/index.html), ligado à API: modalidades, planos e preços de
+// GET /api/publico/configuracoes, termos vigentes de GET /api/publico/cadastro/termos e envio para POST /api/publico/cadastro.
+// solicitacao.js decide se mostra o formulário (sem login) ou o acompanhamento (com login) e chama aspieCadastro.abrir().
+const aspieCadastro=(()=>{
+ const reais=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+ // Modalidade e plano vindos do link de Planos (?modalidade=efetivo&plano=recorrente), se existirem e estiverem ativos.
+ function escolhaInicial(params,modalidades=[],planos=[]){
+  const m=params.get('modalidade'),p=params.get('plano')
+  return {modalidade:modalidades.some(x=>x.slug===m)?m:'',plano:planos.some(x=>x.slug===p)?p:(planos[0]?.slug||'')}
+ }
+ // Preço do plano escolhido, para o texto abaixo do campo.
+ function precoPlano(modalidade,plano){
+  if(!modalidade)return ''
+  if(!modalidade.cobra)return 'Esta modalidade não tem cobrança.'
+  return plano==='recorrente'?'12 parcelas mensais de '+reais(modalidade.precoMensal)+'.':reais(modalidade.precoAnual)+' por ano, no cartão.'
+ }
+ // Documentos que a modalidade exige, para avisar antes do envio.
+ function avisoDocumentos(modalidade){
+  const docs=(modalidade?.documentos||[]).map(d=>d.nome)
+  return modalidade?.exigeDocumento&&docs.length?'Depois de confirmar o e-mail, você vai enviar: '+docs.join('; ')+'.':''
+ }
+ // Corpo do POST /api/publico/cadastro. Preço nunca vai do cliente; cupom só em modalidade com cobrança.
+ function montar(campos,modalidade){
+  const t=k=>String(campos[k]??'').trim()
+  const cupom=modalidade?.cobra?t('cupom').toUpperCase():''
+  return {nome:t('nome'),sobrenome:t('sobrenome'),email:t('email').toLowerCase(),cpf:t('cpf').replace(/\D/g,''),telefone:t('telefone').replace(/\D/g,''),
+   endereco:campos.endereco,modalidade:t('modalidade'),plano:t('plano'),cupom:cupom||null,senha:String(campos.senha??''),aceiteTermos:campos.aceiteTermos===true}
+ }
+ const senhaFraca=s=>s.length<8||!/\p{L}/u.test(s)||!/\d/.test(s)
+ const publico={escolhaInicial,precoPlano,avisoDocumentos,montar,senhaFraca}
+ if(typeof document!=='object')return publico
+
+ const $=s=>document.querySelector(s)
+ const labels={
+  'pt-BR':['Voltar ao login','Cadastro','Preencha seus dados para solicitar sua associação.','Nome','Sobrenome','CPF','Telefone','E-mail','Modalidade de associação','Selecione uma modalidade','Membro Efetivo','Membro Estudante','Membro Afiliado','Membro Honorário','Criar senha','Cadastrar-se','Seu nome','Seu sobrenome','Crie sua senha','Mostrar senha','Ocultar senha','Confira o CPF: os dígitos não conferem.','A senha precisa ter pelo menos 8 caracteres, com uma letra e um número.','Enviando…','Informe o telefone com DDD.','Tentar de novo','','','','','','A imagem nos une.','O futuro, construímos juntos.','Forma de pagamento','Cupom de desconto (opcional)','Digite o código','Mínimo de 8 caracteres, com letra e número.','Ler os termos de uso e a política de privacidade','Li e aceito os termos de uso e a política de privacidade.','Anual','Recorrente (12 parcelas)'],
+  en:['Back to login','Register','Enter your details to apply for membership.','First name','Last name','CPF','Phone','Email','Membership category','Choose a category','Full member','Student member','Affiliate member','Honorary member','Create a password','Register','First name','Last name','Create your password','Show password','Hide password','Check your CPF: the digits do not match.','Your password needs at least 8 characters, with a letter and a number.','Sending…','Enter a phone number with area code.','Try again','','','','','','Image brings us together.','Together, we shape the future.','Payment schedule','Discount coupon (optional)','Enter the code','At least 8 characters, with a letter and a number.','Read the terms of use and the privacy policy','I have read and accept the terms of use and the privacy policy.','Annual','Recurring (12 installments)'],
+  es:['Volver al inicio de sesión','Registro','Completa tus datos para solicitar la afiliación.','Nombre','Apellido','CPF','Teléfono','Correo electrónico','Modalidad de afiliación','Selecciona una modalidad','Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario','Crear contraseña','Registrarse','Tu nombre','Tu apellido','Crea tu contraseña','Mostrar contraseña','Ocultar contraseña','Revisa tu CPF: los dígitos no coinciden.','La contraseña necesita al menos 8 caracteres, con una letra y un número.','Enviando…','Ingresa el teléfono con código de área.','Intentar de nuevo','','','','','','La imagen nos une.','El futuro lo construimos juntos.','Forma de pago','Cupón de descuento (opcional)','Escribe el código','Mínimo 8 caracteres, con una letra y un número.','Leer los términos de uso y la política de privacidad','He leído y acepto los términos de uso y la política de privacidad.','Anual','Recurrente (12 cuotas)']
+ }
+ let lang='pt-BR'
+ try{const saved=localStorage.getItem('aspie-lang');if(Object.hasOwn(labels,saved))lang=saved}catch{}
+ document.documentElement.lang=lang
+ const t=labels[lang]
+ const textos=[['.back span',0],['h1',1],['.lead',2],['label[for=first]',3],['label[for=last]',4],['label[for=cpf]',5],['label[for=phone]',6],['label[for=email]',7],['label[for=member]',8],['#member option[value=""]',9],['label[for=password]',14],['.submit',15],['aside span',31],['aside em',32],['label[for=plan]',33],['label[for=coupon]',34],['#passwordHint',36],['#termsText summary',37],['label[for=terms] span',38]]
+ for(const [sel,i] of textos){const el=$(sel);if(el)el.textContent=t[i]}
+ document.title=t[1]+' | ASPIE'
+ const nomesModalidade={efetivo:10,estudante:11,afiliado:12,honorario:13}
+ const nomesPlano={anual:39,recorrente:40}
+
+ const form=$('form'),error=$('#error'),carregando=$('#carregando')
+ const member=$('#member'),plan=$('#plan'),phone=$('#phone'),pwd=$('#password'),eye=$('#show'),cpf=$('#cpf'),coupon=$('#coupon')
  $('#first').placeholder=t[16]
  $('#last').placeholder=t[17]
  pwd.placeholder=t[18]
+ coupon.placeholder=t[35]
  eye.setAttribute('aria-label',t[19])
  eye.onclick=()=>{
   const reveal=pwd.type==='password'
@@ -27,32 +59,114 @@ if(isJoin){
   eye.setAttribute('aria-pressed',String(reveal))
   eye.setAttribute('aria-label',t[reveal?20:19])
  }
- function updateFile(){ $('#filename').textContent=file.files[0]?.name||t[23] }
- function choose(){
-  const needed=['full','student'].includes(type.value)
-  $('#attachment').hidden=!needed
-  file.disabled=!needed
-  file.required=needed
-  $('#proof').textContent=t[type.value==='full'?21:22]
-  updateFile()
- }
- type.onchange=()=>{file.value='';choose()}
- file.onchange=updateFile
- window.addEventListener('pageshow',choose)
- choose()
- $('#cpf').oninput=e=>{
-  const input=e.target
-  input.value=input.value.replace(/\D/g,'').slice(0,11).replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3}\.\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,(all,a,b,offset)=>offset===8?a+'-'+b:all)
+ cpf.oninput=()=>{
+  cpf.value=aspieCpf.formatar(cpf.value)
+  cpf.setCustomValidity(cpf.value.length===14&&!aspieCpf.valido(cpf.value)?t[21]:'')
  }
  phone.oninput=()=>{
   const digits=phone.value.replace(/\D/g,'').slice(0,11)
   phone.value=digits.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4,5})(\d{4})$/,'$1-$2')
   phone.setCustomValidity(digits.length<10?t[24]:'')
  }
-}
-$('form').oninput=()=>$('#error').textContent=''
-$('form').onsubmit=e=>{
- e.preventDefault()
- if(isJoin){$('#password').value='';$('#file').value='';$('#filename').textContent=t[23]}
- $('#error').textContent=t[isJoin?25:30]
-}
+ pwd.addEventListener('input',()=>pwd.setCustomValidity(pwd.value&&senhaFraca(pwd.value)?t[22]:''))
+
+ let modalidades=[]
+ const atual=()=>modalidades.find(m=>m.slug===member.value)
+ function escolher(){
+  const m=atual(),cobra=!m||m.cobra
+  $('#planField').hidden=!cobra
+  $('#couponField').hidden=!cobra
+  coupon.disabled=!cobra
+  const aviso=$('#attachment')
+  aviso.textContent=avisoDocumentos(m)
+  aviso.hidden=!aviso.textContent
+  $('#planPrice').textContent=cobra?precoPlano(m,plan.value):''
+ }
+ member.addEventListener('change',escolher)
+ plan.addEventListener('change',escolher)
+
+ function termos(lista){
+  const caixa=$('#termsText div')
+  caixa.replaceChildren(...lista.flatMap(x=>{
+   const titulo=document.createElement('h2'),texto=document.createElement('p')
+   titulo.textContent=({termos:'Termos de uso',privacidade:'Política de privacidade'}[x.tipo]||x.tipo)+' (versão '+x.versao+')'
+   texto.textContent=x.texto
+   return [titulo,texto]
+  }))
+ }
+
+ // Carrega modalidades, planos e termos e mostra o formulário. Erro: mensagem e botão para tentar de novo.
+ async function abrir(){
+  carregando.hidden=false
+  carregando.textContent='Carregando…'
+  try{
+   const [cfg,ter]=await Promise.all([aspieApi.get('/api/publico/configuracoes'),aspieApi.get('/api/publico/cadastro/termos')])
+   modalidades=cfg.data.modalidades||[]
+   const planos=cfg.data.planos||[]
+   if(!modalidades.length||!planos.length||!ter.data?.length){carregando.textContent='O cadastro está temporariamente indisponível. Tente de novo mais tarde.';return}
+   member.replaceChildren(member.options[0],...modalidades.map(m=>new Option(nomesModalidade[m.slug]?t[nomesModalidade[m.slug]]:m.nome,m.slug)))
+   plan.replaceChildren(...planos.map(p=>new Option(nomesPlano[p.slug]?t[nomesPlano[p.slug]]:p.nome,p.slug)))
+   const inicial=escolhaInicial(new URLSearchParams(location.search),modalidades,planos)
+   member.value=inicial.modalidade
+   plan.value=inicial.plano
+   termos(ter.data)
+   escolher()
+   carregando.hidden=true
+   form.hidden=false
+  }catch(erro){
+   carregando.textContent=erro.message+' '
+   const botao=document.createElement('button')
+   botao.type='button'
+   botao.className='link'
+   botao.textContent=t[25]
+   botao.onclick=abrir
+   carregando.append(botao)
+  }
+ }
+
+ function say(texto,ok=false){error.textContent=texto;error.classList.toggle('ok',ok)}
+ form.oninput=()=>{
+  say('')
+  for(const el of form.querySelectorAll('[aria-invalid]'))if(el!==coupon)el.removeAttribute('aria-invalid')
+ }
+ // Depois do envio: some o formulário e fica o aviso para confirmar o e-mail.
+ function confirmarEmail(mensagem,email){
+  form.hidden=true
+  $('h1').textContent='Confirme seu e-mail'
+  document.title='Confirme seu e-mail | ASPIE'
+  $('.lead').textContent=mensagem
+  const caixa=$('#request'),p=document.createElement('p'),entrar=document.createElement('a')
+  p.className='hint'
+  p.textContent='Abra o link que enviamos para '+email+'. Depois, entre com seu e-mail ou CPF e a senha que você criou para enviar os documentos e acompanhar a solicitação.'
+  entrar.className='submit button-link'
+  entrar.href='../login/'
+  entrar.textContent='Ir para o login'
+  caixa.replaceChildren(p,entrar)
+  caixa.hidden=false
+  $('h1').focus()
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const botao=form.querySelector('.submit')
+  const endereco=aspieEndereco.paraApi(Object.fromEntries([...form.querySelectorAll('#joinAddress input,#joinAddress select')].map(el=>[el.id,el.value])))
+  const dados=montar({nome:$('#first').value,sobrenome:$('#last').value,cpf:cpf.value,telefone:phone.value,email:$('#email').value,endereco,
+   modalidade:member.value,plano:plan.value||'anual',cupom:coupon.value,senha:pwd.value,aceiteTermos:$('#terms').checked},atual())
+  botao.disabled=true
+  botao.textContent=t[23]
+  try{
+   const r=await aspieApi.post('/api/publico/cadastro',dados,{redirecionar:false})
+   form.reset()
+   confirmarEmail(r?.message||'Recebemos seu cadastro.',dados.email)
+  }catch(erro){
+   say(erro.message)
+   if(erro.status===422)aspieApi.marcarErros(form,erro)
+   // Cupom recusado no envio (ex.: esgotou depois da conferência): o texto verde do cupom não pode ficar.
+   if(erro.errors?.cupom){const h=$('#couponHint');h.textContent=erro.errors.cupom;h.style.color='#963928'}
+  }finally{
+   botao.disabled=false
+   botao.textContent=t[15]
+  }
+ }
+ return {...publico,abrir}
+})()
+if(typeof module==='object')module.exports=aspieCadastro

@@ -1,0 +1,39 @@
+/* Cadastro: aceite dos termos e acompanhamento da solicitação. Base visual em login/login.css. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#carregando{color:#475970}
+#carregando[hidden],#request[hidden],[hidden]{display:none}
+.link{color:#104faf;font-weight:600;text-decoration:underline;padding:4px 0}
+.link:disabled{opacity:.6}
+.button-link{display:grid;place-items:center;text-decoration:none}
+.button-link:hover{text-decoration:none;color:white}
+.terms{display:grid;gap:10px}
+.terms .remember{align-items:flex-start;font-size:.92rem}
+.terms .remember input{flex:none;margin-top:2px}
+#termsText{border:1px solid #10244133;border-radius:14px;background:#ffffffad;padding:10px 14px;font-size:.92rem}
+#termsText summary{cursor:pointer;color:#104faf;font-weight:600}
+#termsText summary:focus-visible{outline:3px solid #4883ce;outline-offset:4px}
+#termsText div{max-height:240px;overflow:auto;margin-top:8px}
+#termsText h2{font-size:1rem;margin:10px 0 4px}
+#termsText p{white-space:pre-wrap;margin:0 0 8px;color:#384f6a}
+#request{text-align:left;display:grid;gap:12px}
+#request h2{font:400 1.7rem/1.2 Playfair,Georgia,serif;margin:6px 0 0}
+#request h2:focus{outline:none}
+#request p{margin:0}
+.passos{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0;font-size:.85rem}
+.passos li{border:1px solid #10244133;border-radius:40px;padding:4px 12px;color:#475970}
+.passos .feito{background:#e3efe7;border-color:#1f5f3a55;color:#1f5f3a}
+.passos .atual{background:#104faf;border-color:#104faf;color:white;font-weight:600}
+.motivo{border-left:3px solid #8b372a;padding:6px 12px;background:#fbefe9}
+.docs{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.doc{border:1px solid #10244122;border-radius:14px;background:#ffffff8c;padding:12px 14px;display:grid;gap:6px}
+.situacao{font-size:.88rem;font-weight:600;color:#475970}
+.situacao-aprovado{color:#1f5f3a}
+.situacao-reprovado,.situacao-correcao{color:#8b372a}
+.motivos{margin:0;padding-left:20px;font-size:.9rem;color:#8b372a}
+.doc .upload input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.doc .upload label{margin:0;font-weight:500;font-size:.92rem}
+.acoes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+.acoes .submit{flex:1 1 100%}
+#requestStatus:empty{display:none}
+#requestStatus{color:#8b372a}
+#requestStatus.ok{color:#1f5f3a}
