@@ -56,6 +56,9 @@ const partnerClub=(()=>{
   const terms=x.usage==='once'?t('Uso único','Single use','Un solo uso'):t('Uso ilimitado','Unlimited use','Uso ilimitado')
   const expiry=x.expires?t('Até ','Until ','Hasta ')+x.expires.split('-').reverse().join('/'):t('Sem vencimento','No expiration','Sin vencimiento')
   const logo=x.logo?logoSeguro(x.logo):''
+  // Sem código, o resgate só aparece antes do primeiro: cada clique contaria mais um uso (e o uso único daria 409).
+  const acao=x.code?'copiar':x.resgatado?'resgatado':usar?'resgatar':''
+  const mostre=t('Benefício ativado. Mostre esta tela à parceira para usar o desconto.','Benefit activated. Show this screen to the partner to get the discount.','Beneficio activado. Muestra esta pantalla al aliado para usar el descuento.')
   el.innerHTML=`<div class="voucher-body">
    <div class="voucher-brand">${logo?'<img alt="" src="'+escape(logo)+'">':'<span class="voucher-initial">'+escape(x.name.trim().slice(0,1).toUpperCase()||'A')+'</span>'}
     <div><span class="eyebrow">${t('Parceira ASPIE','ASPIE partner','Empresa asociada a ASPIE')}</span><h2 class="voucher-name">${escape(x.name||t('Nome da empresa','Partner name','Nombre de la empresa'))}</h2></div>
@@ -69,8 +72,8 @@ const partnerClub=(()=>{
    <span class="eyebrow">${t('Exclusivo para associados','Members only','Exclusivo para socios')}</span>
    <div class="voucher-value"><strong>${escape(x.discount||'—')}<span>%</span></strong>${t('de desconto','off','de descuento')}</div>
    <div class="voucher-terms">${terms} <span>·</span> ${expiry}</div>
-   ${x.code?'<button class="voucher-copy" type="button"><b>'+escape(x.code)+'</b><span>'+t('Copiar','Copy','Copiar')+'</span></button>':usar?'<button class="voucher-use voucher-copy" type="button"><b>'+t('Usar benefício','Use benefit','Usar beneficio')+'</b><span>'+t('Ver código','Show code','Ver código')+'</span></button>':''}
-   <p role="status"></p>
+   ${acao==='copiar'?'<button class="voucher-copy" type="button"><b>'+escape(x.code)+'</b><span>'+t('Copiar','Copy','Copiar')+'</span></button>':acao==='resgatar'?'<button class="voucher-use voucher-copy" type="button"><b>'+t('Usar benefício','Use benefit','Usar beneficio')+'</b><span>'+t('Ver código','Show code','Ver código')+'</span></button>':''}
+   <p role="status" tabindex="-1">${acao==='resgatado'?mostre:''}</p>
   </div>`
   const copy=el.querySelector('.voucher-copy')
   if(copy)copy.onclick=async()=>{
@@ -82,10 +85,11 @@ const partnerClub=(()=>{
    use.disabled=true
    try{
     const r=await usar(x)
-    const novo=voucher({...x,code:r.code},lang,usar)
+    const novo=voucher({...x,code:r.code,resgatado:true},lang,usar)
     el.replaceWith(novo)
-    novo.querySelector('.voucher-copy')?.focus()
-    novo.querySelector('[role=status]').textContent=r.code?t('Código liberado.','Code unlocked.','Código liberado.'):t('Mostre esta tela à parceira para usar o desconto.','Show this screen to the partner to get the discount.','Muestra esta pantalla al aliado para usar el descuento.')
+    const status=novo.querySelector('[role=status]')
+    if(r.code)status.textContent=t('Código liberado.','Code unlocked.','Código liberado.')
+    ;(novo.querySelector('.voucher-copy')||status).focus()
    }catch(erro){
     use.disabled=false
     el.querySelector('[role=status]').textContent=erro.message
