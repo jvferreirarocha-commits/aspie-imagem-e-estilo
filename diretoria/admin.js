@@ -359,12 +359,13 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
 
  // ---------- Pedidos LGPD ----------
  const tiposLgpd={copia:'Cópia de dados',exclusao:'Exclusão de conta'}
- const abasLgpd=[['aberto','Abertos'],['concluido','Concluídos'],['recusado','Recusados'],['aceites','Consentimentos']]
+ const abasLgpd=[['aberto','Abertos'],['concluido','Concluídos'],['recusado','Recusados'],['aceites','Consentimentos'],['externo','Titular sem conta']]
  async function privacy(index=0){
   const [situacao]=abasLgpd[index]
   $('#adbody').innerHTML='<div class="adfilters">'+abasLgpd.map(([,s],i)=>button(s,i===index?'dark':'')).join('')+'</div><div id="adrequests"></div>'
   root.querySelectorAll('.adfilters button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);b.onclick=()=>privacy(i)})
   const alvo=$('#adrequests')
+  if(situacao==='externo')return titularExterno(alvo)
   if(situacao==='aceites'){
    const r=await carregar(alvo,()=>api.get('/api/diretoria/lgpd/aceites?per_page=100'),()=>privacy(index))
    if(!r)return
@@ -396,6 +397,43 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
       depois('Cópia gerada.');return true
      })
   })
+ }
+ // Titular sem conta (contato, newsletter, pagador de inscrição): localizar mostra só contagens; anonimizar pede confirmação.
+ function titularExterno(alvo){
+  alvo.innerHTML='<section><h2>Titular sem conta</h2>'+hint('Para pedidos de quem não tem conta: quem escreveu pelo formulário de contato, assinou a newsletter ou pagou uma inscrição. Informe o e-mail, o CPF/CNPJ ou os dois. Localizar mostra só quantos registros existem, sem os dados.')
+   +(edita?'<form class="adform" novalidate><div class="adpair">'
+    +'<label>E-mail<input name="email" type="email" maxlength="254" autocomplete="off" aria-describedby="externo-erro"></label>'
+    +'<label>CPF ou CNPJ<input name="documento" inputmode="numeric" maxlength="18" autocomplete="off" aria-describedby="externo-erro"></label>'
+    +'</div><div class="adfoot">'+button('Localizar','dark','submit')+'</div></form><div id="externo-resultado" role="status"></div>'
+    :hint('Localizar e anonimizar dados de quem não tem conta exige permissão de edição em Administração.'))+'</section>'
+  if(!edita)return
+  const form=alvo.querySelector('form'),resultado=$('#externo-resultado')
+  const ler=()=>{
+   const r=G.titularExterno(form.email.value,form.documento.value)
+   if(r.campo)throw Object.assign(new Error(r.mensagem),{errors:{[r.campo]:r.mensagem}})
+   return r.dados
+  }
+  // Mudou o e-mail ou o documento: o resultado anterior (e o botão de anonimizar) não vale mais.
+  form.addEventListener('input',()=>{resultado.replaceChildren()})
+  async function localizar(){
+   const dados=ler()
+   const r=await api.post('/api/diretoria/lgpd/titular-externo',{...dados,acao:'localizar'})
+   const {linhas,total}=G.contagensTitular(r?.data)
+   resultado.innerHTML='<div class="adform">'+linhas.map(([rotulo,n])=>'<div class="adrow"><span>'+rotulo+'</span><b>'+n+'</b></div>').join('')
+    +(total?button('Anonimizar estes dados','deny anonimizar'):'<p>Nada encontrado com estes dados.</p>')+'</div>'
+   resultado.querySelector('.anonimizar')?.addEventListener('click',()=>promptForm('Anonimizar dados do titular',
+    hint('Apaga as mensagens de contato e a inscrição na newsletter deste e-mail e tira nome, e-mail e documento das cobranças em que a pessoa foi pagadora. Valores e datas das cobranças ficam, como a lei exige. Esta ação não pode ser desfeita.')
+    +'<label class="adrow">Conferi a identidade de quem pediu<input type="checkbox" name="confirmo" required></label>','Confirmar anonimização',async f=>{
+     if(!f.confirmo.checked)return invalid(f.confirmo,'Confirme que conferiu a identidade do titular.')
+     const feito=await api.post('/api/diretoria/lgpd/titular-externo',{...dados,acao:'anonimizar'})
+     form.reset()
+     resultado.replaceChildren()
+     notice(feito?.message||'Dados anonimizados.')
+     return true
+    }))
+  }
+  formEvents(form,localizar)
+  form.querySelector('[role=alert]').id='externo-erro'
  }
  addEventListener('hashchange',route)
  count()

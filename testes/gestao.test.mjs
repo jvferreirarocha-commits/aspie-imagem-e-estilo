@@ -77,3 +77,21 @@ test('rótulo de aprovar e prazo LGPD mais próximo', ()=>{
  assert.equal(g.proximoPrazo([{prazoEm:'2027-01-20T00:00:00-03:00'},{prazoEm:'2027-01-05T00:00:00-03:00'},{}]),'2027-01-05T00:00:00-03:00')
  assert.equal(g.proximoPrazo([]),null)
 })
+
+test('titular sem conta: e-mail e/ou CPF/CNPJ, só dígitos no documento', ()=>{
+ assert.deepEqual(g.titularExterno(' Ana@Exemplo.com ',''),{dados:{email:'ana@exemplo.com'}})
+ assert.deepEqual(g.titularExterno('','529.982.247-25'),{dados:{documento:'52998224725'}})
+ assert.deepEqual(g.titularExterno('a@b.co','11.222.333/0001-81'),{dados:{email:'a@b.co',documento:'11222333000181'}})
+ assert.equal(g.titularExterno('','').campo,'email')
+ assert.equal(g.titularExterno('ana','').campo,'email')
+ assert.equal(g.titularExterno('','1234').campo,'documento')
+ assert.equal(g.titularExterno('','abc').campo,'documento')
+})
+
+test('titular sem conta: contagens em linhas, sem dado pessoal', ()=>{
+ const r=g.contagensTitular({contatos:2,newsletter:1,cobrancas:0,email:'nao@deve.aparecer'})
+ assert.equal(r.total,3)
+ assert.deepEqual(r.linhas.map(([,n])=>n),[2,1,0])
+ assert.equal(g.contagensTitular(null).total,0)
+ assert.equal(g.contagensTitular({contatos:-1,newsletter:'3'}).total,0)
+})
