@@ -98,7 +98,7 @@ function mesmoSite(url){
 async function pedidosLgpd(){return (await aspieApi.get('/api/associada/lgpd/pedidos')).data||[]}
 
 function privacy(){
- return '<p>'+t('Peça uma cópia dos dados que a ASPIE guarda sobre você. Ela fica pronta em alguns minutos, o aviso chega pelo sino e o link vale 7 dias.','Request a copy of the data ASPIE keeps about you. It is ready in a few minutes, you get a notification and the link is valid for 7 days.','Solicita una copia de los datos que ASPIE guarda sobre ti. Está lista en unos minutos, te avisamos y el enlace vale 7 días.')+'</p>'+carregando()
+ return '<p>'+t('Peça uma cópia dos dados que a ASPIE guarda sobre você. Ela vem num arquivo ZIP com seus dados (dados.json) e seus arquivos, como documentos e foto. Fica pronta em alguns minutos, o aviso chega pelo sino e o link vale 7 dias.','Request a copy of the data ASPIE keeps about you. It comes as a ZIP file with your data (dados.json) and your files, such as documents and photo. It is ready in a few minutes, you get a notification and the link is valid for 7 days.','Solicita una copia de los datos que ASPIE guarda sobre ti. Viene en un archivo ZIP con tus datos (dados.json) y tus archivos, como documentos y foto. Está lista en unos minutos, te avisamos y el enlace vale 7 días.')+'</p>'+carregando()
 }
 const tiposPedido=()=>({copia:t('Cópia dos dados','Data copy','Copia de datos'),exclusao:t('Exclusão da conta','Account deletion','Eliminación de la cuenta')})
 const situacoesPedido=()=>({aberto:t('Em análise','In review','En análisis'),concluido:t('Concluído','Completed','Concluido'),recusado:t('Recusado','Declined','Rechazado')})
@@ -109,14 +109,20 @@ function htmlPedidos(pedidos){
   return '<li><b>'+esc(tiposPedido()[p.tipo]||p.tipo)+'</b><span>'+esc(situacoesPedido()[p.situacao]||p.situacao)+' · '+t('pedido em ','requested on ','solicitado el ')+esc(dataCurta(p.criadoEm))+
    (p.situacao==='aberto'?' · '+t('prazo ','due ','plazo ')+esc(dataCurta(p.prazoEm)):'')+'</span>'+
    (p.motivo?'<span>'+esc(p.motivo)+'</span>':'')+
-   (url?'<a href="'+esc(url)+'" download>'+t('Baixar cópia','Download copy','Descargar copia')+'</a>':'')+'</li>'
+   (url?'<a href="'+esc(url)+'" download>'+t('Baixar cópia (ZIP)','Download copy (ZIP)','Descargar copia (ZIP)')+'</a>':'')+'</li>'
  }).join('')+'</ul>'
+}
+// Link da política (nova aba) e contato do encarregado de dados, quando configurado.
+function htmlPolitica(encarregado){
+ return '<a class="setting" href="../../privacidade/" target="_blank" rel="noopener">'+t('Política de privacidade','Privacy policy','Política de privacidad')+'<span>↗<span class="sr">'+t(' (abre em nova aba)',' (opens in a new tab)',' (abre en otra pestaña)')+'</span></span></a>'+
+  (encarregado?'<p>'+t('Dúvidas sobre seus dados? Fale com o encarregado de dados da ASPIE: ','Questions about your data? Contact the ASPIE data protection officer: ','¿Dudas sobre tus datos? Habla con el encargado de datos de ASPIE: ')+esc(encarregado.nome)+', <a href="mailto:'+esc(encarregado.email)+'">'+esc(encarregado.email)+'</a>.</p>':'')
 }
 async function privacidade(aqui){
  try{
-  const pedidos=await pedidosLgpd()
+  // Encarregado das configurações públicas: se não vier, a aba segue sem ele.
+  const [pedidos,encarregado]=await Promise.all([pedidosLgpd(),aspieApi.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>aspiePublico.encarregado(r?.data?.encarregado),()=>null)])
   const aberto=conta.pedidoAberto(pedidos,'copia')
-  const p=pintar(aqui,'<button id="copia" class="setting" type="button"'+(aberto?' disabled':'')+'>'+t('Solicitar cópia dos meus dados','Request a copy of my data','Solicitar copia de mis datos')+'<small>'+(aberto?t('Em preparação','Being prepared','En preparación'):'→')+'</small></button><p id="painel-msg" role="status"></p>'+htmlPedidos(pedidos))
+  const p=pintar(aqui,htmlPolitica(encarregado)+'<button id="copia" class="setting" type="button"'+(aberto?' disabled':'')+'>'+t('Solicitar cópia dos meus dados','Request a copy of my data','Solicitar copia de mis datos')+'<small>'+(aberto?t('Em preparação','Being prepared','En preparación'):'→')+'</small></button><p id="painel-msg" role="status"></p>'+htmlPedidos(pedidos))
   if(!p||aberto)return
   const botao=p.querySelector('#copia')
   botao.onclick=async()=>{
