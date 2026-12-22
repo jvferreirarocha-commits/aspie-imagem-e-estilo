@@ -5,17 +5,9 @@ const partnerClub=(()=>{
  const wa=svg('<path d="M3.6 16.5a9.5 9.5 0 1 1 3.8 3.8L2 22z"/><path stroke="none" fill="currentColor" d="M8.2 6.8c.5 0 .9 0 1.1.5l1 2.3c.2.5-.4 1.1-1 1.7a8.2 8.2 0 0 0 3.8 3.3l1.1-1.3q.2-.3.7-.1l2.3 1.1c.6.3.3 1.5-.1 2.1-1 1.5-3.1 1.4-5.7 0C8.8 15 5 10.8 6.8 7.9q.6-1.1 1.4-1.1Z"/>')
  const mail=svg('<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 6 9 7 9-7"/>')
  const pin=svg('<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>')
-  const about=Array.of('Fundada em 2009 por Luciana Ulrich, a Studio Immagine é pioneira no Brasil em consultoria de imagem com foco em coloração pessoal.', 'Founded in 2009 by Luciana Ulrich, Studio Immagine pioneered image consulting with a focus on personal color analysis in Brazil.', 'Fundada en 2009 por Luciana Ulrich, Studio Immagine es pionera en Brasil en asesoría de imagen con enfoque en colorimetría personal.')
-  const more=Array.of('A escola já formou mais de 6 mil profissionais no Brasil e no exterior. Também oferece consultorias, mentorias e palestras, cria materiais de coloração e conecta consultoras pelo mapa de indicações do aplicativo Colormais.', 'The school has trained over 6,000 professionals in Brazil and abroad. It also offers consultations, mentoring and talks, develops color analysis tools and connects consultants through the Colormais app’s referral map.', 'La escuela ha formado a más de 6.000 profesionales en Brasil y en el extranjero. También ofrece consultorías, mentorías y conferencias, crea materiales de colorimetría y conecta a consultoras mediante el mapa de recomendaciones de la aplicación Colormais.')
-
- const key='aspie:club:v1'
+  
  const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})
- const studio={name:'Studio Immagine',logo:'/plataforma/studio-immagine.webp',texts:about.map((s,i)=>s+'\n\n'+more[i]),address:'Rua Ouro Branco, 160 e 168\nJardim Paulista, São Paulo – SP',instagram:'@studioimmagine.br',site:'https://studioimmagine.com.br/',whatsapp:'+55 11 91593-1584',email:'falecom@studioimmagine.com.br',discount:10,code:'',expires:'',usage:'unlimited',notify:false}
- function load(){
-  return JSON.parse(localStorage.getItem(key)||'null')??[{id:'studio',live:studio}]
- }
  const expired=x=>!!x.expires&&x.expires<today()
- const active=()=>load().map(r=>r.live).filter(x=>x&&!expired(x))
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
  function contact(k,value){
   const v=value.trim()
@@ -97,7 +89,7 @@ const partnerClub=(()=>{
   }
   return el
  }
- return {key,load,expired,active,voucher,contact,today,logoSeguro}
+ return {expired,voucher,contact,today,logoSeguro}
 })()
 
 // Benefícios vigentes da API (/api/beneficios); o resgate conta o uso e libera o código.
