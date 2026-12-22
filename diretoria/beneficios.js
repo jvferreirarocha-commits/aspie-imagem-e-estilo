@@ -18,7 +18,7 @@ function setupClub({$}){
   finally{reading=false;root.inert=false}
   if(error){
    if(msg)msg.textContent=error.message
-   const k=Object.keys(error.errors||{})[0],field=k&&root.querySelector('[name="'+({'texts.0':'about'}[k]||k)+'"]')
+   const k=Object.keys(error.errors||{})[0],field=k&&root.querySelector('[name="'+CSS.escape({'texts.0':'about'}[k]||k)+'"]')
    if(field){if(k==='texts.0')el('#clubLang button')?.click();field.setAttribute('aria-invalid','true');field.focus()}
    if(!error.saved)return
   }
