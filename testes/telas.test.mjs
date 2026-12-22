@@ -37,12 +37,16 @@ const esperar=()=>new Promise(r=>setTimeout(r,0))
 const erro=status=>Object.assign(new Error('Acesso bloqueado. Fale com a diretoria da ASPIE.'),{status})
 const ana={id:7,nome:'Ana Lima',email:'ana@exemplo.com',cargo:null,permissoes:{},associada:{numero:42,situacao:'em_dia',emDia:true}}
 
-test('agenda do painel usa o nome de quem está logado; a da associada não tem chave fixa', ()=>{
+test('agenda não guarda eventos no navegador: só formata os da API', ()=>{
  const n=navegador({sessao:{'aspie-sessao':JSON.stringify(ana)}})
- n.rodar('sessao.js')
+ n.ctx.document.documentElement={lang:'en'}
  n.rodar('plataforma/agenda.js')
- assert.equal(vm.runInContext('aspieAgenda.member',n.ctx),undefined)
- assert.equal(vm.runInContext('aspieAgenda.board',n.ctx),'d:Ana Lima')
+ const e={names:['Encontro','Encuentro','Meeting'],date:'2027-01-20',time:'15:00'}
+ n.ctx.e=e
+ assert.equal(vm.runInContext('aspieAgenda.title(e)',n.ctx),'Meeting')
+ assert.equal(vm.runInContext('aspieAgenda.stamp(e).toISOString()',n.ctx),'2027-01-20T18:00:00.000Z')
+ assert.equal(vm.runInContext('typeof aspieAgenda.visible',n.ctx),'undefined')
+ assert.equal(n.ctx.localStorage.mapa.size,0)
 })
 
 test('conta bloqueada (403) na conferência da sessão: limpa tudo e vai para o login', async()=>{

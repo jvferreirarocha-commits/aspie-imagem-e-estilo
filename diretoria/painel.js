@@ -237,18 +237,20 @@ document.fonts.ready.then(()=>{
 add($('#date'),'span',cap(month)+t(' de ',' ',' de ')+now.getFullYear())
 // Números do painel, vindos da API. null = carregando ou sem permissão para ver.
 const G=aspieGestao,ver=m=>aspieSessao.podeVer(pessoa,m)
-const painel={carregando:true,resumo:null,erroResumo:'',fila:[null,null,null],erroFila:false,prazoLgpd:null,parados:null,erroParados:''}
+// eventos: publicados de hoje em diante que a pessoa logada vÃª (GET /api/eventos filtra o pÃºblico no backend).
+const painel={carregando:true,resumo:null,erroResumo:'',fila:[null,null,null],erroFila:false,prazoLgpd:null,parados:null,erroParados:'',eventos:[],erroEventos:''}
 if(!ver('associados'))$('.card').hidden=true
 if(!ver('solicitacoes'))$('#tabs').parentElement.hidden=true
 $('#stalled').setAttribute('aria-live','polite')
 async function carregarPainel(){
  const pedir=(pode,url)=>pode?aspieApi.get(url).then(r=>({r}),erro=>({erro})):Promise.resolve({})
- const [resumo,analise,corrigidos,lgpd,parados]=await Promise.all([
+ const [resumo,analise,corrigidos,lgpd,parados,eventos]=await Promise.all([
   pedir(ver('associados'),'/api/diretoria/associadas/resumo'),
   pedir(ver('solicitacoes'),'/api/diretoria/solicitacoes?etapa=analise&per_page=1'),
   pedir(ver('solicitacoes'),'/api/diretoria/solicitacoes?corrigidos=1&per_page=1'),
   pedir(ver('administracao'),'/api/diretoria/lgpd?per_page=100'),
-  pedir(ver('solicitacoes'),'/api/diretoria/cadastros-parados')
+  pedir(ver('solicitacoes'),'/api/diretoria/cadastros-parados'),
+  pedir(true,'/api/eventos?per_page=100&de='+aspieAgenda.iso(new Date()))
  ])
  painel.carregando=false
  painel.resumo=resumo.r?.data||null
@@ -258,6 +260,8 @@ async function carregarPainel(){
  painel.prazoLgpd=G.proximoPrazo(lgpd.r?.data)
  painel.parados=parados.r?.data||null
  painel.erroParados=parados.erro?.message||''
+ painel.eventos=eventos.r?.data||[]
+ painel.erroEventos=eventos.erro?t('NÃ£o foi possÃ­vel carregar a agenda. ','Could not load the calendar. ','No se pudo cargar la agenda. ')+eventos.erro.message:''
  render()
 }
 const queues=[
@@ -341,13 +345,14 @@ function schedule(){
  // Sem número de presenças até a tela de aulas ler da API: o catálogo local tem contagens de exemplo.
  const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c),detail:c.name+' · '+c.desc}))
  const A=aspieAgenda
- const meetings=A.visible(A.board).map(e=>({event:e.id,title:A.title(e),date:A.stamp(e),desc:[e.city||e.format,e.time].join(' · '),detail:e.about||e.place||e.format}))
+ const meetings=painel.eventos.map(e=>({event:e.id,title:A.title(e),date:A.stamp(e),desc:[e.city||e.format,e.time].join(' · '),detail:e.about||e.place||e.format}))
  return [...lessons,...meetings].filter(c=>c.date>=new Date()).sort((a,b)=>a.date-b.date)
 }
 function events(target,all=false){
  target.replaceChildren()
  const list=schedule()
- if(!list.length)add(target,'p',t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
+ if(painel.erroEventos)add(target,'p',painel.erroEventos,'error').setAttribute('role','status')
+ else if(!list.length)add(target,'p',painel.carregando?t('Carregando a agendaâ€¦','Loading the calendarâ€¦','Cargando la agendaâ€¦'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
  list.slice(0,all?list.length:3).forEach(c=>{
   const line=row(target,c.title,c.desc,day(c.date))
   const edit=button(line,c.id?t('Editar aula','Edit class','Editar clase'):t('Editar evento','Edit event','Editar evento'),()=>{
@@ -360,7 +365,6 @@ function events(target,all=false){
 }
 function calendar(id){modal.close();location.hash='calendario'+(id?'/'+id:'')}
 $('#calendar').onclick=()=>calendar()
-addEventListener('storage',()=>events($('#events')))
 const brl=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const ledger=setupFinance({$,members,brl,shift,now,t})
 function finance(){
