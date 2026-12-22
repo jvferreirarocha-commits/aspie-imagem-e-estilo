@@ -1,8 +1,8 @@
+// Edições publicadas (/api/revista/edicoes) e favoritos e leitura da associada (/api/revista/preferencias).
 function setupMagazine({q,t}){
  const root=q('#magazine'),link=q('#magLink')
  link.onclick=()=>{if(mobile.matches)sidebar(false)}
- let issues=[]
- const catalog=aspiePress
+ let issues=[],carregando=true,falha=''
  const reader=document.createElement('dialog')
  reader.className='mag-reader'
  root.append(reader)
@@ -15,10 +15,14 @@ function setupMagazine({q,t}){
   return a
  })
  fold.onclick=()=>{menu.inert=!menu.inert;fold.setAttribute('aria-expanded',String(!menu.inert))}
- const key='aspie:000:revista:'+(magazineIssues.length?'real':'demo')
- const prefs=JSON.parse(localStorage.getItem(key)||'null')||{saved:[],last:{}}
- const save=()=>localStorage.setItem(key,JSON.stringify(prefs))
+ let prefs={saved:[],last:{}}
  const page=add(root,'div','mag-content')
+ const aviso=add(root,'p','mag-empty')
+ aviso.setAttribute('role','status')
+ async function save(){
+  try{prefs=(await aspieApi.put('/api/revista/preferencias',prefs)).data;aviso.textContent=''}
+  catch(erro){aviso.textContent=t('Não foi possível salvar: ','Could not save: ','No se pudo guardar: ')+erro.message}
+ }
  const storyKey=(i,n)=>i.id+':'+(i.articles[n-1].id||n)
  const href=i=>'#revista/'+encodeURIComponent(i.id)
  const stories=i=>i.articles||[]
@@ -58,7 +62,7 @@ function setupMagazine({q,t}){
   add(copy,'p',null,i.description)
   add(copy,'small',null,[stories(i).length&&stories(i).length+' artigos',i.pages&&i.pages+' páginas'].filter(Boolean).join('  ·  '))
   const actions=add(copy,'div','mag-actions')
-  const resume=i.demo?stories(i).findIndex((a,j)=>String(a.id||j+1)===String(prefs.last[i.id]))+1:0
+  const resume=stories(i).findIndex((a,j)=>String(a.id||j+1)===String(prefs.last[i.id]))+1
   openControl(actions,i,resume,'mag-open',resume?'Continuar leitura →':t('Ler revista →','Read issue →','Leer revista →'))
   favorite(actions,i.id)
   if(resume)openControl(copy,i,0,'mag-reset','Ler desde o início')
@@ -127,6 +131,12 @@ function setupMagazine({q,t}){
    const a=add(nav,'a',null,label)
    a.href=paths[k];a.setAttribute('aria-current',view===k?'page':'false')
   }
+  if(carregando||falha){
+   const p=add(page,'p','mag-empty',carregando?'Carregando as edições…':falha)
+   p.setAttribute('role',carregando?'status':'alert')
+   if(falha)btn(page,'mag-open','Tentar de novo',()=>{sync();render()})
+   return
+  }
   if(!selected){add(page,'p','mag-empty','A próxima edição estará disponível em breve.');return}
   const all=issues.flatMap(i=>stories(i).map((a,j)=>({i,a,n:j+1})))
   if(!view){
@@ -143,16 +153,17 @@ function setupMagazine({q,t}){
    if(!saved.length&&!marked.length)add(page,'p','mag-empty','Use o coração para guardar revistas e artigos aqui.')
   }
  }
- let revision=-1
  async function sync(){
-  const db=await catalog.load()
-  if(db.revision<=revision)return
-  revision=db.revision;issues=catalog.visible(db)
+  carregando=true;falha=''
+  try{
+   const [edicoes,preferencias]=await Promise.all([aspieApi.get('/api/revista/edicoes'),aspieApi.get('/api/revista/preferencias')])
+   issues=edicoes.data||[];prefs=preferencias.data||prefs
+  }catch(erro){falha=erro.message}
+  carregando=false
   if(!root.hidden&&!reader.open)render()
  }
  sync()
- catalog.listen(sync)
- addEventListener('pageshow',sync)
+ addEventListener('pageshow',e=>{if(e.persisted)sync()})
  q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
   const notices=q('#notifications>p')
   notices.querySelectorAll('[data-issue]').forEach(a=>a.remove())

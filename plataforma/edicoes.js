@@ -71,7 +71,10 @@ function magazineReader(reader,remember=()=>{},favorite=()=>{}){
   reader.replaceChildren()
   reader.setAttribute('aria-label',i.title)
   reader.onkeydown=null
-  if(i.embed||i.url||a?.url)return readEmbed(i,a)
+  if(i.embed||i.url||a?.url){
+   if(a)remember(i,n)
+   return readEmbed(i,a)
+  }
   const bar=add(reader,'div','mag-bar')
   const select=add(bar,'select')
   select.setAttribute('aria-label','Sumário')
