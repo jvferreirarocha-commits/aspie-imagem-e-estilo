@@ -10,8 +10,18 @@ const fmt=(d,opts)=>d.toLocaleDateString(document.documentElement.lang,opts)
 const key=d=>[d.getDate(),d.getMonth()+1,d.getFullYear()].map(x=>String(x).padStart(2,'0')).join('.')
 const title=e=>e[t(3,5,4)]
 const fromRecord=e=>{const [day,month,year]=e[1].split('.');return new Date(+year,month-1,+day)}
-const noteKey=d=>'aspie-demo-note-'+key(d)
-const note=d=>localStorage.getItem(noteKey(d))||''
+// Lembretes pessoais, eventos e aulas vêm da API (um lembrete por dia, como a tela sempre mostrou).
+let notas=new Map(),agenda={eventos:[],aulas:[]},agendaEstado='carregando'
+const note=d=>notas.get(aspieConta.iso(d))?.texto||''
+async function carregarAgenda(){
+ const hoje=aspieConta.iso(new Date())
+ const [ev,au,le]=await Promise.allSettled([aspieConta.todas('/api/eventos?de='+hoje),aspieConta.todas('/api/aulas'),aspieConta.todas('/api/lembretes')])
+ const valor=r=>r.status==='fulfilled'?r.value:[]
+ agenda={eventos:valor(ev),aulas:valor(au)}
+ notas=aspieConta.lembretesPorDia(valor(le))
+ agendaEstado=[ev,au,le].every(r=>r.status==='rejected')?'erro':'ok'
+ calendar()
+}
 const full=d=>fmt(d,{dateStyle:'full'})
 let selected=new Date(),featured=0
 const modal=q('#viewer'),body=q('#bodyView')
@@ -60,38 +70,23 @@ function brief(){
  q('.now span').textContent=fmt(now,{month:'long',year:'numeric'})
  q('.upcoming b').textContent=t('Próximos compromissos','Upcoming events','Próximos eventos')
  const next=q('#upcoming')
+ next.setAttribute('aria-live','polite')
  next.replaceChildren()
- const list=new Map()
- now.setHours(0,0,0,0)
- for(const ev of events){
-  const date=fromRecord(ev)
-  if(date>=now)list.set(date.getTime(),title(ev))
- }
- for(const e of meetings){
-  if(A.stamp(e)<new Date())continue
-  const stamp=new Date(e.date+'T00:00:00').getTime()
-  list.set(stamp,[list.get(stamp),meetingLabel(e)].filter(Boolean).join(' · '))
- }
- for(const c of school.next()){
-  const stamp=new Date(c.date).setHours(0,0,0,0)
-  list.set(stamp,[list.get(stamp),school.label(c)].filter(Boolean).join(' · '))
- }
- for(let i=0;i<localStorage.length;i++){
-  const id=localStorage.key(i)
-  if(!id?.startsWith('aspie-demo-note-'))continue
-  const date=fromRecord(['',id.slice('aspie-demo-note-'.length)])
-  if(date>=now)list.set(date.getTime(),[list.get(date.getTime()),note(date)].filter(Boolean).join(' · '))
- }
- for(const [stamp,text] of [...list].sort((a,b)=>a[0]-b[0]).slice(0,2)){
-  const day=new Date(stamp),button=document.createElement('button')
+ const hoje=aspieConta.iso(now)
+ // Eventos da trajetória (álbuns) continuam vindo do front; o resto vem da API.
+ const historia=events.map(ev=>({date:aspieConta.iso(fromRecord(ev)),names:[title(ev)]}))
+ const lista=aspieConta.proximos({eventos:[...historia,...agenda.eventos],aulas:agenda.aulas,lembretes:[...notas.values()]},hoje,document.documentElement.lang)
+ for(const {dia,texto} of lista){
+  const day=aspieConta.dia(dia),button=document.createElement('button')
   button.innerHTML='<time></time><span></span>'
   button.querySelector('time').textContent=fmt(day,{day:'2-digit',month:'2-digit'})
-  button.querySelector('span').textContent=text
-  button.title=text
+  button.querySelector('time').dateTime=dia
+  button.querySelector('span').textContent=texto
+  button.title=texto
   button.onclick=()=>goCalendar(day)
   next.append(button)
  }
- if(!list.size)next.textContent=t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
+ if(!lista.length)next.textContent=agendaEstado==='carregando'?t('Carregando compromissos…','Loading events…','Cargando eventos…'):agendaEstado==='erro'?t('Não foi possível carregar seus compromissos.','Unable to load your events.','No se pudieron cargar tus eventos.'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
  q('#quick span').textContent=note(now)?t('Editar lembrete de hoje','Edit today’s reminder','Editar recordatorio de hoy'):t('Lembrete para hoje','Reminder for today','Recordatorio para hoy')
 }
 q('#fold').onclick=()=>{
@@ -200,7 +195,17 @@ function calendar(){
   span.textContent=text
   const remove=document.createElement('button')
   remove.textContent=t('Excluir','Delete','Eliminar')
-  remove.onclick=()=>{if(confirm(t('Excluir este lembrete?','Delete this reminder?','¿Eliminar este recordatorio?'))){localStorage.removeItem(noteKey(selected));calendar()}}
+  remove.onclick=async()=>{
+   if(!confirm(t('Excluir este lembrete?','Delete this reminder?','¿Eliminar este recordatorio?')))return
+   const dia=aspieConta.iso(selected),atual=notas.get(dia)
+   remove.disabled=true
+   try{
+    await aspieApi.delete('/api/lembretes/'+encodeURIComponent(atual.id))
+    notas.delete(dia)
+    calendar()
+    q('#add').focus()
+   }catch(erro){remove.disabled=false;alert(erro.message)}
+  }
   row.append(span,remove)
   q('#notes').append(row)
  }
@@ -290,6 +295,16 @@ q('#expand').onclick=()=>{
  card.querySelectorAll('.wave use').forEach(el=>el.setAttribute('href','#bigSweep'))
  card.querySelectorAll('[id]:not(#bigSweep)').forEach(el=>el.removeAttribute('id'))
  body.replaceChildren(card)
+ if(carteirinha?.qrSvg){
+  // O SVG vem da API; como imagem, nada dele roda na página.
+  const fig=document.createElement('figure'),img=new Image(),legenda=document.createElement('figcaption')
+  fig.className='qr'
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(carteirinha.qrSvg)
+  img.alt=t('QR code para conferir a carteirinha','QR code to verify the member card','Código QR para verificar la credencial')
+  legenda.textContent=t('Mostre este código para conferirem que sua associação está válida.','Show this code so others can check that your membership is valid.','Muestra este código para verificar que tu membresía está vigente.')
+  fig.append(img,legenda)
+  body.append(fig)
+ }
  modal.classList.add('enlarged')
  openView(q('#expand').title)
 }
@@ -310,19 +325,29 @@ function openEvent(ev){
  openView(title(ev))
 }
 q('#add').onclick=()=>{
- body.innerHTML='<form class="details"><h2></h2><p></p><label for="memo"></label><input id="memo" maxlength="120" required autocomplete="off"><button class="primary"></button></form>'
+ body.innerHTML='<form class="details"><h2></h2><p></p><label for="memo"></label><input id="memo" maxlength="120" required autocomplete="off" aria-describedby="memoErro"><p id="memoErro" role="alert"></p><button class="primary"></button></form>'
  body.querySelector('h2').textContent=q('#add').title
  body.querySelector('p').textContent=full(selected)
- body.querySelector('label').textContent=t('Lembrete neste navegador','Reminder in this browser','Recordatorio en este navegador')
+ body.querySelector('label').textContent=t('Lembrete','Reminder','Recordatorio')
  const input=q('#memo')
  input.value=note(selected)
  body.querySelector('button').textContent=t('Salvar','Save','Guardar')
- body.querySelector('form').onsubmit=e=>{
+ body.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   if(!input.value.trim()){input.value='';input.reportValidity();return}
-  localStorage.setItem(noteKey(selected),input.value.trim())
-  modal.close()
-  calendar()
+  const dia=aspieConta.iso(selected),atual=notas.get(dia),texto=input.value.trim(),salvar=body.querySelector('form button')
+  salvar.disabled=true
+  try{
+   const r=atual?await aspieApi.patch('/api/lembretes/'+encodeURIComponent(atual.id),{texto}):await aspieApi.post('/api/lembretes',{dia,texto})
+   notas.set(dia,r.data)
+   modal.close()
+   calendar()
+  }catch(erro){
+   q('#memoErro').textContent=erro.message
+   input.setAttribute('aria-invalid','true')
+   input.focus()
+   salvar.disabled=false
+  }
  }
  openView(q('#add').title)
  input.focus()
@@ -344,7 +369,8 @@ function render(){
  label('#expand',t('Ampliar carteirinha','Expand member card','Ampliar credencial'))
  label('#closeView',t('Fechar','Close','Cerrar'))
  q('#kind').textContent=t(['Membro efetivo','Membro estudante','Membro afiliado','Membro honorário'],['Full member','Student member','Affiliate member','Honorary member'],['Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario'])[aspieSessao.indiceModalidade(aspieSessao.pessoa())]??aspieSessao.pessoa()?.associada?.modalidade??''
- q('.demo').textContent=t('Demonstração','Demo','Demostración')
+ q('.demo').textContent=!carteirinha?'':carteirinha.validade?t('Válida até ','Valid until ','Válida hasta ')+aspieConta.dataCurta(carteirinha.validade,document.documentElement.lang):t('Sem vencimento','No expiry','Sin vencimiento')
+ q('.demo').hidden=!carteirinha
  q('#number').textContent='ASPIE  •  '+aspieSessao.numeroFormatado(aspieSessao.pessoa()?.associada?.numero)
  q('.member h2').textContent=aspieSessao.pessoa()?.nome||''
  q('#moments').textContent=t('Momentos ASPIE','ASPIE moments','Momentos ASPIE')
@@ -353,7 +379,7 @@ function render(){
 }
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
 function reloadAgenda(){meetings=A.visible(A.member);calendar()}
-window.addEventListener('storage',e=>{if(e.key===A.key||e.key===null||e.key?.startsWith('aspie-demo-note-'))reloadAgenda()})
+window.addEventListener('storage',e=>{if(e.key===A.key||e.key===null)reloadAgenda()})
 addEventListener('pageshow',reloadAgenda)
 q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
  if(!alertsControl.enabled()||localStorage.getItem('aspie-demo-alert-20')==='0')return
@@ -367,7 +393,11 @@ q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
   list.prepend(a)
  }
 }))
+let carteirinha=null
 render()
+carregarAgenda()
+aspieApi.get('/api/associada/carteirinha').then(r=>{carteirinha=r.data;render()},()=>{})
+addEventListener('pageshow',e=>{if(e.persisted)carregarAgenda()})
 syncAlbums()
 aspieAlbums.listen(syncAlbums)
 addEventListener('pageshow',e=>{if(e.persisted)syncAlbums()})

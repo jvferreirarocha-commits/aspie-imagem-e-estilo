@@ -24,3 +24,5 @@
 .renew-note{display:block;color:#526077;margin:17px auto 0;font-size:.87rem;line-height:1.55;text-wrap:balance}
 @media(max-width:480px){.renew-art{width:min(50vw,186px)}.suspended main{padding:42px 18px}.renew-status{font-size:.65rem;letter-spacing:.09em}#renew-link{gap:14px;padding:0 23px}}
 @media(prefers-reduced-motion:reduce){#renew-link{transition:none}}
+.renew-charge{margin:14px auto 0;font-weight:700;color:#963626;text-align:center}
+#renew-link[aria-disabled=true]{opacity:.7;cursor:progress}
