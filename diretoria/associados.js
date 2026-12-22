@@ -238,7 +238,9 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   selo(line,m)
   const center=box(card,'');add(center,'div','Membro '+(m.modalidade?.nome||''),'label');add(center,'h2',m.nome)
   add(card,'span','ASPIE  •  '+m.numeroFormatado)
-  tabs(root,[[0,t('Dados','Details','Datos')],[1,t('Histórico','History','Historial')],[2,t('Observações','Notes','Notas')]],section,i=>{section=i;drawProfile(m)})
+  const abas=[[0,t('Dados','Details','Datos')],[1,t('Histórico','History','Historial')],[2,t('Observações','Notes','Notas')]]
+  if(aspieSessao.podeVer(pessoa,'financeiro'))abas.push([3,t('Financeiro','Billing','Finanzas')])
+  tabs(root,abas,section,i=>{section=i;drawProfile(m)})
   const layout=box(root,section===0?'duo':'')
   const area=add(layout,'section')
   if(section===0){
@@ -250,6 +252,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    add(group(fin,'row'),'h2','Associação')
    ;[['Número','ASPIE · '+m.numeroFormatado],['Modalidade',m.modalidade?.nome||'—'],['Cobrança',cobranca(m)],['Vencimento',G.dataBr(m.venceEm)],['Situação',(G.SITUACOES[m.situacao]||m.situacao)+(m.suspensaPor?' · por '+m.suspensaPor:'')]].forEach(([k,v])=>row(fin,k,v))
   }else if(section===1)historico(area,m)
+  else if(section===3)cobrancas(area,m)
   else observacoes(area,m)
   return status
  }
@@ -265,6 +268,17 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    }
    if(r.meta?.last_page>1)add(area,'small','Mostrando as '+r.data.length+' alterações mais recentes de '+r.meta.total+'.')
   }catch(erro){status.textContent='';falha(area,erro,()=>{area.replaceChildren();historico(area,m)})}
+ }
+ // Cobranças da associada (filtro memberId do financeiro), para quem vê o Financeiro.
+ async function cobrancas(area,m){
+  add(area,'h2','Financeiro')
+  const status=aviso(area,'Carregando cobranças…')
+  try{
+   const r=await api.get('/api/diretoria/financeiro/cobrancas'+G.consulta({memberId:m.id,per_page:20}))
+   status.textContent=r.data.length?'':'Nenhuma cobrança registrada.'
+   for(const x of r.data)row(area,x.description,['Vencimento '+G.dataBr(x.due),G.reais(x.amount),x.statusName].join(' · '))
+   if(r.meta?.last_page>1)add(area,'small','Mostrando as '+r.data.length+' cobranças mais recentes de '+r.meta.total+'.')
+  }catch(erro){status.textContent='';falha(area,erro,()=>{area.replaceChildren();cobrancas(area,m)})}
  }
  async function observacoes(area,m){
   add(area,'h2','Observações da diretoria')
@@ -500,9 +514,9 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   async function detalhe(area,resumo,rows){
    area.replaceChildren();area.setAttribute('aria-busy','true')
    const st=aviso(area,'Carregando '+resumo.nome+'…')
-   let d,lista=[]
+   let d
    try{
-    ;[d,lista]=await Promise.all([api.get('/api/diretoria/solicitacoes/'+resumo.id).then(r=>r.data),carregarModalidades()])
+    d=(await api.get('/api/diretoria/solicitacoes/'+resumo.id)).data
    }catch(erro){if(selected!==resumo.id)return;area.removeAttribute('aria-busy');st.textContent='';falha(area,erro,()=>detalhe(area,resumo,rows));return}
    if(selected!==resumo.id||!area.isConnected)return
    area.replaceChildren();area.removeAttribute('aria-busy')
@@ -562,7 +576,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
     }
     const msg=input(right,d.etapa==='analise'?'Motivo da correção ou recusa':'Motivo da recusa','textarea','',false,'motivo')
     const error=add(right,'small','','error');error.setAttribute('role','alert')
-    const cobra=lista.find(x=>x.slug===d.modalidade?.slug)?.cobra
+    const cobra=d.modalidade?.cobra
     function decide(acao){
      error.textContent=''
      if(acao!=='aprovar'&&msg.value.trim().length<3){error.textContent='Informe o motivo (3 caracteres ou mais) antes de continuar.';msg.focus();return}
