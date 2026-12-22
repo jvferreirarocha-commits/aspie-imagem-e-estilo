@@ -290,6 +290,7 @@ function indicadores(){
  document.querySelectorAll('.stats b').forEach((b,i)=>b.textContent=r?p[['carencia','vencida','suspensa'][i]]??0:'—')
  $('.growth').lastChild.textContent=(r?r.novosNoMes:'—')+t(' novos no mês',' new this month',' nuevos este mes')
  $('#peopleSub b').textContent=painel.fila[0]||''
+ $('#peopleSub b').hidden=!painel.fila[0]
 }
 let tab=0
 function registrations(){
