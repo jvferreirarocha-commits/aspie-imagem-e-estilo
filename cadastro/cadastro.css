@@ -3,7 +3,8 @@
 #carregando{color:#475970}
 #carregando[hidden],#request[hidden],[hidden]{display:none}
 .link{color:#104faf;font-weight:600;text-decoration:underline;padding:4px 0}
-.link:disabled{opacity:.6}
+.link:is(:disabled,[aria-disabled=true]){opacity:.6}
+.submit[aria-disabled=true]{opacity:.7;cursor:wait}
 .button-link{display:grid;place-items:center;text-decoration:none}
 .button-link:hover{text-decoration:none;color:white}
 .terms{display:grid;gap:10px}
@@ -40,3 +41,4 @@
 .autoriza{border:1px solid #10244122;border-radius:14px;background:#ffffff8c;padding:12px 14px;display:grid;gap:6px}
 .autoriza .remember{align-items:flex-start;font-size:.92rem}
 .autoriza .remember input{flex:none;margin-top:2px}
+#autoriza-texto{margin:0;font-size:.92rem}

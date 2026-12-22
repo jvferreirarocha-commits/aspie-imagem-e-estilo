@@ -83,9 +83,11 @@ const aspieSolicitacao=(()=>{
  function dizer(texto,ok=false){status.textContent=texto;status.classList.toggle('ok',ok)}
  function botao(texto,acao,classe='link'){
   const b=el('button',{type:'button',className:classe,textContent:texto})
+  // aria-disabled em vez de disabled: durante o envio o foco fica no botão, em vez de cair no body.
   b.onclick=async()=>{
-   b.disabled=true
-   try{await acao()}catch(erro){dizer(erro.message)}finally{b.disabled=false}
+   if(b.getAttribute('aria-disabled')==='true')return
+   b.setAttribute('aria-disabled','true')
+   try{await acao()}catch(erro){dizer(erro.message)}finally{b.removeAttribute('aria-disabled')}
   }
   return b
  }
@@ -139,12 +141,14 @@ const aspieSolicitacao=(()=>{
  }
 
  function caixaAutorizacao(texto){
+  // Rótulo curto; o texto legal da API fica num parágrafo ligado à caixa. A escolha vai junto no envio do arquivo.
   const caixa=el('input',{type:'checkbox',id:'autoriza-validacao',checked:autoriza})
-  caixa.setAttribute('aria-describedby','autoriza-ajuda')
+  caixa.setAttribute('aria-describedby','autoriza-texto autoriza-ajuda')
   caixa.onchange=()=>{autoriza=caixa.checked}
   return el('div',{className:'autoriza'},
-   el('label',{className:'remember',htmlFor:'autoriza-validacao'},caixa,el('span',{textContent:texto})),
-   el('p',{className:'hint',id:'autoriza-ajuda',textContent:'Opcional. Sem marcar, a diretoria confere seus documentos manualmente.'}))
+   el('p',{id:'autoriza-texto',textContent:texto}),
+   el('label',{className:'remember',htmlFor:'autoriza-validacao'},caixa,el('span',{textContent:'Autorizo a leitura automática deste documento'})),
+   el('p',{className:'hint',id:'autoriza-ajuda',textContent:'Opcional. Marque antes de escolher o arquivo. Sem marcar, a diretoria confere seus documentos manualmente.'}))
  }
 
  // Reprovação do validador: a diretoria analisa os mesmos documentos (a solicitação vai para "analise").
@@ -154,6 +158,8 @@ const aspieSolicitacao=(()=>{
   catch(erro){if(erro.status===409||erro.status===422)await carregar();throw erro}
   await carregar()
   dizer(r?.message||'Pedido enviado. A diretoria vai analisar seus documentos.',true)
+  // O botão sumiu no redesenho: o foco vai para o título da caixa nova.
+  caixa.querySelector('h2')?.focus()
  }
 
  async function pagar(){
