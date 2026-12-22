@@ -48,7 +48,7 @@ const aspieNews=(()=>{
  }
  function card(parent,p,l,open){
   const b=el(parent,'button','nwCard');b.type='button';b.onclick=open
-  if(p.photo){const img=el(b,'img');img.src=p.photo;img.alt=''}
+  if(p.photo){const img=el(b,'img');img.src=p.photo.url??p.photo;img.alt=''}
   else{
    const icon=el(b,'span','nwIcon')
    icon.innerHTML='<svg viewBox="0 0 24 24"><path d="'+['M4 4h13v14q0 2 2 2H6q-2 0-2-2V4m13 4h3v11l-1 1M8 8h5m-5 4h5m-5 4h3','M4 4h9M4 9h7M4 14h4M4 19h7m2-6 7-7 2 2-7 7-3 1Z','M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h4'][p.kind]+'"/></svg>'
@@ -102,12 +102,15 @@ const aspieNews=(()=>{
    start(v.title||'Prévia',back)
    el(dlg,'small','nwKicker',labels[l][p.kind]+' · '+date(p,l))
    el(dlg,'h2','',v.title||'Título da novidade')
-   if(p.photo){const img=el(dlg,'img');img.alt='';img.src=p.photo}
+   if(p.photo){const img=el(dlg,'img');img.alt='';img.src=p.photo.url??p.photo}
    rich(el(dlg,'div','nwBody'),v.body)
    if(safe(p.video))link(dlg,({pt:'Assistir ao vídeo',en:'Watch video',es:'Ver video'})[l],p.video)
    for(const file of p.files){
     const a=el(dlg,'a','nwFile','↓ '+file.name+' · '+size(file))
-    a.href=URL.createObjectURL(file);urls.push(a.href);a.download=file.name
+    // Anexo da API: link assinado (file.url). Prévia do painel: arquivo local.
+    if(file.url)a.href=file.url
+    else{a.href=URL.createObjectURL(file);urls.push(a.href)}
+    a.download=file.name
    }
   }
   function archive(posts,l){
@@ -132,23 +135,32 @@ const aspieNews=(()=>{
  return {load,store,live,labels,text,date,lang,card,reader,el,size,safe,normalize,listen:fn=>channel?.addEventListener('message',fn)}
 })()
 
+// Novidades publicadas que a associada vê (/api/novidades): as de todos e, em dia, as exclusivas.
 if(document.querySelector('#homeNews')&&sessionStorage.getItem('aspie-demo')==='1'){
  const N=aspieNews,reader=N.reader(),root=document.querySelector('#homeNews'),more=document.querySelector('#allNews')
- let data={revision:-1,rows:[]},posts=[]
+ const vazio=document.querySelector('.empty-news')
+ let posts=[],falha=''
+ // Aviso de erro num elemento que não some (aria-live em elemento que alterna hidden falha em leitor de tela).
+ const aviso=document.createElement('p')
+ aviso.setAttribute('role','status')
+ vazio.after(aviso)
  function paint(){
   const l=N.lang()
-  posts=N.live(data,aspieSessao.pessoa()?.associada?.emDia!==false)
   root.replaceChildren()
   root.hidden=!posts.length;more.hidden=!posts.length
-  document.querySelector('.empty-news').hidden=!!posts.length
+  // Com falha e sem novidades, "Ainda não há publicações" seria falso: fica só o aviso.
+  vazio.hidden=!!posts.length||!!falha
+  aviso.textContent=falha
   more.textContent=({pt:'Ver todas',en:'View all',es:'Ver todas'})[l]+' ↗'
   more.onclick=()=>reader.archive(posts,l)
   posts.slice(0,2).forEach(p=>N.card(root,p,l,()=>reader.show(p,l)))
   document.querySelectorAll('[data-bulletin]').forEach(a=>a.remove())
  }
+ // Os links das fotos e anexos valem 10 minutos: a lista é renovada antes disso.
  async function sync(){
-  try{const next=await N.load();if(next.revision>data.revision){data=next;reader.close();paint()}}
-  catch{document.querySelector('.empty-news p').textContent='Não foi possível carregar as novidades neste navegador.'}
+  try{posts=await aspieConteudo.lista('/api/novidades?per_page=100');falha=''}
+  catch(erro){falha=({pt:'Não foi possível carregar as novidades. ',en:'Could not load the news. ',es:'No se pudieron cargar las novedades. '})[N.lang()]+erro.message}
+  paint()
  }
  document.querySelector('#bell').addEventListener('click',()=>queueMicrotask(()=>{
   const list=document.querySelector('#notifications>p')
@@ -161,8 +173,8 @@ if(document.querySelector('#homeNews')&&sessionStorage.getItem('aspie-demo')==='
    a.onclick=e=>{e.preventDefault();closePanel();reader.show(post,N.lang())};list.prepend(a)
   }
  }))
- N.listen(sync);addEventListener('pageshow',sync)
- addEventListener('storage',e=>{if(e.key==='aspie:002:members:v1'){reader.close();paint()}})
+ addEventListener('pageshow',e=>{if(e.persisted)sync()})
+ setInterval(()=>{if(!document.hidden)sync()},8*60000)
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
  sync()
 }

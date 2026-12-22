@@ -71,7 +71,10 @@ function magazineReader(reader,remember=()=>{},favorite=()=>{}){
   reader.replaceChildren()
   reader.setAttribute('aria-label',i.title)
   reader.onkeydown=null
-  if(i.embed||i.url||a?.url)return readEmbed(i,a)
+  if(i.embed||i.url||a?.url){
+   if(a)remember(i,n)
+   return readEmbed(i,a)
+  }
   const bar=add(reader,'div','mag-bar')
   const select=add(bar,'select')
   select.setAttribute('aria-label','Sumário')
@@ -109,7 +112,15 @@ function magazineReader(reader,remember=()=>{},favorite=()=>{}){
  }
  function readEmbed(i,a){
   const full=add(reader,'div','mag-full')
-  const target=new URL(a?.url||i.embed||i.url,document.baseURI)
+  let target=null
+  try{target=new URL(a?.url||i.embed||i.url,document.baseURI)}catch{}
+  // O iframe tem allow-same-origin: só abre link https de outro domínio (um do próprio site escaparia do sandbox).
+  if(!target||target.protocol!=='https:'||target.origin===location.origin||target.username||target.password){
+   add(full,'p','mag-empty','Não foi possível abrir esta edição. Avise a diretoria.').setAttribute('role','alert')
+   btn(full,'mag-exit','×',()=>reader.close()).setAttribute('aria-label','Fechar revista')
+   if(!reader.open)reader.showModal()
+   return
+  }
   if(a?.page&&!a.url&&!target.hash)target.hash='page='+a.page
   const frame=add(full,'iframe')
   frame.title=i.title

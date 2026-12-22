@@ -1,5 +1,5 @@
 // Cliente da API da ASPIE (mesmo domínio, login por cookie do Sanctum).
-// Uso: aspieApi.get('/api/auth/eu'), aspieApi.post(url, dados), aspieApi.upload(url, formData).
+// Uso: aspieApi.get('/api/auth/eu'), aspieApi.post(url, dados), aspieApi.put(url, dados), aspieApi.upload(url, formData).
 // Erro: lança ApiErro {status, message, errors}; 401 manda para o login com retorno.
 const aspieApi=(()=>{
  const raiz=typeof document==='object'&&document.currentScript?new URL('./',document.currentScript.src):null
@@ -127,6 +127,7 @@ const aspieApi=(()=>{
   get:(url,opcoes)=>pedir('GET',url,undefined,opcoes),
   post:(url,dados,opcoes)=>pedir('POST',url,dados,opcoes),
   patch:(url,dados,opcoes)=>pedir('PATCH',url,dados,opcoes),
+  put:(url,dados,opcoes)=>pedir('PUT',url,dados,opcoes),
   delete:(url,opcoes)=>pedir('DELETE',url,undefined,opcoes),
   upload:(url,formData,opcoes)=>pedir('POST',url,formData,opcoes)}
 })()

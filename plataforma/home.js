@@ -2,7 +2,8 @@
 if(isOverdue)return
 const events=aspieAlbums.events
 const A=aspieAgenda
-let meetings=A.visible(A.member)
+// Eventos da agenda (/api/eventos) e lembretes pessoais (/api/lembretes), um por dia.
+let meetings=[],lembretes=new Map()
 const meetingLabel=e=>e.time+' · '+A.title(e)
 const q=s=>document.querySelector(s)
 const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
@@ -10,20 +11,17 @@ const fmt=(d,opts)=>d.toLocaleDateString(document.documentElement.lang,opts)
 const key=d=>[d.getDate(),d.getMonth()+1,d.getFullYear()].map(x=>String(x).padStart(2,'0')).join('.')
 const title=e=>e[t(3,5,4)]
 const fromRecord=e=>{const [day,month,year]=e[1].split('.');return new Date(+year,month-1,+day)}
-// Lembretes pessoais, eventos e aulas vêm da API (um lembrete por dia, como a tela sempre mostrou).
-// falhas: null enquanto carrega; depois, as fontes que não vieram (cada uma avisa, e sem lembretes não se cria lembrete).
-let notas=new Map(),agenda={eventos:[],aulas:[]},falhas=null
-const note=d=>notas.get(aspieConta.iso(d))?.texto||''
+const note=d=>lembretes.get(A.iso(d))?.texto||''
+// falhas: null enquanto carrega; depois, as fontes da API que não vieram (cada uma avisa, e sem lembretes não se cria lembrete).
+let falhas=null
 async function carregarAgenda(){
- const hoje=aspieConta.iso(new Date())
- const [ev,au,le]=await Promise.allSettled([aspieConta.todas('/api/eventos?de='+hoje),aspieConta.todas('/api/aulas'),aspieConta.todas('/api/lembretes')])
- const valor=r=>r.status==='fulfilled'?r.value:[]
- agenda={eventos:valor(ev),aulas:valor(au)}
- if(le.status==='fulfilled')notas=aspieConta.lembretesPorDia(le.value)
- falhas=['eventos','aulas','lembretes'].filter((_,i)=>[ev,au,le][i].status==='rejected')
+ const [ev,le]=await Promise.allSettled([aspieConteudo.lista('/api/eventos'),aspieConteudo.lista('/api/lembretes')])
+ if(ev.status==='fulfilled')meetings=ev.value.sort((a,b)=>A.stamp(a)-A.stamp(b))
+ if(le.status==='fulfilled')lembretes=aspieConteudo.lembretesPorDia(le.value)
+ falhas=['eventos','lembretes'].filter((_,i)=>[ev,le][i].status==='rejected')
  calendar()
 }
-const nomeFonte=f=>({eventos:t('eventos','events','eventos'),aulas:t('aulas','classes','clases'),lembretes:t('lembretes','reminders','recordatorios')})[f]
+const nomeFonte=f=>({eventos:t('eventos','events','eventos'),lembretes:t('lembretes','reminders','recordatorios')})[f]
 const full=d=>fmt(d,{dateStyle:'full'})
 let selected=new Date(),featured=0
 const modal=q('#viewer'),body=q('#bodyView')
@@ -74,12 +72,27 @@ function brief(){
  const next=q('#upcoming')
  next.setAttribute('aria-live','polite')
  next.replaceChildren()
- const hoje=aspieConta.iso(now)
- // Eventos da trajetória (álbuns) continuam vindo do front; o resto vem da API.
- const historia=events.map(ev=>({date:aspieConta.iso(fromRecord(ev)),names:[title(ev)]}))
- const lista=aspieConta.proximos({eventos:[...historia,...agenda.eventos],aulas:agenda.aulas,lembretes:[...notas.values()]},hoje,document.documentElement.lang)
- for(const {dia,texto} of lista){
-  const day=aspieConta.dia(dia),button=document.createElement('button')
+ const list=new Map()
+ now.setHours(0,0,0,0)
+ for(const ev of events){
+  const date=fromRecord(ev)
+  if(date>=now)list.set(date.getTime(),title(ev))
+ }
+ for(const e of meetings){
+  if(A.stamp(e)<new Date())continue
+  const stamp=new Date(e.date+'T00:00:00').getTime()
+  list.set(stamp,[list.get(stamp),meetingLabel(e)].filter(Boolean).join(' · '))
+ }
+ for(const c of school.next()){
+  const stamp=new Date(c.date).setHours(0,0,0,0)
+  list.set(stamp,[list.get(stamp),school.label(c)].filter(Boolean).join(' · '))
+ }
+ for(const iso of lembretes.keys()){
+  const date=new Date(iso+'T00:00:00')
+  if(date>=now)list.set(date.getTime(),[list.get(date.getTime()),note(date)].filter(Boolean).join(' · '))
+ }
+ for(const [stamp,texto] of [...list].sort((a,b)=>a[0]-b[0]).slice(0,2)){
+  const day=new Date(stamp),dia=A.iso(day),button=document.createElement('button')
   button.innerHTML='<time></time><span></span>'
   button.querySelector('time').textContent=fmt(day,{day:'2-digit',month:'2-digit'})
   button.querySelector('time').dateTime=dia
@@ -88,8 +101,8 @@ function brief(){
   button.onclick=()=>goCalendar(day)
   next.append(button)
  }
- if(!lista.length)next.textContent=!falhas?t('Carregando compromissos…','Loading events…','Cargando eventos…'):falhas.length===3?t('Não foi possível carregar seus compromissos.','Unable to load your events.','No se pudieron cargar tus eventos.'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
- if(falhas?.length&&falhas.length<3){
+ if(!list.size)next.textContent=!falhas?t('Carregando compromissos…','Loading events…','Cargando eventos…'):falhas.length===2?t('Não foi possível carregar seus compromissos.','Unable to load your events.','No se pudieron cargar tus eventos.'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
+ if(falhas?.length===1){
   const aviso=document.createElement('small')
   aviso.style.display='block'
   aviso.textContent=t('Não foi possível carregar: ','Unable to load: ','No se pudo cargar: ')+falhas.map(nomeFonte).join(', ')+'.'
@@ -205,14 +218,14 @@ function calendar(){
   remove.textContent=t('Excluir','Delete','Eliminar')
   remove.onclick=async()=>{
    if(!confirm(t('Excluir este lembrete?','Delete this reminder?','¿Eliminar este recordatorio?')))return
-   const dia=aspieConta.iso(selected),atual=notas.get(dia)
+   const dia=A.iso(selected),atual=lembretes.get(dia)
    remove.disabled=true
-   try{
-    await aspieApi.delete('/api/lembretes/'+encodeURIComponent(atual.id))
-    notas.delete(dia)
-    calendar()
-    q('#add').focus()
-   }catch(erro){remove.disabled=false;alert(erro.message)}
+   // 404: já foi apagado (em outra aba, por exemplo); some da tela do mesmo jeito.
+   try{await aspieApi.delete('/api/lembretes/'+encodeURIComponent(atual.id))}
+   catch(erro){if(erro.status!==404){remove.disabled=false;alert(erro.message);return}}
+   lembretes.delete(dia)
+   calendar()
+   q('#add').focus()
   }
   row.append(span,remove)
   q('#notes').append(row)
@@ -228,13 +241,10 @@ q('#prev').onclick=()=>move(-1)
 q('#next').onclick=()=>move(1)
 q('#today').onclick=()=>{selected=new Date();calendar()}
 const momentPhotos=q('.moment-photos')
-let momentLabels=[],slides=[],rows=[],revision=-1
+let momentLabels=[],slides=[],rows=[]
 async function syncAlbums(){
- const data=await aspieAlbums.load()
- if(data.revision<=revision)return
- revision=data.revision
- aspieAlbums.release(rows)
- rows=data.rows
+ try{rows=(await aspieApi.get('/api/galeria/albuns')).data.map(aspieConteudo.album)}
+ catch(erro){gallery.update(rows,erro.message);return}
  gallery.update(rows)
  slides=rows.filter(a=>a.rotate).sort((a,b)=>Number(b.featured)-Number(a.featured))
  featured=0
@@ -354,18 +364,18 @@ q('#add').onclick=()=>{
  body.innerHTML='<form class="details"><h2></h2><p></p><label for="memo"></label><input id="memo" maxlength="120" required autocomplete="off" aria-describedby="memoErro"><p id="memoErro" role="alert"></p><button class="primary"></button></form>'
  body.querySelector('h2').textContent=q('#add').title
  body.querySelector('p').textContent=full(selected)
- body.querySelector('label').textContent=t('Lembrete','Reminder','Recordatorio')
+ body.querySelector('label').textContent=t('Lembrete pessoal','Personal reminder','Recordatorio personal')
  const input=q('#memo')
  input.value=note(selected)
  body.querySelector('button').textContent=t('Salvar','Save','Guardar')
  body.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   if(!input.value.trim()){input.value='';input.reportValidity();return}
-  const dia=aspieConta.iso(selected),atual=notas.get(dia),texto=input.value.trim(),salvar=body.querySelector('form button')
+  const dia=A.iso(selected),atual=lembretes.get(dia),texto=input.value.trim(),salvar=body.querySelector('form button')
   salvar.disabled=true
   try{
    const r=atual?await aspieApi.patch('/api/lembretes/'+encodeURIComponent(atual.id),{texto}):await aspieApi.post('/api/lembretes',{dia,texto})
-   notas.set(dia,r.data)
+   lembretes.set(dia,{id:r.data.id,texto:r.data.texto})
    modal.close()
    calendar()
   }catch(erro){
@@ -404,27 +414,12 @@ function render(){
  refreshMoments()
 }
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
-function reloadAgenda(){meetings=A.visible(A.member);calendar()}
-window.addEventListener('storage',e=>{if(e.key===A.key||e.key===null)reloadAgenda()})
-addEventListener('pageshow',reloadAgenda)
-q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
- if(!alertsControl.enabled()||localStorage.getItem('aspie-demo-alert-20')==='0')return
- const list=q('#notifications>p')
- list.querySelectorAll('[data-meeting]').forEach(a=>a.remove())
- for(const e of meetings.filter(e=>e.notify&&A.stamp(e)>=new Date()).slice(0,3).reverse()){
-  if(!list.querySelector('a'))list.replaceChildren()
-  const a=document.createElement('a');a.dataset.meeting=e.id;a.href='#calendario'
-  a.textContent=e.date.slice(5).split('-').reverse().join('/')+' · '+meetingLabel(e)
-  a.onclick=()=>{closePanel();goCalendar(new Date(e.date+'T12:00:00'))}
-  list.prepend(a)
- }
-}))
+addEventListener('pageshow',e=>{if(e.persisted)carregarAgenda()})
+// Aviso de evento novo no sino: vem de /api/notificacoes (tipo "eventos"); a leitura de /api/eventos não traz "notify".
 let carteirinha=null
 render()
 carregarAgenda()
 aspieApi.get('/api/associada/carteirinha').then(r=>{carteirinha=r.data;render()},()=>{})
-addEventListener('pageshow',e=>{if(e.persisted)carregarAgenda()})
 syncAlbums()
-aspieAlbums.listen(syncAlbums)
 addEventListener('pageshow',e=>{if(e.persisted)syncAlbums()})
 })()
