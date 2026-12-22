@@ -25,7 +25,7 @@ $('#discard').textContent=t('Descartar','Discard','Descartar')
 $('#save').textContent=t('Confirmar','Confirm','Confirmar')
 $('#confirmPassword label').textContent=t('Senha atual, para confirmar','Current password, to confirm','Contraseña actual, para confirmar')
 $('#directoryLabel').textContent=t('Aparecer no diretório público','Show me in the public directory','Aparecer en el directorio público')
-$('#directoryHint').textContent=t('Mostra nome, modalidade, cidade e especialidades. Nunca e-mail, telefone ou CPF.','Shows name, membership type, city and specialties. Never email, phone or CPF.','Muestra nombre, modalidad, ciudad y especialidades. Nunca correo, teléfono ni CPF.')
+$('#directoryHint').textContent=t('Mostra a qualquer pessoa, inclusive em buscadores como o Google, seu nome, modalidade, cidade, estado e especialidades, só enquanto a associação estiver em dia. Nunca mostra e-mail, telefone ou CPF. Você pode desligar quando quiser.','Shows anyone, including search engines such as Google, your name, membership type, city, state and specialties, only while your membership is up to date. It never shows email, phone or CPF. You can turn it off at any time.','Muestra a cualquier persona, incluso en buscadores como Google, tu nombre, modalidad, ciudad, estado y especialidades, solo mientras tu membresía esté al día. Nunca muestra correo, teléfono ni CPF. Puedes desactivarlo cuando quieras.')
 const modal=$('dialog')
 const say=s=>$('#status').textContent=s
 
