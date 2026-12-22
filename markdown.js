@@ -36,11 +36,12 @@ const aspieMarkdown=(()=>{
  const celulas=linha=>linha.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim())
  const separador=linha=>/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(linha.trim())
 
+ // Tabela larga rola na horizontal: o container recebe foco (tabindex) para a rolagem funcionar pelo teclado.
  function tabela(linhas){
   const temCabecalho=linhas.length>1&&separador(linhas[1])
   const corpo=(temCabecalho?linhas.slice(2):linhas).filter(l=>!separador(l))
   const linhaHtml=(cs,tag)=>'<tr>'+cs.map(c=>'<'+tag+(tag==='th'?' scope="col"':'')+'>'+inline(c)+'</'+tag+'>').join('')+'</tr>'
-  return '<div class="tabela"><table>'+(temCabecalho?'<thead>'+linhaHtml(celulas(linhas[0]),'th')+'</thead>':'')+
+  return '<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table>'+(temCabecalho?'<thead>'+linhaHtml(celulas(linhas[0]),'th')+'</thead>':'')+
    '<tbody>'+corpo.map(l=>linhaHtml(celulas(l),'td')).join('')+'</tbody></table></div>'
  }
 

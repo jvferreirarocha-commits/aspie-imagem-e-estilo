@@ -34,8 +34,8 @@ test('lista com "- " e negrito', ()=>{
 
 test('tabela com cabeçalho e sem cabeçalho', ()=>{
  const html=md.html('| Dado | Prazo |\n|---|---|\n| IP | 6 meses |\n| Contato | **1 ano** |')
- assert.equal(html,'<div class="tabela"><table><thead><tr><th scope="col">Dado</th><th scope="col">Prazo</th></tr></thead><tbody><tr><td>IP</td><td>6 meses</td></tr><tr><td>Contato</td><td><strong>1 ano</strong></td></tr></tbody></table></div>')
- assert.equal(md.html('| a | b |'),'<div class="tabela"><table><tbody><tr><td>a</td><td>b</td></tr></tbody></table></div>')
+ assert.equal(html,'<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th scope="col">Dado</th><th scope="col">Prazo</th></tr></thead><tbody><tr><td>IP</td><td>6 meses</td></tr><tr><td>Contato</td><td><strong>1 ano</strong></td></tr></tbody></table></div>')
+ assert.equal(md.html('| a | b |'),'<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><tbody><tr><td>a</td><td>b</td></tr></tbody></table></div>')
 })
 
 test('links só com https, mailto ou caminho relativo', ()=>{
