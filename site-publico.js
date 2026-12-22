@@ -79,8 +79,8 @@
  function desenhar(nome){
   const {dados,erro}=listas[nome],estado=$('[data-estado="'+nome+'"]'),ul=$('#'+nome+'-lista')
   ul.replaceChildren(...(dados||[]).map(montar[nome]))
+  // O role=status fica sempre na tela (vazio, só some visualmente pelo CSS): o leitor de tela anuncia a troca do texto.
   estado.textContent=erro?t(nome)[2]:!dados?t(nome)[0]:dados.length?'':t(nome)[1]
-  estado.hidden=!estado.textContent
  }
  function carregar(nome,url){
   desenhar(nome)

@@ -29,11 +29,11 @@
 .pub-campos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .pub-campo{display:grid;gap:7px}
 .pub-campo label{font-weight:600}
-.pub-campo :is(input,textarea),.pub-newsletter input{font:inherit;font-size:16px;color:#102441;border:1px solid #10244140;border-radius:12px;background:#ffffffc7;padding:13px 15px;width:100%;box-sizing:border-box}
+.pub-campo :is(input,textarea),.pub-newsletter input{font:inherit;font-size:16px;color:#102441;border:1px solid #6b7788;border-radius:12px;background:#ffffffc7;padding:13px 15px;width:100%;box-sizing:border-box}
 .pub-campo textarea{resize:vertical;min-height:130px}
 .pub-campo [aria-invalid=true],.pub-newsletter [aria-invalid=true]{border-color:#a3382a;box-shadow:0 0 0 1px #a3382a}
 .pub-isca{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
-.pub-retorno:empty{display:none}
+.pub-retorno:empty,.pub-estado:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pub-retorno{font-weight:600}
 .pub-secao .pub-enviar,.pub-leitor .pub-enviar{justify-self:start;background:var(--blue,#104faf);color:white;border:0;cursor:pointer;font-weight:600}
 .pub-secao .pub-enviar:hover,.pub-leitor .pub-enviar:hover{background:#0a2955;color:white}
