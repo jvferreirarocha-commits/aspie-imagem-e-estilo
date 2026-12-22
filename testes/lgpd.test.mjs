@@ -59,6 +59,8 @@ test('aceite: termos pedem "Li e aceito"; só a política pede "Li a nova polít
  assert.equal(p.nota,'Confirma que leu a nova política de privacidade.')
  assert.equal(aceites.textos([{tipo:'termos',versao:'2'}],'en').botao,'I have read and accept')
  assert.equal(aceites.textos([{tipo:'termos',versao:'2'}],'xx').botao,'Li e aceito')
+ // Quem não concorda tem saída: o botão de sair existe em todos os idiomas.
+ assert.deepEqual(['pt-BR','en','es'].map(l=>aceites.textos([{tipo:'termos',versao:'2'}],l).sair),['Sair da conta','Sign out','Cerrar sesión'])
 })
 
 test('aceite: o foco dá a volta dentro do modal', ()=>{
