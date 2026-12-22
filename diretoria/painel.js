@@ -359,7 +359,13 @@ function drafts(){
   const target=content.querySelector('[data-news-drafts]')
   if(!state.drafts.length)content.querySelector('p')?.remove()
   for(const r of rows.filter(r=>r.draft))row(target,r.draft.pt.title||'Sem título','Novidade',null,()=>{modal.close();location.hash='novidades/'+r.id})
- }).catch(()=>{})
+ }).catch(err=>{
+  // Sem a lista da API, "Nenhum rascunho salvo" seria falso: avisa a falha no lugar.
+  const target=modal.open&&content.querySelector('[data-news-drafts]')
+  if(!target)return
+  if(!state.drafts.length)content.querySelector('p')?.remove()
+  add(target,'p',t('Não foi possível carregar os rascunhos de novidades. ','Could not load news drafts. ','No se pudieron cargar los borradores de novedades. ')+err.message).setAttribute('role','alert')
+ })
  add(content,'div').dataset.newsDrafts='1'
 }
 $('#drafts').onclick=drafts
