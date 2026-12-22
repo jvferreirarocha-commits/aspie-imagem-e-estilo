@@ -91,6 +91,8 @@ $('#profile').onclick=()=>account($('#account').hidden)
 document.addEventListener('click',e=>{if(!e.target.closest('#profile'))account(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){account(false);if(mobile.matches)sidebar(false)}})
 const viewMember=$('#viewMember')
+// A prévia usa a sessão real: sem registro de associada, a API da área dela responde 403.
+viewMember.hidden=!pessoa?.associada
 viewMember.title=t(viewMember.title,'Open member area in a new tab','Abrir el área del asociado en otra pestaña')
 viewMember.onclick=()=>{
  if(!access())return

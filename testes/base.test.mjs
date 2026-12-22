@@ -69,7 +69,9 @@ test('estado da tela por área e pessoa', ()=>{
  assert.equal(sessao.estadoSessao(associada,'plataforma'),'1')
  assert.equal(sessao.estadoSessao(vencida,'plataforma'),'overdue')
  assert.equal(sessao.estadoSessao(diretor,'plataforma'),null)
- assert.equal(sessao.estadoSessao(diretor,'plataforma',null,true),'1')
+ // Sem registro de associada não há prévia: a API da área dela responde 403 (EnsureMember).
+ assert.equal(sessao.estadoSessao(diretor,'plataforma','board',true),null)
+ assert.equal(sessao.estadoSessao({...diretor,associada:associada.associada},'plataforma','board'),'1')
  assert.equal(sessao.estadoSessao(diretor,'diretoria'),'board')
  assert.equal(sessao.estadoSessao(associada,'diretoria'),null)
  assert.equal(sessao.estadoSessao(diretor,'configuracoes'),'board')

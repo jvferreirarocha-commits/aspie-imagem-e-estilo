@@ -8,13 +8,14 @@ const aspieSessao=(()=>{
  const CHAVE='aspie-sessao'
 
  // Estado da tela para a pessoa, na área pedida. null = não pode ficar nesta área.
- function estadoSessao(pessoa,area,atual,previa){
+ function estadoSessao(pessoa,area,atual){
   if(!pessoa)return null
   const a=pessoa.associada
   const membro=a?(a.emDia?'1':'overdue'):null
   if(area==='diretoria')return pessoa.cargo?'board':null
   if(area==='configuracoes')return atual==='board'&&pessoa.cargo?'board':membro||(pessoa.cargo?'board':null)
-  return membro||(pessoa.cargo&&previa?'1':null)
+  // Sem registro de associada, a área dela não abre nem como prévia: o backend recusa /api/associada/*, /api/aulas etc. com 403.
+  return membro
  }
 
  // Para onde ir depois do login: o retorno pedido, se a pessoa pode ver aquela área; senão, a área dela.
@@ -98,8 +99,7 @@ const aspieSessao=(()=>{
    sessionStorage.removeItem('aspie-demo')
    location.replace(login()+'?retorno='+encodeURIComponent(retorno))
   }else{
-   const previa=sessionStorage.getItem('aspie-member-preview')==='1'
-   const estado=estadoSessao(cache,area,sessionStorage.getItem('aspie-demo'),previa)
+   const estado=estadoSessao(cache,area,sessionStorage.getItem('aspie-demo'))
    if(estado)sessionStorage.setItem('aspie-demo',estado)
    else sessionStorage.removeItem('aspie-demo')
    api.get('/api/auth/eu').then(r=>{
