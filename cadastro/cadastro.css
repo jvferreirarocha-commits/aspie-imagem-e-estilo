@@ -37,3 +37,6 @@
 #requestStatus:empty{display:none}
 #requestStatus{color:#8b372a;margin:12px 0 0}
 #requestStatus.ok{color:#1f5f3a}
+.autoriza{border:1px solid #10244122;border-radius:14px;background:#ffffff8c;padding:12px 14px;display:grid;gap:6px}
+.autoriza .remember{align-items:flex-start;font-size:.92rem}
+.autoriza .remember input{flex:none;margin-top:2px}

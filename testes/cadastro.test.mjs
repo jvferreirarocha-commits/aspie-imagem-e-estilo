@@ -60,13 +60,16 @@ test('preço do plano e aviso de documentos saem da modalidade', ()=>{
 
 test('corpo do cadastro: só dígitos no CPF e telefone, cupom só com cobrança, aceite booleano', ()=>{
  const campos={nome:' Ana ',sobrenome:'Lima',email:' Ana@Exemplo.com ',cpf:'529.982.247-25',telefone:'(41) 99999-8888',endereco:{cep:'80010000'},
-  modalidade:'efetivo',plano:'anual',cupom:' bemvinda ',senha:' senha123 ',aceiteTermos:true,precoAnual:1}
+  modalidade:'efetivo',plano:'anual',cupom:' bemvinda ',senha:' senha123 ',aceiteTermos:true,maiorDeIdade:true,precoAnual:1}
  const corpo=cadastro.montar(campos,efetivo)
  assert.deepEqual(corpo,{nome:'Ana',sobrenome:'Lima',email:'ana@exemplo.com',cpf:'52998224725',telefone:'41999998888',endereco:{cep:'80010000'},
-  modalidade:'efetivo',plano:'anual',cupom:'BEMVINDA',senha:' senha123 ',aceiteTermos:true})
+  modalidade:'efetivo',plano:'anual',cupom:'BEMVINDA',senha:' senha123 ',aceiteTermos:true,maiorDeIdade:true})
  assert.equal(cadastro.montar({...campos,modalidade:'honorario'},honorario).cupom,null)
  assert.equal(cadastro.montar({...campos,cupom:''},efetivo).cupom,null)
  assert.equal(cadastro.montar({...campos,aceiteTermos:'on'},efetivo).aceiteTermos,false)
+ // Maioridade: só true conta; caixa desmarcada ou ausente vai false (a API recusa).
+ assert.equal(cadastro.montar({...campos,maiorDeIdade:'on'},efetivo).maiorDeIdade,false)
+ assert.equal(cadastro.montar({...campos,maiorDeIdade:undefined},efetivo).maiorDeIdade,false)
 })
 
 test('senha fraca: menos de 8, sem letra ou sem número', ()=>{
@@ -197,4 +200,26 @@ test('conta bloqueada (403) limpa a sessão e vai para o login explicar', async(
  const p=pagina(falha(403))
  await esperar()
  assert.deepEqual(p.chamadas,['limpar','ir:http://localhost/login/?bloqueado=1'])
+})
+
+test('autorização do validador: só com validador disponível, texto da API e documento a enviar', ()=>{
+ const doc=situacao=>({slug:'rg',nome:'RG',documento:situacao?{situacao}:null})
+ const base={etapa:'documentos',documentosExigidos:[doc(null)],validacaoAutomatica:{disponivel:true,texto:' Autorizo o envio ao validador. '}}
+ assert.equal(solicitacao.textoAutorizacao(base),'Autorizo o envio ao validador.')
+ assert.equal(solicitacao.textoAutorizacao({...base,validacaoAutomatica:{disponivel:false,texto:'x'}}),'')
+ assert.equal(solicitacao.textoAutorizacao({...base,validacaoAutomatica:{disponivel:true,texto:''}}),'')
+ assert.equal(solicitacao.textoAutorizacao({...base,validacaoAutomatica:undefined}),'')
+ assert.equal(solicitacao.textoAutorizacao({...base,etapa:'analise'}),'')
+ // Correção só da diretoria (nada a reenviar com documento aprovado): sem caixa.
+ assert.equal(solicitacao.textoAutorizacao({...base,etapa:'correcao',documentosExigidos:[doc('aprovado')]}),'')
+ assert.equal(solicitacao.textoAutorizacao({...base,etapa:'correcao',documentosExigidos:[doc('reprovado')]}),'Autorizo o envio ao validador.')
+})
+
+test('pedir análise da diretoria só na correção causada pelo validador', ()=>{
+ const doc=situacao=>({slug:'rg',nome:'RG',documento:{situacao}})
+ assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',documentosExigidos:[doc('aprovado'),doc('reprovado')]}),true)
+ assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',documentosExigidos:[doc('correcao')]}),false)
+ assert.equal(solicitacao.podePedirRevisao({etapa:'documentos',documentosExigidos:[doc('reprovado')]}),false)
+ assert.equal(solicitacao.podePedirRevisao({etapa:'correcao'}),false)
+ assert.equal(solicitacao.podePedirRevisao(null),false)
 })
