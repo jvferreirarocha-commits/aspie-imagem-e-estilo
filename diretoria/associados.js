@@ -148,7 +148,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   btn(fields,t('Limpar','Clear','Limpiar'),()=>{page=1;filters={};sort=0;dir=1;list()},'link')
   const status=aviso(root)
   const frame=add(root,'section',null,'roster')
-  let pedido=0
+  let pedido=0,foco=0
   async function paint(){
    const meu=++pedido
    frame.setAttribute('aria-busy','true');status.textContent=t('Carregando associados…','Loading members…','Cargando miembros…')
@@ -161,8 +161,8 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    }
    if(meu!==pedido||!frame.isConnected)return
    frame.replaceChildren();frame.removeAttribute('aria-busy')
-   const total=r.meta?.total??r.data.length
-   status.textContent=total?total+(total===1?' associado encontrado.':' associados encontrados.'):''
+   const total=r.meta?.total??r.data.length,pages=r.meta?.last_page||1
+   status.textContent=total?total+(total===1?' associado encontrado.':' associados encontrados.')+(pages>1?' Página '+page+' de '+pages+'.':''):''
    const table=add(box(frame,'gridScroll'),'table'),header=add(add(table,'thead'),'tr'),body=add(table,'tbody')
    cols.forEach((c,i)=>{
     const th=add(header,'th')
@@ -185,11 +185,13 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    if(!total)add(frame,'p',t('Nenhum associado encontrado. Ajuste os filtros para continuar.','No members found. Adjust the filters.','No se encontraron miembros. Ajusta los filtros.'),'empty')
    const foot=group(frame,'footbar')
    add(foot,'small',G.faixa(r.meta))
-   const controls=group(foot),pages=r.meta?.last_page||1
-   function move(by){page+=by;paint();frame.scrollIntoView({block:'start'})}
+   const controls=group(foot)
+   function move(by){page+=by;foco=by;paint();frame.scrollIntoView({block:'start'})}
    const prev=btn(controls,'‹',()=>move(-1));prev.disabled=page<=1;prev.ariaLabel='Página anterior'
    add(controls,'span',page+' / '+pages)
    const next=btn(controls,'›',()=>move(1));next.disabled=page>=pages;next.ariaLabel='Próxima página'
+   // O botão clicado foi recriado: o foco volta para ele (ou para o outro, se ficou desabilitado).
+   if(foco){const [a,b]=foco<0?[prev,next]:[next,prev];(a.disabled?b:a).focus();foco=0}
    if(exportar)exportar.disabled=!total
   }
   paint()
@@ -500,7 +502,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    const st=aviso(area,'Carregando '+resumo.nome+'…')
    let d,lista=[]
    try{
-    ;[d,lista]=await Promise.all([api.get('/api/diretoria/solicitacoes/'+resumo.id).then(r=>r.data),carregarModalidades().catch(()=>[])])
+    ;[d,lista]=await Promise.all([api.get('/api/diretoria/solicitacoes/'+resumo.id).then(r=>r.data),carregarModalidades()])
    }catch(erro){if(selected!==resumo.id)return;area.removeAttribute('aria-busy');st.textContent='';falha(area,erro,()=>detalhe(area,resumo,rows));return}
    if(selected!==resumo.id||!area.isConnected)return
    area.replaceChildren();area.removeAttribute('aria-busy')
@@ -525,7 +527,18 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
      const a=add(proof,'a','Ver documento','pill');a.href=href;a.target='_blank';a.rel='noopener noreferrer'
      a.setAttribute('aria-label','Ver documento '+(doc.arquivo.nome||'')+' (abre em outra aba)')
      // O link assinado vale 10 minutos: passado esse tempo, busca um novo antes de abrir.
-     a.onclick=e=>{if(Date.now()-carregadoEm>9*60e3){e.preventDefault();detalhe(area,resumo,rows).then(()=>{const s=area.querySelector('.listStatus');if(s)s.textContent='O link do documento foi renovado. Abra de novo.'})}}
+     // Vale também para clique do meio e menu de contexto, que abririam o link vencido.
+     const k=docs.indexOf(doc);a.dataset.doc=k
+     a.onclick=a.onauxclick=a.oncontextmenu=e=>{
+      if(Date.now()-carregadoEm<=9*60e3)return
+      e.preventDefault()
+      detalhe(area,resumo,rows).then(()=>{
+       if(selected!==resumo.id||!area.isConnected||area.querySelector('.empty.error'))return
+       const novo=area.querySelector('.proof a[data-doc="'+k+'"]')
+       area.prepend(aviso(area,novo?'O link do documento foi renovado. Abra de novo.':'O documento não está mais disponível.'))
+       novo?.focus()
+      })
+     }
     }
    }
    const right=box(split,'contact')
