@@ -35,16 +35,25 @@ window.aspieChat=(()=>{
  async function carregar(){
   try{
    const lista=(await aspieConteudo.lista('/api/mensagens')).map(aspieConteudo.conversa)
-   // Mantém as mensagens já abertas se a conversa não mudou.
-   conversas=lista.map(c=>{const velha=conversas.find(r=>r.id===c.id);return velha?.completa&&velha.last===c.last?{...velha,unread:c.unread}:c})
+   // Mantém as mensagens já abertas se a conversa não mudou. Com anexo, relê depois de 9 min: o link vale 10.
+   const fresca=r=>!r.items.some(i=>i.anexo)||Date.now()-r.lidaEm<9*60000
+   conversas=lista.map(c=>{const velha=conversas.find(r=>r.id===c.id);return velha?.completa&&velha.last===c.last&&fresca(velha)?{...velha,unread:c.unread}:c})
    q('[role=alert]').textContent=''
   }catch(erro){q('[role=alert]').textContent=erro.message}
   badge()
   if(active())draw()
  }
  async function abrirConversa(id){
-  try{trocar(aspieConteudo.conversa((await aspieApi.get('/api/mensagens/'+id)).data))}
-  catch(erro){q('[role=alert]').textContent=erro.message;return}
+  try{trocar({...aspieConteudo.conversa((await aspieApi.get('/api/mensagens/'+id)).data),lidaEm:Date.now()})}
+  catch(erro){
+   if(current!==id)return
+   log.replaceChildren()
+   add(log,'p',erro.message,'imDate').setAttribute('role','alert')
+   const deNovo=add(log,'button','Tentar de novo')
+   deNovo.type='button'
+   deNovo.onclick=()=>{log.replaceChildren();add(log,'p','Carregando a conversa…','imDate').setAttribute('role','status');abrirConversa(id).then(()=>(log.querySelector('button')||field).focus())}
+   return
+  }
   if(current===id)draw()
  }
  async function enviar(topic,title,text){
@@ -131,7 +140,13 @@ window.aspieChat=(()=>{
    const d=new Date(item.time),day=d.toLocaleDateString('pt-BR')
    if(date!==day){add(log,'small',day,'imDate');date=day}
    const msg=add(log,'div',item.text,item.by===side?'imBubble mine':'imBubble')
-   add(msg,'small',d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))
+   const arquivo=item.anexo&&aspieConteudo.anexoLink(item.anexo,location.href)
+   if(arquivo){
+    const a=add(msg,'a','↓ '+arquivo.texto)
+    a.href=arquivo.href;a.target='_blank';a.rel='noopener noreferrer';a.style.display='block'
+   }
+   // Quem escreveu vai em texto, não só no lado e na cor da bolha.
+   add(msg,'small',(item.by===side?'Você':board?'Associada':'Diretoria ASPIE')+' · '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))
   }
   if(!selected)add(log,'p','Como podemos ajudar?','imDate')
   log.scrollTop=log.scrollHeight
