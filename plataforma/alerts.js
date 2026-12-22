@@ -6,6 +6,8 @@ const alertsControl=(()=>{
  const key='aspie-board-notifications'
  let prefs=null,carregando=null,naoLidas=0
  const enabled=()=>board?localStorage.getItem(key)!=='0':prefs?.ativas!==false
+ // Aviso local de um tipo (aulas, revistas) com a chave geral e a escolha da plataforma para o tipo, como a API guarda.
+ const tipoAtivo=tipo=>enabled()&&prefs?.tipos?.find?.(x=>x.tipo===tipo)?.plataforma!==false
  const lang=()=>document.documentElement.lang
  const t=(pt,en,es)=>lang()==='en'?en:lang()==='es'?es:pt
  const words={
@@ -164,9 +166,11 @@ const alertsControl=(()=>{
   // O portal abre o painel e as outras telas põem os avisos locais depois deste clique: confere na volta do evento.
   bell.addEventListener('click',()=>setTimeout(()=>{if(bell.getAttribute('aria-expanded')==='true')carregarSino();semLocais()}))
   carregarSino()
+  // As escolhas por tipo decidem os avisos locais de aulas e revistas (tipoAtivo); sem elas, ficam ligados.
+  preferencias().catch(()=>{})
  }
 
  window.addEventListener('storage',e=>{if(board&&(e.key===key||e.key===null))sync()})
  window.addEventListener('pageshow',sync)
- return {mount,sync,enabled,preferencias,salvar}
+ return {mount,sync,enabled,tipoAtivo,preferencias,salvar}
 })()

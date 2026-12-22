@@ -162,17 +162,6 @@ if(document.querySelector('#homeNews')&&sessionStorage.getItem('aspie-demo')==='
   catch(erro){falha=({pt:'Não foi possível carregar as novidades. ',en:'Could not load the news. ',es:'No se pudieron cargar las novedades. '})[N.lang()]+erro.message}
   paint()
  }
- document.querySelector('#bell').addEventListener('click',()=>queueMicrotask(()=>{
-  const list=document.querySelector('#notifications>p')
-  list.querySelectorAll('[data-bulletin]').forEach(a=>a.remove())
-  if(!alertsControl.enabled()||localStorage.getItem('aspie-demo-alert-40')==='0')return
-  for(const post of posts.filter(p=>p.notify).slice(0,3).reverse()){
-   if(!list.querySelector('a'))list.replaceChildren()
-   const a=document.createElement('a');a.dataset.bulletin=post.id;a.href='#home'
-   a.textContent=N.labels[N.lang()][post.kind]+' · '+N.text(post,N.lang()).title
-   a.onclick=e=>{e.preventDefault();closePanel();reader.show(post,N.lang())};list.prepend(a)
-  }
- }))
  addEventListener('pageshow',e=>{if(e.persisted)sync()})
  setInterval(()=>{if(!document.hidden)sync()},8*60000)
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})

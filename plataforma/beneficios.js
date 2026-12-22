@@ -132,18 +132,6 @@ function setupBenefits({q,t}){
   else root.replaceChildren(...lista.map(x=>partnerClub.voucher(x,t(0,1,2),usar)))
   return true
  }
- const recente=x=>x.published&&Date.now()-Date.parse(x.published)<30*864e5
- q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
-  if(localStorage.getItem('aspie-demo-alert-30')==='0')return
-  const notices=q('#notifications>p')
-  notices.querySelectorAll('[data-partner]').forEach(a=>a.remove())
-  for(const x of lista.filter(recente).sort((a,b)=>Date.parse(a.published)-Date.parse(b.published)).slice(-3)){
-   if(!notices.querySelector('a'))notices.replaceChildren()
-   const a=document.createElement('a');a.href='#beneficios';a.dataset.partner='1'
-   a.textContent=t('Nova parceria · ','New partner · ','Nueva alianza · ')+x.name
-   a.onclick=closePanel;notices.prepend(a)
-  }
- }))
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#beneficios')carregar()})
  carregar()
  return route

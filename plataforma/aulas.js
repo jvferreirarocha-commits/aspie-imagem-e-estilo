@@ -52,7 +52,7 @@ function setupSchool({q,t,key,calendar}){
  const emptyNotice=notices.textContent
  function lessonNotices(){
   const alerts=courses.filter(c=>c.announced).sort((a,b)=>b.announced-a.announced)
-  if(!alerts.length||localStorage.getItem('aspie-demo-alert-00')==='0'){notices.textContent=emptyNotice;return}
+  if(!alerts.length||!alertsControl.tipoAtivo('aulas')){notices.textContent=emptyNotice;return}
   notices.replaceChildren()
   for(const c of alerts.slice(0,4)){
    const a=document.createElement('a')

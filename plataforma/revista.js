@@ -187,7 +187,7 @@ function setupMagazine({q,t}){
  q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
   const notices=q('#notifications>p')
   notices.querySelectorAll('[data-issue]').forEach(a=>a.remove())
-  if(localStorage.getItem('aspie-demo-alert-10')!=='0'){
+  if(alertsControl.tipoAtivo('revistas')){
    for(const i of issues.filter(i=>i.announced).slice(0,3).reverse()){
     if(!notices.querySelector('a'))notices.replaceChildren()
     const a=document.createElement('a');a.href=href(i);a.dataset.issue=i.id
