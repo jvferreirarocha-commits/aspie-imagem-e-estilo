@@ -46,7 +46,7 @@ function setupNewsBoard({$,state,save}){
    if(kind!=='delete'&&(kind==='draft'||dirty||!x.id)){await saveDraft();saved=true}
    if(kind==='publish')await A.post(base+'/'+x.id+'/publicar')
    if(kind==='hide')await A.post(base+'/'+x.id+'/despublicar')
-   if(kind==='delete')await A.delete(base+'/'+x.id)
+   if(kind==='delete'&&x.id)await A.delete(base+'/'+x.id)
   }catch(err){error=err}
   finally{busy=false;root.inert=false}
   if(error&&!saved){say(error.message);if(error.errors?.['pt.title']||error.errors?.['pt.body'])q('[data-nb=pt]')?.click();return}
@@ -108,7 +108,7 @@ function setupNewsBoard({$,state,save}){
    <div><label>Fixar no topo<input id="nbPin" type="checkbox" role="switch"></label>
    <label>Avisar no sino<input id="nbNotify" type="checkbox" role="switch"></label></div></div>
    <small id="nbStatus" role="status"></small>
-   <div class="nbLine nbActions"><div>${r?.live?btn('hide','Despublicar','danger'):r?btn('delete','Excluir rascunho','danger'):''}</div><div class="nbTools">${btn('draft','Salvar rascunho')}${btn('publish',r?.live?'Publicar alterações':'Publicar','navy')}</div></div></section></div></div>`
+   <div class="nbLine nbActions"><div>${r?.live?btn('hide','Despublicar','danger'):btn('delete','Excluir rascunho','danger')}</div><div class="nbTools">${btn('draft','Salvar rascunho')}${btn('publish',r?.live?'Publicar alterações':'Publicar','navy')}</div></div></section></div></div>`
   const form=q('#nbForm'),f=form.elements,search=q('[type=search]'),body=f.body
   form.onsubmit=e=>e.preventDefault()
   search.value=term;search.oninput=()=>{term=search.value;list()}
@@ -189,7 +189,7 @@ function setupNewsBoard({$,state,save}){
    persist('publish')
   })
   on('hide',()=>{if(confirm('Retirar da Home e guardar como rascunho?'))persist('hide')})
-  on('delete',()=>{if(confirm('Excluir o rascunho “'+(r.draft.pt.title||'Sem título')+'”?'))persist('delete')})
+  on('delete',()=>{if(confirm('Excluir o rascunho “'+(x.pt.title||'Sem título')+'”?'))persist('delete')})
   list();translate('pt');files()
  }
  async function route(){
