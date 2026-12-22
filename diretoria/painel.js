@@ -410,8 +410,8 @@ function drafts(){
  if(!state.drafts.length)add(content,'p',t('Nenhum rascunho salvo.','No saved drafts.','No hay borradores guardados.'))
  state.drafts.forEach((d,i)=>row(content,d.first,actions[d.i][0],null,()=>{if(d.i===0){modal.close();location.hash='novidades/antiga-'+i}else draft(d.i,d)}))
  // Rascunhos de novidades vêm da API (só para quem vê o módulo).
- if(aspieSessao.podeVer(pessoa,'novidades'))aspieConteudo.todas(aspieApi.get,'/api/diretoria/novidades').then(lista=>{
-  const rows=lista.map(aspieConteudo.registro)
+ if(aspieSessao.podeVer(pessoa,'novidades'))aspieConteudoPainel.todas(aspieApi.get,'/api/diretoria/novidades').then(lista=>{
+  const rows=lista.map(aspieConteudoPainel.registro)
   if(!modal.open||!rows.some(r=>r.draft)||!content.querySelector('[data-news-drafts]'))return
   const target=content.querySelector('[data-news-drafts]')
   if(!state.drafts.length)content.querySelector('p')?.remove()

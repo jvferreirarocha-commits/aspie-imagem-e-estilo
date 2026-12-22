@@ -1,5 +1,5 @@
 function setupClub({$}){
- const root=$('#club'),nav=$('#clubLink'),C=partnerClub,A=aspieApi,K=aspieConteudo,base='/api/diretoria/beneficios'
+ const root=$('#club'),nav=$('#clubLink'),C=partnerClub,A=aspieApi,K=aspieConteudoPainel,base='/api/diretoria/beneficios'
  let rows,current,x,lang,dirty=false,drag,reading=false
  const el=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
  const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')

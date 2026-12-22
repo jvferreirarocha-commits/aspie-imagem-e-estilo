@@ -1,5 +1,5 @@
 function setupNewsBoard({$,state,save}){
- const root=$('#newsBoard'),nav=$('#newsLink'),N=aspieNews,reader=N.reader(),A=aspieApi,K=aspieConteudo,base='/api/diretoria/novidades'
+ const root=$('#newsBoard'),nav=$('#newsLink'),N=aspieNews,reader=N.reader(),A=aspieApi,K=aspieConteudoPainel,base='/api/diretoria/novidades'
  const q=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
  const kinds=['Comunicados','Artigos','Materiais e atas','Rascunhos']
  const blank=()=>({title:'',body:''})

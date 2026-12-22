@@ -1,5 +1,5 @@
 function setupPress({$}){
- const root=$('#press'),nav=$('#pressLink'),A=aspieApi,K=aspieConteudo,base='/api/diretoria/revista/edicoes'
+ const root=$('#press'),nav=$('#pressLink'),A=aspieApi,K=aspieConteudoPainel,base='/api/diretoria/revista/edicoes'
  const q=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
  const E=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
  const btn=(key,label,style='')=>`<button type="button" class="prBtn ${style}" data-pr="${key}">${label}</button>`

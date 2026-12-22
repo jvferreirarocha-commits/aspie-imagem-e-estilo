@@ -1,5 +1,5 @@
 function setupPhotos({$}){
- const root=$('#photosBoard'),nav=$('#photosLink'),E=aspieAlbums.escape,A=aspieApi,K=aspieConteudo,base='/api/diretoria/galeria/albuns'
+ const root=$('#photosBoard'),nav=$('#photosLink'),E=aspieAlbums.escape,A=aspieApi,K=aspieConteudoPainel,base='/api/diretoria/galeria/albuns'
  const LOTE=30 // fotos por envio (limite da API)
  const q=s=>root.querySelector(s),all=s=>root.querySelectorAll(s)
  const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()

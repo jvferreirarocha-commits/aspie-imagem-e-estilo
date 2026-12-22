@@ -1,6 +1,6 @@
 // Painel da diretoria, conteúdo (novidades, benefícios, página do site, galeria, revista): conversão entre
 // o formato da API (docs/api/conteudo.md e site.md) e o formato que as telas já usavam. Lógica pura, testada em testes/.
-const aspieConteudo=(()=>{
+const aspieConteudoPainel=(()=>{
  const data=iso=>iso?Date.parse(iso):0
 
  // Lista paginada do Laravel inteira ({data, meta: {last_page}}), página por página.
@@ -121,4 +121,4 @@ const aspieConteudo=(()=>{
 
  return {todas,registro,novidade,beneficio,edicao,conteudoEdicao,secoes,ordemDasFotos,fotosNovas,voucher,reduzir,enviar,estado,focar}
 })()
-if(typeof module==='object')module.exports=aspieConteudo
+if(typeof module==='object')module.exports=aspieConteudoPainel

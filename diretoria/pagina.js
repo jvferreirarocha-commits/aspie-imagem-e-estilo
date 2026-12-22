@@ -1,5 +1,5 @@
 function setupSiteEditor({$,show,modal,content}){
- const C=siteContent,root=$('#siteEditor'),nav=$('#siteNav'),A=aspieApi,K=aspieConteudo,base='/api/diretoria/site'
+ const C=siteContent,root=$('#siteEditor'),nav=$('#siteNav'),A=aspieApi,K=aspieConteudoPainel,base='/api/diretoria/site'
  const groups={
   sobre:['Pares de fotos','par de fotos',{photo:'Foto maior',second:'Foto menor'},2],
   eventos:['Fotos do carrossel','foto',{photo:'Foto'},2],
