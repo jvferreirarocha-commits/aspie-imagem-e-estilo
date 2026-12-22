@@ -167,6 +167,7 @@ function setupFinance({$,brl,now}){
   ${x.refundReason?pair('Motivo do estorno',x.refundReason):''}
   ${x.status==='inscricoes'?pair('Código do link',x.code):''}
   ${x.memberNumber!=null?pair('Associado nº',aspieSessao.numeroFormatado(x.memberNumber)):''}
+  ${Number.isInteger(x.memberId)&&aspieSessao.podeVer(aspieSessao.pessoa(),'associados')?'<p><a href="#associados/'+x.memberId+'">Ver ficha do associado ↗</a></p>':''}
   <div id="flinks"></div>`
   const links=$('#flinks')
   if(F.linkPagamento(x.url)){
