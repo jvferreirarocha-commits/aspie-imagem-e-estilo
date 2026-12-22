@@ -55,11 +55,11 @@ test('registro de ações funciona no site público, sem sessão', ()=>{
  assert.equal(JSON.parse(n.ctx.localStorage.getItem('aspie:admin:events'))[0].who,'')
 })
 
-test('agenda usa o número da associada e o nome de quem está logado', ()=>{
+test('agenda do painel usa o nome de quem está logado; a da associada não tem chave fixa', ()=>{
  const n=navegador({sessao:{'aspie-sessao':JSON.stringify(ana)}})
  n.rodar('sessao.js')
  n.rodar('plataforma/agenda.js')
- assert.equal(vm.runInContext('aspieAgenda.member',n.ctx),'m:42')
+ assert.equal(vm.runInContext('aspieAgenda.member',n.ctx),undefined)
  assert.equal(vm.runInContext('aspieAgenda.board',n.ctx),'d:Ana Lima')
 })
 

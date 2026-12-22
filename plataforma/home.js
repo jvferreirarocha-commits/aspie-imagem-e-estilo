@@ -2,7 +2,8 @@
 if(isOverdue)return
 const events=aspieAlbums.events
 const A=aspieAgenda
-let meetings=A.visible(A.member)
+// Eventos da agenda (/api/eventos) e lembretes pessoais (/api/lembretes), um por dia.
+let meetings=[],lembretes=new Map(),agendaErro=''
 const meetingLabel=e=>e.time+' · '+A.title(e)
 const q=s=>document.querySelector(s)
 const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
@@ -10,8 +11,7 @@ const fmt=(d,opts)=>d.toLocaleDateString(document.documentElement.lang,opts)
 const key=d=>[d.getDate(),d.getMonth()+1,d.getFullYear()].map(x=>String(x).padStart(2,'0')).join('.')
 const title=e=>e[t(3,5,4)]
 const fromRecord=e=>{const [day,month,year]=e[1].split('.');return new Date(+year,month-1,+day)}
-const noteKey=d=>'aspie-demo-note-'+key(d)
-const note=d=>localStorage.getItem(noteKey(d))||''
+const note=d=>lembretes.get(A.iso(d))?.texto||''
 const full=d=>fmt(d,{dateStyle:'full'})
 let selected=new Date(),featured=0
 const modal=q('#viewer'),body=q('#bodyView')
@@ -76,10 +76,8 @@ function brief(){
   const stamp=new Date(c.date).setHours(0,0,0,0)
   list.set(stamp,[list.get(stamp),school.label(c)].filter(Boolean).join(' · '))
  }
- for(let i=0;i<localStorage.length;i++){
-  const id=localStorage.key(i)
-  if(!id?.startsWith('aspie-demo-note-'))continue
-  const date=fromRecord(['',id.slice('aspie-demo-note-'.length)])
+ for(const iso of lembretes.keys()){
+  const date=new Date(iso+'T00:00:00')
   if(date>=now)list.set(date.getTime(),[list.get(date.getTime()),note(date)].filter(Boolean).join(' · '))
  }
  for(const [stamp,text] of [...list].sort((a,b)=>a[0]-b[0]).slice(0,2)){
@@ -91,7 +89,8 @@ function brief(){
   button.onclick=()=>goCalendar(day)
   next.append(button)
  }
- if(!list.size)next.textContent=t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
+ if(agendaErro){const aviso=document.createElement('span');aviso.setAttribute('role','alert');aviso.textContent=agendaErro;next.append(aviso)}
+ else if(!list.size)next.textContent=t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.')
  q('#quick span').textContent=note(now)?t('Editar lembrete de hoje','Edit today’s reminder','Editar recordatorio de hoy'):t('Lembrete para hoje','Reminder for today','Recordatorio para hoy')
 }
 q('#fold').onclick=()=>{
@@ -200,7 +199,13 @@ function calendar(){
   span.textContent=text
   const remove=document.createElement('button')
   remove.textContent=t('Excluir','Delete','Eliminar')
-  remove.onclick=()=>{if(confirm(t('Excluir este lembrete?','Delete this reminder?','¿Eliminar este recordatorio?'))){localStorage.removeItem(noteKey(selected));calendar()}}
+  remove.onclick=async()=>{
+   if(!confirm(t('Excluir este lembrete?','Delete this reminder?','¿Eliminar este recordatorio?')))return
+   const dia=A.iso(selected)
+   try{await aspieApi.delete('/api/lembretes/'+lembretes.get(dia).id)}
+   catch(erro){if(erro.status!==404){alert(erro.message);return}}
+   lembretes.delete(dia);calendar()
+  }
   row.append(span,remove)
   q('#notes').append(row)
  }
@@ -215,13 +220,10 @@ q('#prev').onclick=()=>move(-1)
 q('#next').onclick=()=>move(1)
 q('#today').onclick=()=>{selected=new Date();calendar()}
 const momentPhotos=q('.moment-photos')
-let momentLabels=[],slides=[],rows=[],revision=-1
+let momentLabels=[],slides=[],rows=[]
 async function syncAlbums(){
- const data=await aspieAlbums.load()
- if(data.revision<=revision)return
- revision=data.revision
- aspieAlbums.release(rows)
- rows=data.rows
+ try{rows=(await aspieApi.get('/api/galeria/albuns')).data.map(aspieConteudo.album)}
+ catch(erro){gallery.update(rows,erro.message);return}
  gallery.update(rows)
  slides=rows.filter(a=>a.rotate).sort((a,b)=>Number(b.featured)-Number(a.featured))
  featured=0
@@ -313,14 +315,27 @@ q('#add').onclick=()=>{
  body.innerHTML='<form class="details"><h2></h2><p></p><label for="memo"></label><input id="memo" maxlength="120" required autocomplete="off"><button class="primary"></button></form>'
  body.querySelector('h2').textContent=q('#add').title
  body.querySelector('p').textContent=full(selected)
- body.querySelector('label').textContent=t('Lembrete neste navegador','Reminder in this browser','Recordatorio en este navegador')
+ body.querySelector('label').textContent=t('Lembrete pessoal','Personal reminder','Recordatorio personal')
  const input=q('#memo')
  input.value=note(selected)
  body.querySelector('button').textContent=t('Salvar','Save','Guardar')
- body.querySelector('form').onsubmit=e=>{
+ const form=body.querySelector('form'),dia=A.iso(selected)
+ form.insertAdjacentHTML('beforeend','<p role="alert"></p>')
+ form.onsubmit=async e=>{
   e.preventDefault()
   if(!input.value.trim()){input.value='';input.reportValidity();return}
-  localStorage.setItem(noteKey(selected),input.value.trim())
+  const atual=lembretes.get(dia),botao=form.querySelector('button')
+  botao.disabled=true
+  try{
+   const r=atual?await aspieApi.patch('/api/lembretes/'+atual.id,{texto:input.value.trim()}):await aspieApi.post('/api/lembretes',{dia,texto:input.value.trim()})
+   lembretes.set(dia,{id:r.data.id,texto:r.data.texto})
+  }catch(erro){
+   botao.disabled=false
+   form.querySelector('[role=alert]').textContent=erro.message
+   if(erro.errors?.texto)input.setAttribute('aria-invalid','true')
+   input.focus()
+   return
+  }
   modal.close()
   calendar()
  }
@@ -352,9 +367,16 @@ function render(){
  refreshMoments()
 }
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
-function reloadAgenda(){meetings=A.visible(A.member);calendar()}
-window.addEventListener('storage',e=>{if(e.key===A.key||e.key===null||e.key?.startsWith('aspie-demo-note-'))reloadAgenda()})
-addEventListener('pageshow',reloadAgenda)
+async function reloadAgenda(){
+ try{
+  const [eventos,notas]=await Promise.all([aspieConteudo.lista('/api/eventos'),aspieConteudo.lista('/api/lembretes')])
+  meetings=eventos.sort((a,b)=>A.stamp(a)-A.stamp(b))
+  lembretes=aspieConteudo.lembretesPorDia(notas)
+  agendaErro=''
+ }catch(erro){agendaErro=t('Não foi possível carregar a agenda. ','Could not load the calendar. ','No se pudo cargar la agenda. ')+erro.message}
+ calendar()
+}
+addEventListener('pageshow',e=>{if(e.persisted)reloadAgenda()})
 q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
  if(!alertsControl.enabled()||localStorage.getItem('aspie-demo-alert-20')==='0')return
  const list=q('#notifications>p')
@@ -368,7 +390,7 @@ q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
  }
 }))
 render()
+reloadAgenda()
 syncAlbums()
-aspieAlbums.listen(syncAlbums)
 addEventListener('pageshow',e=>{if(e.persisted)syncAlbums()})
 })()
