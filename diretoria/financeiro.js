@@ -1,40 +1,108 @@
-function setupFinance({$,members,brl,shift,now,t}){
+// Lógica pura do financeiro (testada em testes/diretoria.test.mjs). Contrato: docs/api/pagamentos.md.
+const aspieFinanceiro=(()=>{
+ const tipos={anuidade:'Anuidade',parcela:'Parcela',renovacao:'Renovação',avulsa:'Avulsa'}
+ const formas={pix:'Pix',cartao:'Cartão',boleto:'Boleto',qualquer:'Pix, cartão ou boleto'}
+ const abas=[['Todos',''],['Em aberto','em_aberto'],['Em atraso','em_atraso'],['Pagos','pago'],['Contestados','contestado'],['Estornados','estornado']]
+ const vencimentos=[['Vencimento',''],['Este mês','mes'],['Hoje','hoje'],['Próximos 30 dias','30dias']]
+ const modalidades=[['Todas','todas'],['Efetivo','efetivo'],['Estudante','estudante'],['Afiliado','afiliado']]
+ // Cor da etiqueta (classes b1 a b4 do financeiro.css).
+ const cor=s=>({em_aberto:1,inscricoes:1,em_atraso:2,pago:3,contestado:4,estornado:4}[s]||0)
+
+ // "80", "80,5", "1.234,56" ou "R$ 80,00" -> centavos; 0 se inválido.
+ function centavos(v){
+  let s=String(v??'').trim().replace(/^R\$\s*/,'')
+  if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s))s=s.replaceAll('.','')
+  return /^\d{1,9}([.,]\d{1,2})?$/.test(s)?Math.round(Number(s.replace(',','.'))*100):0
+ }
+
+ // Filtros da tela -> query da API (aba e vencimento pelo índice; tipo e forma pelo slug).
+ function filtros({aba=0,vencimento=0,tipo='',forma='',busca='',page=1,per_page=50}={}){
+  const q=new URLSearchParams()
+  const status=abas[aba]?.[1],venc=vencimentos[vencimento]?.[1]
+  if(status)q.set('status',status)
+  if(venc)q.set('vencimento',venc)
+  if(tipos[tipo])q.set('tipo',tipo)
+  if(formas[forma])q.set('forma',forma)
+  if(String(busca).trim())q.set('busca',String(busca).trim())
+  if(page>1)q.set('page',String(page))
+  if(per_page)q.set('per_page',String(per_page))
+  return q.toString()
+ }
+
+ // Link de pagamento que vem da API: só HTTPS do Asaas (produção ou sandbox), sem usuário e senha.
+ function linkPagamento(s){
+  try{const u=new URL(s);return u.protocol==='https:'&&/(^|\.)asaas\.com$/.test(u.hostname)&&!u.username&&!u.password&&u.pathname.length>1}catch{return false}
+ }
+
+ // Formulário do cupom -> corpo do POST/PATCH. Percentual inteiro de 1 a 100; valor fixo em centavos.
+ function cupomParaApi({code,percent,discount,expires,limit,mode,active}){
+  const value=percent?(/^\d{1,3}$/.test(String(discount).trim())?Number(discount):0):centavos(discount)
+  return {code:String(code||'').trim().toUpperCase(),percent:!!percent,value,expires:expires||null,limit:Number(limit)>0?Number(limit):null,mode:mode||'todas',active:!!active}
+ }
+
+ // Nome do arquivo no Content-Disposition, ou o padrão.
+ function nomeArquivo(disposicao,padrao){
+  const m=/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(String(disposicao||''))
+  if(!m)return padrao
+  try{return decodeURIComponent(m[1]).replace(/[\\/]/g,'')||padrao}catch{return padrao}
+ }
+
+ // Avisos da tela de pagamentos a partir do resumo ({status, erro, raw}).
+ function avisos(resumo){
+  if(resumo?.status==='erro')return ['Não foi possível carregar os totais. '+(resumo.erro||'')]
+  const n=resumo?.raw?.estornosComFalha,w=resumo?.raw?.webhooksComFalha
+  return [n&&n+(n===1?' estorno falhou':' estornos falharam')+'. Abra a cobrança e repita o estorno.',w&&w+' aviso'+(w===1?'':'s')+' do Asaas com falha. Fale com o suporte técnico.'].filter(Boolean)
+ }
+
+ return {tipos,formas,abas,vencimentos,modalidades,cor,centavos,filtros,linkPagamento,cupomParaApi,nomeArquivo,avisos}
+})()
+if(typeof module==='object')module.exports=aspieFinanceiro
+
+function setupFinance({$,brl,now}){
+ const F=aspieFinanceiro,api=aspieApi,BASE='/api/diretoria/financeiro'
  const root=$('#financeiro'), sub=$('#paySub'), fold=$('#payFold')
  const pages={pagamentos:'Pagamentos',cobrancas:'Cobranças avulsas',cupons:'Cupons'}
+ const pessoa=aspieSessao.pessoa()
+ const canSee=aspieSessao.podeVer(pessoa,'financeiro'),canEdit=aspieSessao.podeEditar(pessoa,'financeiro')
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
- const today=iso(now), month=today.slice(0,7), date=d=>d.split('-').reverse().join('/')
- const modes=['Efetivo','Estudante','Afiliado','Honorário']
- const states=['Todos','Em aberto','Em atraso','Pagos','Contestados']
- const key='aspie:002:finance:v1'
- const load=()=>{const data=JSON.parse(localStorage.getItem(key)||"null");return data?{items:data.items,coupons:aspieCoupons()}:null}
- const seed=[
- [42,'Parcela',4990,1,'Cartão',0,'Parcela 5 de 12'],
- [57,'Anuidade',39990,-3,'Pix',3],
- [18,'Parcela',3990,-8,'Cartão',0,'Parcela 4 de 12'],
- [63,'Anuidade',49990,-35,'Cartão',4],
- [31,'Renovação',49990,-38,'Boleto',0,'Renovação anual'],
- [0,'Avulsa',8000,12,'Pix',0,'Workshop de março','Paula Rios'],
- [0,'Avulsa',8000,-1,'Pix',3,'Workshop de março','Nina Castro']
- ].map(([id,type,amount,offset,method,status,description=type,name],i)=>({id,type,amount,due:iso(shift(offset)),method,status,description,name,uid:'seed'+i}))
- let db=load()||{items:seed,coupons:aspieCoupons()}
- function save(next){
-  try{if(next.coupons!==db.coupons)localStorage.setItem("aspie:coupons:v1",JSON.stringify(next.coupons));else localStorage.setItem(key,JSON.stringify({items:next.items}))}
-  catch{alert('Não foi possível salvar neste navegador.');return false}
-  if(next.coupons!==db.coupons)aspieAdmin.log('Financeiro','Salvou cupom')
-  else if(next.items.length>db.items.length)aspieAdmin.log('Financeiro','Registrou cobrança avulsa',brl(next.items[0].amount))
-  db=next;dispatchEvent(new Event('financechange'));return true
+ const today=iso(now), date=d=>d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''
+ const when=s=>s?new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''
+ const badge=x=>'<span class="fbadge b'+F.cor(x.status)+'">'+esc(x.statusName)+'</span>'
+ // Link de inscrição não tem pagador (a API manda 'Cadastro indisponível' no nome).
+ const payer=x=>x.status==='inscricoes'?'Link de inscrição':x.name
+ const kind=x=>F.tipos[x.type]||x.type, method=x=>F.formas[x.method]||x.method
+ // 502/503 do Asaas trazem mensagem útil; o api.js troca 5xx pela genérica.
+ const why=e=>[502,503].includes(e.status)&&e.corpo?.message||e.message
+ const readOnly='<p>Seu cargo pode consultar o financeiro, mas não alterar.</p>'
+ // Resumo para o card da home (painel.js lê summary() ao receber 'financechange').
+ // status: carregando, ok, erro ou sem-acesso; sem 'ok' o card não mostra números.
+ let resumo={status:canSee?'carregando':'sem-acesso'}
+ async function loadSummary(){
+  try{
+   const r=(await api.get(BASE+'/resumo')).data
+   resumo={status:'ok',sums:[r.recebido,r.emAberto,r.emAtraso],upcoming:r.vencendo30Dias,raw:r}
+   return r
+  }catch(e){resumo={status:'erro',erro:e.message};throw e}
+  finally{paintTotals();dispatchEvent(new Event('financechange'))}
  }
- if(!load())save(db)
- addEventListener("storage",e=>{if(e.key===key||e.key==="aspie:coupons:v1"){db=load()||db;dispatchEvent(new Event("financechange"));if(location.hash==="#pagamentos")route()}})
- const status=x=>x.status||(x.due<today?2:1)
- const person=x=>members.find(m=>m.id===x.id)
- const name=x=>person(x)?.name||x.name||'Cadastro indisponível'
- const group=x=>person(x)?modes[person(x).type]:'Não associado'
- const badge=x=>'<span class="fbadge b'+status(x)+'">'+['','Em aberto','Em atraso','Pago','Contestado'][status(x)]+'</span>'
- function summary(){
-  const sums=[3,1,2].map(s=>db.items.reduce((n,x)=>n+(status(x)===s&&x.due.startsWith(month)?x.amount:0),0))
-  return {sums,upcoming:db.items.filter(x=>status(x)===1&&x.due<=iso(shift(30))).length}
+ // Totais e avisos da tela de pagamentos, se ela estiver aberta.
+ function paintTotals(){
+  const warn=root.querySelector('#fwarn')
+  if(!warn)return
+  root.querySelectorAll('.ftotals h2').forEach((h,i)=>h.textContent=resumo.status==='ok'?brl(resumo.sums[i]):resumo.status==='erro'?'—':'…')
+  const text=F.avisos(resumo).join('\n')
+  // Só reescreve quando muda, para o role=alert não repetir o mesmo aviso.
+  if(warn.dataset.text!==text){warn.dataset.text=text;warn.innerHTML=text?'<p class="fwarn" role="alert">'+text.split('\n').map(esc).join('<br>')+'</p>':''}
+ }
+ // Confirmação curta (no diálogo aberto, se houver), lida pelo leitor de tela.
+ const say=t=>{const n=root.querySelector('dialog[open] .fnote')||root.querySelector('#fnote');if(n)n.textContent=t}
+ // Envia sem inert (que derruba o foco); aria-busy impede o envio duplo.
+ async function sending(form,run){
+  if(form.getAttribute('aria-busy'))return
+  const btn=form.querySelector('.primary')
+  form.setAttribute('aria-busy','true');btn?.setAttribute('aria-disabled','true')
+  try{await run()}finally{form.removeAttribute('aria-busy');btn?.removeAttribute('aria-disabled')}
  }
  function expand(open){sub.hidden=!open;fold.setAttribute('aria-expanded',open)}
  fold.onclick=()=>expand(sub.hidden)
@@ -50,85 +118,169 @@ function setupFinance({$,members,brl,shift,now,t}){
   if(!active)return
   expand(true);$('#inicio').hidden=true;$('#home').removeAttribute('aria-current')
   document.title=pages[page]+' | ASPIE'
-  root.innerHTML='<div class="fbar"><div><div class="label">Financeiro</div><h2>'+pages[page]+'</h2></div><div id="faction"></div></div><div id="fbody"></div>'
+  root.innerHTML='<div class="fbar"><div><div class="label">Financeiro</div><h2>'+pages[page]+'</h2></div><div id="faction"></div></div><p class="fnote" id="fnote" role="status"></p><div id="fbody"></div>'
+  if(!canSee){$('#fbody').innerHTML='<p class="fempty" role="alert">Seu cargo não tem acesso ao financeiro.</p>';return}
   ;({pagamentos:payments,cobrancas:charges,cupons:coupons})[page]()
  }
  const options=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
  const pair=(k,v)=>'<div class="fpair"><span>'+k+'</span><strong>'+esc(v)+'</strong></div>'
  const blank='<p class="fempty">Nenhum resultado encontrado.</p>'
- const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+ const loading=t=>'<p class="fempty">'+(t||'Carregando…')+'</p>'
+ const failure=e=>'<p class="fempty ferror" role="alert">'+esc(e.message)+'</p>'
  function table(items,selected,click){
-  $('#frows').innerHTML=items.length?'<div class="fline fhead"><span>Pagador</span><span>Cobrança</span><span>Valor</span><span>Vence em</span><span>Situação</span></div>'+items.map(x=>`<button class="fline" aria-pressed="${selected===x}"><span><b>${esc(name(x))}</b><small>${group(x)}</small></span><span>${esc(x.description)}</span><strong>${brl(x.amount)}</strong><span>${date(x.due)}</span>${badge(x)}</button>`).join(''):blank
-  document.querySelectorAll('#frows button').forEach((b,i)=>b.onclick=()=>click(items[i]))
+  $('#frows').innerHTML=items.length?'<div class="fline fhead"><span>Pagador</span><span>Cobrança</span><span>Valor</span><span>Vence em</span><span>Situação</span></div>'+items.map(x=>`<button class="fline" aria-pressed="${selected?.id===x.id}"><span><b>${esc(payer(x))}</b><small>${esc(x.group)}</small></span><span>${esc(x.description)}</span><strong>${brl(x.amount)}</strong><span>${date(x.due)}</span>${badge(x)}</button>`).join(''):blank
+  // Só troca o aria-pressed: redesenhar a lista tiraria o foco do botão.
+  const buttons=[...document.querySelectorAll('#frows button')]
+  buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(o=>o.setAttribute('aria-pressed',o===b));click(items[i])})
  }
- function validLink(s){
-  try{const u=new URL(s);return ['https://asaas.com','https://www.asaas.com'].includes(u.origin)&&!u.username&&!u.password&&u.pathname.length>1}catch{return false}
+ async function copy(button,text,done){
+  try{await navigator.clipboard.writeText(text);button.textContent=done}catch{prompt('Copie o texto',text)}
  }
- function detail(x){
-  const el=$('#fdetail')
+ // Detalhe da cobrança: busca na API (com QR do Pix e parcelas) e liga copiar, WhatsApp, Asaas e estorno.
+ let detailToken=0
+ async function detail(x,changed){
+  const el=$('#fdetail'),token=++detailToken
   if(!x){el.innerHTML='<h2>Detalhes</h2><p>Selecione uma cobrança na lista.</p>';return}
-  const late=Math.round((Date.parse(today)-Date.parse(x.due))/86400000)
-  el.innerHTML=`<div class="label">${esc(x.description)}</div><h2>${esc(name(x))}</h2>
+  el.setAttribute('aria-busy','true')
+  const head=`<div class="label">${esc(x.description)}</div><h2>${esc(payer(x))}</h2>`
+  el.innerHTML=head+loading('Carregando detalhes…')
+  try{x=(await api.get(BASE+'/cobrancas/'+x.id)).data}
+  catch(e){
+   if(token!==detailToken||!el.isConnected)return
+   el.removeAttribute('aria-busy')
+   el.innerHTML=head+failure(e)+'<button type="button" class="fbtn">Tentar de novo</button>'
+   el.querySelector('button').onclick=()=>{el.focus();detail(x,changed)}
+   return
+  }
+  if(token!==detailToken||!el.isConnected)return
+  el.removeAttribute('aria-busy')
+  const refunded=x.refundedAt||x.refundedAmount
+  el.innerHTML=`<div class="label">${esc(x.description)}</div><h2>${esc(payer(x))}</h2>
+  ${x.refundError?'<p class="fwarn" role="alert"><strong>O último estorno falhou:</strong> '+esc(x.refundError)+'</p>':''}
   <div class="fbar">${badge(x)}<h2>${brl(x.amount)}</h2></div>
-  ${x.type==='Parcela'?'<div class="fmeter">'+Array.from({length:12},(_,i)=>'<i class="'+(i<(x.id===42?4:3)?'done':'')+'"></i>').join('')+'</div>':''}
-  ${pair('Vencimento',date(x.due))}${pair('Forma',x.method)}${pair('Tipo',x.type)}
-  ${x.event?pair('Evento',x.event):''}${status(x)===2?pair('Atraso',late+(late===1?' dia':' dias')):''}
-  ${x.id?'<a class="fbtn" href="#associados/'+x.id+'">Ver ficha do associado ↗</a>':''}
+  ${x.installmentsPaid!=null?'<div class="fmeter" role="img" aria-label="'+x.installmentsPaid+' de 12 parcelas pagas">'+Array.from({length:12},(_,i)=>'<i class="'+(i<x.installmentsPaid?'done':'')+'"></i>').join('')+'</div>':''}
+  ${pair('Vencimento',date(x.due))}${pair('Forma',method(x))}${pair('Tipo',kind(x))}
+  ${x.discount?pair('Desconto',brl(x.discount)):''}${x.event?pair('Evento',x.event):''}
+  ${x.lateDays?pair('Atraso',x.lateDays+(x.lateDays===1?' dia':' dias')):''}
+  ${x.paidAt?pair('Pago em',when(x.paidAt)):''}${x.cardRefusedAt?pair('Cartão recusado em',when(x.cardRefusedAt)):''}
+  ${refunded?pair('Estornado',(x.refundedAmount?brl(x.refundedAmount):'')+(x.refundedAt?' em '+when(x.refundedAt):'')):''}
+  ${x.refundReason?pair('Motivo do estorno',x.refundReason):''}
+  ${x.status==='inscricoes'?pair('Código do link',x.code):''}
+  ${x.memberNumber!=null?pair('Associado nº',aspieSessao.numeroFormatado(x.memberNumber)):''}
   <div id="flinks"></div>`
-  if(![1,2].includes(status(x)))return
   const links=$('#flinks')
-  if(validLink(x.url)){
-   links.innerHTML='<button class="fbtn primary">Copiar link de pagamento</button><a class="fbtn" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp ↗</a><a class="fbtn" target="_blank" rel="noopener noreferrer">Abrir no Asaas ↗</a>'
+  if(F.linkPagamento(x.url)){
+   links.innerHTML='<button type="button" class="fbtn primary">Copiar link de pagamento</button><a class="fbtn" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp ↗</a><a class="fbtn" target="_blank" rel="noopener noreferrer">Abrir no Asaas ↗</a>'
    const [wa,open]=links.querySelectorAll('a')
    open.href=x.url;wa.href='https://wa.me/?text='+encodeURIComponent('ASPIE · '+x.description+' · '+brl(x.amount)+' · Vencimento '+date(x.due)+'\n'+x.url)
-   links.firstChild.onclick=async e=>{try{await navigator.clipboard.writeText(x.url);e.target.textContent='Link copiado'}catch{prompt('Copie o link',x.url)}}
-  }else links.innerHTML='<p>Sem link de pagamento vinculado.</p>'
-  links.insertAdjacentHTML('beforeend','<details><summary>'+(x.url?'Editar':'Vincular')+' link do Asaas</summary><form><input aria-label="Link do Asaas" type="url" placeholder="https://www.asaas.com/…" value="'+esc(x.url)+'"><button class="fbtn">Salvar link</button></form></details>')
-  const input=links.querySelector('input')
-  input.oninput=()=>input.setCustomValidity('')
-  links.querySelector('form').onsubmit=e=>{
-   e.preventDefault();const url=input.value.trim()
-   if(url&&!validLink(url)){input.setCustomValidity('Informe o link HTTPS da cobrança no Asaas.');input.reportValidity();return}
-   const old=x.url;x.url=url
-   if(save(db))detail(x);else x.url=old
+   links.firstChild.onclick=e=>copy(e.target,x.url,'Link copiado')
+  }else if(['em_aberto','em_atraso'].includes(x.status))links.innerHTML='<p>Sem link de pagamento do Asaas.</p>'
+  if(x.pix?.payload){
+   links.insertAdjacentHTML('beforeend',(x.pix.image?'<img class="fpix" alt="QR Code do Pix" width="180" height="180">':'')+'<button type="button" class="fbtn">Copiar código Pix</button>')
+   if(x.pix.image)links.querySelector('img').src='data:image/png;base64,'+x.pix.image
+   links.lastChild.onclick=e=>copy(e.target,x.pix.payload,'Código Pix copiado')
+  }
+  if(x.status==='pago'&&canEdit)refundForm(links,x,changed)
+ }
+ function refundForm(links,x,changed){
+  links.insertAdjacentHTML('beforeend',`<details><summary>Estornar pagamento</summary><form>
+   <label>Motivo do estorno<textarea name="motivo" required minlength="5" maxlength="500" rows="3"></textarea></label>
+   ${x.type==='parcela'?'<label class="fbar">Cancelar também a assinatura<input type="checkbox" name="cancelarAssinatura"></label>':''}
+   <p>O valor volta para quem pagou. As taxas do Asaas não são devolvidas.</p>
+   <button class="fbtn primary">Confirmar estorno</button><small class="ferror" role="alert"></small></form></details>`)
+  const form=links.querySelector('details form'),f=form.elements,msg=form.querySelector('[role=alert]')
+  form.onsubmit=async e=>{
+   e.preventDefault()
+   const motivo=f.motivo.value.trim()
+   if(motivo.length<5)return invalid(f.motivo,'Descreva o motivo com pelo menos 5 caracteres.')
+   if(!confirm('Estornar '+brl(x.amount)+' de '+(x.name||'quem pagou')+'?'))return
+   msg.textContent=''
+   sending(form,async()=>{
+    try{
+     await api.post(BASE+'/cobrancas/'+x.id+'/estornar',{motivo,cancelarAssinatura:!!f.cancelarAssinatura?.checked})
+     if(!form.isConnected)return
+     const totals=loadSummary().then(()=>true,()=>false)
+     changed?.();await detail(x,changed);focusDetail()
+     say('Estorno registrado.'+(await totals?'':' Os totais do mês não foram atualizados.'))
+    }catch(err){if(form.isConnected){msg.textContent=why(err);api.marcarErros(form,err)}}
+   })
   }
  }
- function csv(items){
-  const rows=[['Pagador','Modalidade','Tipo','Descrição','Valor (R$)','Vencimento','Forma','Situação','Evento'],...items.map(x=>[name(x),group(x),x.type,x.description,(x.amount/100).toFixed(2).replace('.',','),date(x.due),x.method,['','Em aberto','Em atraso','Pago','Contestado'][status(x)],x.event||''])]
-  const data=rows.map(row=>row.map(v=>'"'+(/^[\s]*[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"').join(';')).join('\r\n')
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',data],{type:'text/csv;charset=utf-8'}));a.download='pagamentos-'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ // Exporta pelo servidor (mesmos filtros da lista). O api.js só lê JSON, então aqui é fetch direto.
+ async function exportCsv(query,button){
+  button.disabled=true
+  try{
+   const r=await fetch(BASE+'/cobrancas/exportar?'+query,{credentials:'same-origin',headers:{Accept:'text/csv, application/json','X-Requested-With':'XMLHttpRequest'}})
+   if(!r.ok){
+    let corpo=null;try{corpo=await r.json()}catch{}
+    if(r.status===401)api.irParaLogin()
+    throw new api.ApiErro(r.status,corpo)
+   }
+   const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=F.nomeArquivo(r.headers.get('Content-Disposition'),'pagamentos-'+today+'.csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }catch(e){if(e.status!==401)alert('Não foi possível exportar. '+(e.message||''))}
+  finally{button.disabled=false}
  }
  function payments(){
   $('#faction').innerHTML='<button class="fbtn" id="exportPay"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Exportar CSV</button>'
-  const titles=['Recebido','Em aberto','Em atraso']
-  $('#fbody').innerHTML=`<div class="ftotals">${summary().sums.map((a,i)=>'<section><span>'+titles[i]+' em '+now.toLocaleString('pt-BR',{month:'long'})+'</span><h2>'+brl(a)+'</h2></section>').join('')}</div>
-  <div class="fbar ffilters"><div id="ftabs">${states.map(s=>'<button class="fbtn">'+s+'</button>').join('')}</div>
-  <div id="fselect">${[['Vencimento','Este mês','Hoje','Próximos 30 dias'],['Tipo','Anuidade','Parcela','Renovação','Avulsa'],['Forma','Pix','Cartão','Boleto']].map(a=>'<select aria-label="'+a[0]+'">'+options(a)+'</select>').join('')}</div></div>
-  <div class="fgrid"><section class="flist"><div class="fbar"><input type="search" aria-label="Buscar pagamento" placeholder="Buscar pagador ou cobrança"><small id="fcount"></small></div><div id="frows"></div></section><section id="fdetail"></section></div>
-  <p>Dados locais de exemplo · Sem sincronização com o Asaas.</p>`
-  let tab=0,chosen
-  const [due,type,method]=root.querySelectorAll('select'),q=root.querySelector('input')
-  function draw(){
-   const items=db.items.filter(x=>(!tab||status(x)===tab)&&(!type.selectedIndex||x.type===type.value)&&(!method.selectedIndex||x.method===method.value)&&[true,x.due.startsWith(month),x.due===today,x.due>=today&&x.due<=iso(shift(30))][due.selectedIndex]&&norm([name(x),x.description,x.event].join(' ')).includes(norm(q.value)))
-   if(!items.includes(chosen))chosen=items[0]
-   $('#fcount').textContent=items.length+(items.length===1?' registro':' registros')
-   root.querySelectorAll('#ftabs button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;draw()}})
-   $('#exportPay').disabled=!items.length;$('#exportPay').onclick=()=>csv(items)
-   table(items,chosen,x=>{chosen=x;draw();focusDetail()});detail(chosen)
+  const titles=['Recebido','Em aberto','Em atraso'],monthName=now.toLocaleString('pt-BR',{month:'long'})
+  const slugs=(o,label)=>[label,...Object.values(o)]
+  $('#fbody').innerHTML=`<div class="ftotals" aria-live="polite">${titles.map(t=>'<section><span>'+t+' em '+monthName+'</span><h2>…</h2></section>').join('')}</div><div id="fwarn"></div>
+  <div class="fbar ffilters"><div id="ftabs">${F.abas.map(s=>'<button class="fbtn">'+s[0]+'</button>').join('')}</div>
+  <div id="fselect"><select aria-label="Vencimento">${options(F.vencimentos.map(v=>v[0]))}</select><select aria-label="Tipo">${options(slugs(F.tipos,'Tipo'))}</select><select aria-label="Forma">${options(slugs(F.formas,'Forma'))}</select></div></div>
+  <div class="fgrid"><section class="flist"><div class="fbar"><input type="search" aria-label="Buscar pagamento" placeholder="Buscar pagador ou cobrança"><small id="fcount" role="status"></small></div><div id="frows"></div><div id="fmore"></div></section><section id="fdetail" tabindex="-1"></section></div>`
+  paintTotals();loadSummary().catch(()=>{}) // a falha aparece nos totais (paintTotals)
+  let tab=0,chosen,items=[],page=1,last=1,timer,token=0
+  const [due,type,way]=root.querySelectorAll('select'),q=root.querySelector('input')
+  const screen=()=>({aba:tab,vencimento:due.selectedIndex,tipo:Object.keys(F.tipos)[type.selectedIndex-1],forma:Object.keys(F.formas)[way.selectedIndex-1],busca:q.value})
+  // Respostas que chegam depois de trocar de tela são ignoradas (rows.isConnected).
+  async function load(more=false){
+   const t=++token,rows=$('#frows'),count=$('#fcount'),shown=items.length
+   page=more?page+1:1
+   rows.setAttribute('aria-busy','true')
+   if(!more){rows.innerHTML=loading();count.textContent=''}
+   try{
+    const r=await api.get(BASE+'/cobrancas?'+F.filtros({...screen(),page}))
+    if(t!==token||!rows.isConnected)return
+    items=more?[...items,...r.data]:r.data;last=r.meta?.last_page||1
+    count.textContent=(r.meta?.total??items.length)+((r.meta?.total??items.length)===1?' registro':' registros')
+    draw()
+    if(more)rows.querySelectorAll('button')[shown]?.focus()
+   }catch(e){if(t===token&&rows.isConnected){rows.innerHTML=failure(e);$('#fmore').replaceChildren()}}
+   finally{if(t===token)rows.removeAttribute('aria-busy')}
   }
-  q.oninput=due.onchange=type.onchange=method.onchange=draw;draw()
+  const reload=()=>load()
+  // O detalhe só é buscado quando a pessoa escolhe uma cobrança.
+  function draw(){
+   root.querySelectorAll('#ftabs button').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab))
+   $('#exportPay').disabled=!items.length
+   table(items,chosen,x=>{chosen=x;detail(x,reload);focusDetail()})
+   $('#fmore').innerHTML=page<last?'<button type="button" class="fbtn">Carregar mais</button>':''
+   if(page<last)$('#fmore button').onclick=()=>load(true)
+  }
+  // Exportação sem page nem per_page: o CSV leva todos os registros do filtro.
+  $('#exportPay').onclick=e=>exportCsv(F.filtros({...screen(),per_page:0}),e.currentTarget)
+  due.onchange=type.onchange=way.onchange=()=>load()
+  q.oninput=()=>{clearTimeout(timer);timer=setTimeout(load,350)}
+  root.querySelectorAll('#ftabs button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;load()}})
+  detail(null);load()
  }
- function focusDetail(){if($('main').clientWidth<900)$('#fdetail').scrollIntoView({block:'start'})}
+ function focusDetail(){
+  const d=root.querySelector('#fdetail')
+  if($('main').clientWidth<900)d.scrollIntoView({block:'start'})
+  d.focus({preventScroll:true})
+ }
  function charges(){
-  $('#fbody').innerHTML=`<div class="fgrid chargeGrid"><section><h2>Nova cobrança</h2><form id="fone">
-   <div id="ftabs"><button type="button" class="fbtn">Associado</button><button type="button" class="fbtn">Pessoa de fora</button></div>
+  const evento=sessionStorage.getItem('aspie-cobranca-evento')||''
+  sessionStorage.removeItem('aspie-cobranca-evento')
+  $('#fbody').innerHTML=`<div class="fgrid chargeGrid"><section><h2>Nova cobrança</h2><form id="fone" novalidate>
+   <div id="ftabs" role="group" aria-label="Quem paga"><button type="button" class="fbtn">Associado</button><button type="button" class="fbtn">Pessoa de fora</button><button type="button" class="fbtn">Link de inscrição</button></div>
    <div id="fpayer"></div>
-   <label>Evento (opcional)<input name="eventName" list="fevents" placeholder="Buscar ou digitar evento" maxlength="100"></label><datalist id="fevents"><option>Encontro regional</option><option>Workshop de março</option></datalist>
+   <label>Evento (opcional)<input name="event" list="fevents" placeholder="Buscar ou digitar evento" maxlength="100"></label><datalist id="fevents"></datalist>
    <label>Descrição<input name="description" required maxlength="120" placeholder="Ex. Inscrição no workshop"></label>
    <div class="ffields"><label>Valor (R$)<input name="amount" inputmode="decimal" required placeholder="0,00"></label><label>Vencimento<input type="date" min="${today}" required name="due"></label></div>
-   <label>Forma de pagamento<select name="method">${options(['Pix','Cartão','Boleto'])}</select></label>
-   <p>Registro local. Para receber, emita a cobrança no Asaas e vincule o link. A associação permanece inalterada.</p>
-   <button class="fbtn primary">Registrar cobrança</button>
+   <label>Forma de pagamento<select name="method">${Object.entries(F.formas).map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')}</select></label>
+   <p>A cobrança é criada no Asaas e o link de pagamento aparece em seguida. Valor mínimo: R$ 5,00. A associação permanece inalterada.</p>
+   ${canEdit?'<button class="fbtn primary">Criar cobrança</button>':readOnly}<small class="ferror" role="alert" id="fformMsg"></small>
   </form></section>
   <section class="chargeList"><h2>Últimas cobranças</h2>
    <input type="search" id="chargeSearch" aria-label="Buscar cobranças" placeholder="Buscar pagador ou cobrança">
@@ -136,89 +288,145 @@ function setupFinance({$,members,brl,shift,now,t}){
   </section></div>
   <dialog id="chargeDialog" aria-labelledby="chargeTitle">
    <div class="fbar"><strong id="chargeTitle">Detalhes da cobrança</strong><button type="button" aria-label="Fechar detalhes">×</button></div>
-   <div id="fdetail"></div>
+   <p class="fnote" role="status"></p><div id="fdetail" tabindex="-1"></div>
   </dialog>`
   const dialog=$('#chargeDialog'),search=$('#chargeSearch'),rows=$('#recentCharges')
   dialog.querySelector('button').onclick=()=>dialog.close()
-  function openCharge(x){
-   detail(x)
-   dialog.showModal()
+  async function openCharge(x){
+   dialog.querySelector('.fnote').textContent=''
+   if(!dialog.open)dialog.showModal()
    $('#fdetail').scrollTop=0
+   await detail(x,recent)
   }
-  const form=$('#fone'),f=form.elements,btns=root.querySelectorAll('#ftabs button')
-  let external=false
-  function payer(ext){
-   external=ext;btns.forEach((b,i)=>b.setAttribute('aria-pressed',!!i===ext))
-   $('#fpayer').innerHTML=ext?'<label>Nome do pagador<input required maxlength="90" name="payer" placeholder="Nome completo"></label>':`<label>Associado<input required name="payer" placeholder="Digite o nome ou número" list="fnames" autocomplete="off"></label><datalist id="fnames">${members.map(m=>'<option value="'+esc(m.name)+' · '+m.id+'"></option>').join('')}</datalist><small id="fmatch"></small>`
-   f.payer.oninput=()=>{
-    f.payer.setCustomValidity('')
-    if(!external){const m=find();$('#fmatch').textContent=m?modes[m.type]+' · '+m.email:''}
+  const form=$('#fone'),f=form.elements,btns=root.querySelectorAll('#ftabs button'),msg=$('#fformMsg')
+  form.inert=!canEdit
+  f.event.value=evento
+  const eventList=$('#fevents')
+  if(aspieSessao.podeVer(pessoa,'calendario'))api.get('/api/diretoria/eventos?per_page=100').then(r=>{
+   if(eventList.isConnected)eventList.innerHTML=options([...new Set(r.data.map(e=>(e.live||e.draft).names?.[0]).filter(Boolean))])
+  },()=>{})
+  let payerKind='associada',found=new Map(),lookup
+  function choosePayer(i){
+   payerKind=['associada','externo','aberta'][i];btns.forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
+   $('#fpayer').innerHTML=i===1?'<label>Nome do pagador<input required maxlength="90" name="name" placeholder="Nome completo" autocomplete="off"></label><div class="ffields"><label>E-mail<input required type="email" maxlength="120" name="email" autocomplete="off"></label><label>CPF ou CNPJ<input required maxlength="20" name="document" inputmode="numeric" autocomplete="off"></label></div>'
+    :i===2?'<p>Sem pagador: cada pessoa se inscreve pelo link e recebe a própria cobrança.</p>'
+    :'<label>Associado<input required name="associada" data-campo="memberId" placeholder="Digite o nome ou número" list="fnames" autocomplete="off"></label><datalist id="fnames"></datalist><small id="fmatch" aria-live="polite"></small>'
+   if(i)return
+   f.associada.oninput=()=>{
+    f.associada.setCustomValidity('')
+    const m=found.get(f.associada.value)
+    $('#fmatch').textContent=m?m.modalidade?.nome+' · '+m.email:''
+    clearTimeout(lookup)
+    if(!m&&f.associada.value.trim().length>=2)lookup=setTimeout(searchMembers,300)
    }
   }
-  const find=()=>members.find(m=>m.name+' · '+m.id===f.payer.value)
-  btns.forEach((b,i)=>b.onclick=()=>payer(!!i));payer(false)
-  function recent(){
-   const query=norm(search.value)
-   const items=db.items.filter(x=>x.type==='Avulsa'&&norm([name(x),x.description,x.event].join(' ')).includes(query))
-   rows.innerHTML=items.map(x=>`<button type="button" class="chargeItem" aria-haspopup="dialog">
-    <span><b>${esc(name(x))}</b><small>${esc(x.description)}</small><small>Vencimento · ${date(x.due)}</small></span>
-    <span><strong>${brl(x.amount)}</strong>${badge(x)}</span><span aria-hidden="true">›</span>
-   </button>`).join('')||blank
-   rows.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>openCharge(items[i]))
+  async function searchMembers(){
+   const term=f.associada?.value.trim()
+   if(!term)return
+   try{
+    const r=await api.get('/api/diretoria/associadas?per_page=10&busca='+encodeURIComponent(term))
+    if(!form.isConnected)return
+    for(const m of r.data)found.set(m.nome+' · '+m.numeroFormatado,m)
+    if(f.associada?.value.trim()===term)$('#fnames').innerHTML=r.data.map(m=>'<option value="'+esc(m.nome+' · '+m.numeroFormatado)+'"></option>').join('')
+   }catch(e){if(form.isConnected)$('#fmatch').textContent=e.status===403?'Seu cargo não pode buscar associados. Peça acesso ao módulo Associados.':e.message}
   }
-  search.oninput=recent
-  recent()
-  f.eventName.onchange=()=>{if(!f.description.value)f.description.value=f.eventName.value}
-  form.addEventListener('input',e=>e.target.setCustomValidity(''))
-  form.onsubmit=e=>{
+  btns.forEach((b,i)=>b.onclick=()=>choosePayer(i));choosePayer(evento?2:0)
+  let recentToken=0
+  async function recent(){
+   const t=++recentToken
+   rows.setAttribute('aria-busy','true')
+   try{
+    const r=await api.get(BASE+'/cobrancas?'+F.filtros({tipo:'avulsa',busca:search.value,per_page:20}))
+    if(t!==recentToken||!rows.isConnected)return
+    const items=r.data
+    rows.innerHTML=items.map(x=>`<button type="button" class="chargeItem" aria-haspopup="dialog">
+     <span><b>${esc(payer(x))}</b><small>${esc(x.description)}</small><small>Vencimento · ${date(x.due)}</small></span>
+     <span><strong>${brl(x.amount)}</strong>${badge(x)}</span><span aria-hidden="true">›</span>
+    </button>`).join('')||blank
+    rows.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>openCharge(items[i]))
+   }catch(e){if(t===recentToken)rows.innerHTML=failure(e)}
+   finally{if(t===recentToken)rows.removeAttribute('aria-busy')}
+  }
+  let searching
+  search.oninput=()=>{clearTimeout(searching);searching=setTimeout(recent,350)}
+  rows.innerHTML=loading();recent()
+  f.event.onchange=()=>{if(!f.description.value)f.description.value=f.event.value}
+  form.addEventListener('input',e=>e.target.setCustomValidity?.(''))
+  form.onsubmit=async e=>{
    e.preventDefault()
-   const m=external?null:find(),amount=cents(f.amount.value)
-   if(!f.payer.value.trim()||(!external&&!m))return invalid(f.payer,external?'Informe o nome.':'Escolha um associado da lista.')
-   if(!amount)return invalid(f.amount,'Informe um valor positivo, como 80,00.')
+   if(!canEdit)return
+   const amount=F.centavos(f.amount.value),m=payerKind==='associada'?found.get(f.associada.value):null
+   if(payerKind==='associada'&&!m)return invalid(f.associada,'Escolha um associado da lista.')
+   if(payerKind==='externo'){for(const k of ['name','email','document'])if(!f[k].value.trim()||!f[k].checkValidity())return invalid(f[k],k==='email'?'Informe um e-mail válido.':k==='name'?'Informe o nome.':'Informe o CPF ou CNPJ.')}
    if(!f.description.value.trim())return invalid(f.description,'Informe a descrição.')
-   const x={id:m?.id||0,name:m?.name||f.payer.value.trim(),type:'Avulsa',amount,due:f.due.value,description:f.description.value.trim(),event:f.eventName.value.trim(),method:f.method.value,status:0,uid:crypto.randomUUID()}
-   if(save({...db,items:[x,...db.items]})){form.reset();payer(false);search.value='';recent();openCharge(x);$('#fdetail').insertAdjacentHTML('afterbegin','<p role="status">Cobrança registrada neste navegador.</p>')}
+   if(amount<500)return invalid(f.amount,'Informe um valor a partir de R$ 5,00, como 80,00.')
+   if(!f.due.value||f.due.value<today)return invalid(f.due,'Informe um vencimento a partir de hoje.')
+   const body={payer:payerKind,description:f.description.value.trim(),event:f.event.value.trim()||null,amount,due:f.due.value,method:f.method.value}
+   if(m)body.memberId=m.id
+   if(payerKind==='externo')Object.assign(body,{name:f.name.value.trim(),email:f.email.value.trim(),document:f.document.value.trim()})
+   msg.textContent='Criando a cobrança…'
+   sending(form,async()=>{
+    try{
+     const x=(await api.post(BASE+'/cobrancas',body)).data
+     if(!form.isConnected)return
+     msg.textContent='';form.reset();found.clear();choosePayer(0);search.value='';recent()
+     const totals=loadSummary().then(()=>true,()=>false)
+     await openCharge(x)
+     say('Cobrança criada.'+(await totals?'':' Os totais do mês não foram atualizados.'))
+    }catch(err){if(form.isConnected){msg.textContent=why(err);api.marcarErros(form,err)}}
+   })
   }
  }
- function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity()}
- function cents(v){return /^\d{1,9}([.,]\d{1,2})?$/.test(v)?Math.round(Number(v.replace(',','.'))*100):0}
+ function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity();el.focus()}
  function coupons(){
-  $('#faction').innerHTML='<button class="fbtn primary">＋ Novo cupom</button>'
-  $('#fbody').innerHTML='<div class="fgrid fcoupons"><section class="flist" id="fcodes"></section><section id="fdetail"></section></div>'
-  $('#faction button').onclick=()=>{edit(-1);focusDetail();$('#fcode').focus()}
-  function edit(index,message=''){
-   $('#fcodes').innerHTML='<div class="fline fhead"><span>Código</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Modalidade</span></div>'+db.coupons.map((x,i)=>{
-    const state=!x.active?'Inativo':x.limit&&x.used>=x.limit?'Esgotado':x.expires&&x.expires<today?'Expirado':'Ativo'
-    return `<button class="fline" aria-pressed="${index===i}"><span><b>${esc(x.code)}</b><small>${state}</small></span><strong>${x.percent?x.value+'%':brl(x.value)}</strong><span>${x.expires?date(x.expires):'Sem vencimento'}</span><span>${x.used+(x.limit?' de '+x.limit:'')} usos</span><span>${x.mode}</span></button>`
-   }).join('')
+  $('#faction').innerHTML=canEdit?'<button class="fbtn primary">＋ Novo cupom</button>':''
+  $('#fbody').innerHTML='<div class="fgrid fcoupons"><section class="flist" id="fcodes" aria-busy="true">'+loading()+'</section><section id="fdetail" tabindex="-1"></section></div>'
+  let list=[]
+  const codes=$('#fcodes')
+  if(canEdit)$('#faction button').onclick=()=>{edit(-1);focusDetail();$('#fcode').focus()}
+  api.get(BASE+'/cupons').then(r=>{if(codes.isConnected){list=r.data;edit(list.length?0:-1)}},e=>{if(codes.isConnected)codes.innerHTML=failure(e)}).finally(()=>codes.removeAttribute('aria-busy'))
+  function edit(index){
+   $('#fcodes').innerHTML=list.length?'<div class="fline fhead"><span>Código</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Modalidade</span></div>'+list.map((x,i)=>
+    `<button class="fline" aria-pressed="${index===i}"><span><b>${esc(x.code)}</b><small>${esc(x.state)}</small></span><strong>${x.percent?x.value+'%':brl(x.value)}</strong><span>${x.expires?date(x.expires):'Sem vencimento'}</span><span>${x.used+(x.limit?' de '+x.limit:'')} usos</span><span>${esc(x.modeName)}</span></button>`
+   ).join(''):'<p class="fempty">Nenhum cupom cadastrado.</p>'
    root.querySelectorAll('#fcodes button').forEach((b,i)=>b.onclick=()=>{edit(i);focusDetail()})
-   const x=db.coupons[index]||{code:'',percent:true,used:0,active:true,mode:'Todas'}
-   $('#fdetail').innerHTML=`<h2>${index<0?'Novo':'Editar'} cupom</h2><form>
+   const x=list[index]||{code:'',percent:true,used:0,active:true,mode:null}
+   $('#fdetail').innerHTML=`<h2>${index<0?'Novo':'Editar'} cupom</h2><form novalidate>
    <label>Código<input id="fcode" name="code" maxlength="30" pattern="[A-Za-z0-9_\\-]+" required value="${esc(x.code)}" placeholder="Ex. BEMVINDA"></label>
-   <div class="ffields"><label>Tipo<select name="kind"><option>Percentual</option><option>Valor fixo (R$)</option></select></label>
-   <label>Desconto<input required inputmode="decimal" name="discount" value="${x.value?(x.percent?x.value:(x.value/100).toFixed(2).replace('.',',')):''}"></label></div>
-   <label>Validade (opcional)<input name="expires" type="date" value="${x.expires||''}"></label>
+   <div class="ffields"><label>Tipo<select name="percent"><option>Percentual</option><option>Valor fixo (R$)</option></select></label>
+   <label>Desconto<input required inputmode="decimal" name="value" value="${x.value?(x.percent?x.value:(x.value/100).toFixed(2).replace('.',',')):''}"></label></div>
+   <label>Validade (opcional)<input name="expires" type="date" value="${esc(x.expires||'')}"></label>
    <div class="ffields"><label>Limite de usos<input name="limit" type="number" min="${Math.max(1,x.used)}" max="999999" placeholder="Ilimitado" value="${x.limit||''}"></label>
-   <label>Modalidade<select name="mode">${options(['Todas',...modes.slice(0,3)])}</select></label></div>
+   <label>Modalidade<select name="mode">${F.modalidades.map(([l,v])=>'<option value="'+v+'">'+l+'</option>').join('')}</select></label></div>
    <label class="fbar">Cupom ativo<input type="checkbox" name="active" role="switch" ${x.active?'checked':''}></label>
    <p>Válido apenas na primeira cobrança. No plano recorrente, o desconto vale para a primeira parcela.</p>
-   <div class="fbar"><button type="button" class="fbtn">Cancelar</button><button class="fbtn primary">Salvar</button></div><small role="status">${message}</small></form>`
-   const form=root.querySelector('form'),f=form.elements
-   f.kind.selectedIndex=x.percent?0:1;f.mode.value=x.mode
-   f.kind.onchange=()=>f.discount.value=''
-   form.querySelector('button').onclick=()=>edit(Math.max(index,0))
+   ${canEdit?'<div class="fbar"><button type="button" class="fbtn">Cancelar</button><button class="fbtn primary">Salvar</button></div>':readOnly}<small role="status"></small></form>`
+   const form=root.querySelector('#fdetail form'),f=form.elements,status=form.querySelector('[role=status]')
+   form.inert=!canEdit
+   f.percent.selectedIndex=x.percent?0:1;f.mode.value=x.mode||'todas'
+   f.percent.onchange=()=>f.value.value=''
+   if(!canEdit)return
+   // Cancelar volta ao que está salvo, sem trocar entre novo e edição.
+   form.querySelector('button').onclick=()=>{edit(index);focusDetail()}
    form.oninput=e=>e.target.setCustomValidity('')
-   form.onsubmit=e=>{
+   form.onsubmit=async e=>{
     e.preventDefault()
-    const code=f.code.value.toUpperCase(),percent=!f.kind.selectedIndex,value=percent?cents(f.discount.value)/100:cents(f.discount.value)
-    if(db.coupons.some((c,i)=>i!==index&&c.code===code))return invalid(f.code,'Código já cadastrado.')
-    if(!value||percent&&value>100)return invalid(f.discount,percent?'Informe um percentual maior que 0 e até 100.':'Informe um valor positivo.')
-    const coupons=[...db.coupons],i=index<0?coupons.length:index
-    coupons[i]={code,percent,value,mode:f.mode.value,active:f.active.checked,limit:Number(f.limit.value),expires:f.expires.value,used:x.used}
-    if(save({...db,coupons}))edit(i,'Cupom salvo.')
+    const body=F.cupomParaApi({code:f.code.value,percent:!f.percent.selectedIndex,discount:f.value.value,expires:f.expires.value,limit:f.limit.value,mode:f.mode.value,active:f.active.checked})
+    if(!body.code||!f.code.checkValidity())return invalid(f.code,'Use só letras, números, - e _.')
+    if(!body.value||body.percent&&body.value>100)return invalid(f.value,body.percent?'Informe um percentual inteiro maior que 0 e até 100.':'Informe um valor positivo.')
+    if(!f.limit.checkValidity())return invalid(f.limit,'O limite não pode ser menor que os usos já feitos.')
+    status.textContent='Salvando…'
+    sending(form,async()=>{
+     try{
+      const isNew=x.id==null
+      const saved=(await(isNew?api.post(BASE+'/cupons',body):api.patch(BASE+'/cupons/'+x.id,body))).data
+      if(!form.isConnected)return
+      list=isNew?[...list,saved]:list.map(c=>c.id===saved.id?saved:c)
+      edit(list.findIndex(c=>c.id===saved.id));focusDetail();say('Cupom salvo.')
+     }catch(err){if(form.isConnected){status.textContent=err.message;api.marcarErros(form,err)}}
+    })
    }
   }
-  edit(0)
  }
- return {summary,start(){addEventListener('hashchange',route);route()}}
+ return {summary:()=>resumo,start(){addEventListener('hashchange',route);route();if(canSee)loadSummary().catch(()=>{})}} // falha vira status 'erro' no resumo
 }

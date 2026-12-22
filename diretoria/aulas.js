@@ -1,30 +1,93 @@
-function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
+// Lógica pura das aulas da diretoria (testada em testes/diretoria.test.mjs). Contrato: docs/api/aulas.md.
+const aspieAulasDiretoria=(()=>{
+ const publicos={todos:'Todas as associadas',em_dia:'Só associadas em dia',modalidades:'Modalidades escolhidas'}
+ const modalidades={efetivo:'Efetivo',estudante:'Estudante',afiliado:'Afiliado',honorario:'Honorário'}
+ const situacaoVideo={sem_video:'Sem vídeo',aguardando_upload:'Aguardando o envio',processando:'Processando no Mux',pronto:'Pronto para assistir',erro:'Falhou'}
+ const fim=c=>Date.parse(c.start)+(Number(c.minutes)||60)*60000
+ const gravada=c=>!!(c.recording||c.video?.emUso)
+ // Aba da lista: 1 próxima, 2 falta a gravação, 3 gravada, 4 rascunho.
+ const tipo=(c,agora=Date.now())=>!c.published?4:gravada(c)?3:c.start&&fim(c)<=agora?2:1
+ const campos=['title','name','cat','start','minutes','url','desc','bio','steps','material','download','recording','duration','mode','img','publico','modalidades','alerts']
+
+ // Rascunho da tela -> corpo do POST/PUT. publicar: true publica, false despublica, undefined só salva.
+ function paraApi(c,publicar){
+  const item={}
+  for(const k of campos)item[k]=c[k]??null
+  item.title=String(item.title||'').trim();item.name=String(item.name||'').trim()
+  item.steps=(c.steps||[]).map(s=>String(s).trim()).filter(Boolean)
+  item.material=!!c.material&&item.steps.length>0;item.download=c.download!==false
+  item.minutes=c.minutes===''||c.minutes==null?null:Number(c.minutes)
+  // Capa enviada vem como link assinado; o rascunho só aceita imagem do próprio front.
+  if(!/^\.\.\/assets\//.test(item.img||''))item.img=null
+  for(const k of ['url','recording','duration','start'])if(!item[k])item[k]=null
+  if(item.mode==='file')item.recording=null
+  item.modalidades=item.publico==='modalidades'?[...new Set(c.modalidades||[])]:[]
+  item.alerts=[0,1,2].map(i=>!!c.alerts?.[i])
+  if(publicar!==undefined)item.publicar=publicar
+  return item
+ }
+
+ // Mesmas regras do servidor, para avisar antes de enviar. Devolve a mensagem ou ''.
+ function conferir(item,publicar,agora=Date.now()){
+  if(!item.title)return 'Informe o título na aba Aula.'
+  if(publicar&&(!item.name||!item.start||!(item.minutes>0&&item.minutes<=1440)))return 'Preencha palestrante, data, horário e duração na aba Aula.'
+  for(const k of ['url','recording'])if(item[k]){
+   let ok=false
+   try{const u=new URL(item[k]);ok=u.protocol==='https:'&&!u.username&&!u.password&&(k==='url'||/(^|\.)zoom\.(us|com)$/i.test(u.hostname))}catch{}
+   if(!ok)return k==='url'?'Informe um link HTTPS para a transmissão.':'Confira o link HTTPS da gravação no Zoom.'
+  }
+  if(item.publico==='modalidades'&&!item.modalidades.length)return 'Escolha ao menos uma modalidade.'
+  if(publicar&&item.recording&&item.start&&fim(item)>agora)return 'Para uma aula futura, remova a gravação e use o link da aula ao vivo.'
+  return ''
+ }
+
+ // CSV com ; e proteção contra fórmula (=, +, -, @ no início).
+ const csv=rows=>rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^\s*[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n')
+
+ return {publicos,modalidades,situacaoVideo,fim,gravada,tipo,paraApi,conferir,csv}
+})()
+if(typeof module==='object')module.exports=aspieAulasDiretoria
+
+function setupLessons({$,add,button,modal,show,content,render,t}){
+ const A=aspieAulasDiretoria,api=aspieApi,BASE='/api/diretoria/aulas'
+ // 502/503 do Mux trazem mensagem útil (ex.: chave não configurada); o api.js troca 5xx pela genérica.
+ const why=e=>[502,503].includes(e.status)&&e.corpo?.message||e.message
  const root=$('#lessons'),nav=$('#lessonsLink'),title=t('Aulas','Classes','Clases')
+ const canEdit=aspieSessao.podeEditar(aspieSessao.pessoa(),'aulas'),canSee=aspieSessao.podeVer(aspieSessao.pessoa(),'aulas')
  nav.querySelector('span').textContent=title
  const box=(p,c)=>add(p,'div',null,c)
  const btn=(p,text,fn,c='pill')=>button(p,text,fn,c)
  const unique=list=>[...new Set(list.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
- const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
- const recorded=c=>!!(c.recording||c.video)
- const type=c=>!c.published?4:recorded(c)?3:lessonEnd(c)<=Date.now()?2:1
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ const type=c=>A.tipo(c)
  const date=c=>c.start?c.start.slice(0,10).split('-').reverse().join('/')+' · '+lessonTime(c):'Sem data'
- const material=c=>Number(!!c.material)+Number(!!c.pdf)+(c.files?.length||0)
- const count=c=>({1:38,2:12,3:7}[c.id]||0)+Number(!!read('aspie:000:aulas:1')[c.id]?.yes)
- const categories=()=>aspieAdmin.config().topics
- const newId=()=>Math.max(Date.now(),...lessonsDB.map(c=>c.id))+1
+ const material=c=>Number(!!c.material)+(c.files?.length||0)
+ const count=c=>c.presencas||0
+ const cover=c=>c.img||'../assets/aspie.webp'
+ const covers=['../assets/benefit1.webp','../assets/benefit2.webp','../assets/benefit3.webp','../assets/benefit4.webp','../assets/aspie.webp']
  const path=id=>'aulas'+(id?'/'+id:'')
- let filter=0,criteria={},query='',draft,tab=0,dirty=false,busy=false,previous=location.hash
- let revision=localStorage.getItem(lessonKey)
- function persist(next){
-  if(localStorage.getItem(lessonKey)!==revision){alert('As aulas mudaram em outra aba. Recarregue antes de salvar.');return false}
-  try{
-   const raw=JSON.stringify(next)
-   localStorage.setItem(lessonKey,raw)
-   revision=raw
-   const used=new Set(next.flatMap(c=>[c.video?.id,c.pdf?.id,...(c.files||[]).map(f=>f.id)]))
-   for(const old of lessonsDB)for(const f of [old.video,old.pdf,...(old.files||[])])if(f&&!used.has(f.id))lessonAsset(f.id,null).catch(()=>{})
-   lessonsDB=next;syncLessons();render();return true
-  }catch{alert('Não foi possível salvar neste navegador. Verifique o espaço disponível.');return false}
+ let lessons=[],categories=[],loaded=null,ready=false
+ let filter=0,criteria={},query='',draft,tab=0,dirty=false,busy=false,previous=location.hash,poll
+ // Lista completa (paginada de 100 em 100) e categorias ativas.
+ async function load(){
+  const all=[]
+  for(let page=1;page<=20;page++){
+   const r=await api.get(BASE+'?per_page=100&page='+page)
+   all.push(...r.data)
+   if(!r.meta||page>=r.meta.last_page)break
+  }
+  const cats=await api.get(BASE+'/categorias').catch(()=>({data:[]}))
+  lessons=all;categories=cats.data.filter(c=>c.ativa).map(c=>c.nome);ready=true
+  sync()
+ }
+ // Calendário e home leem catalogoAulas (catalogo.js): só as publicadas com data.
+ function sync(){
+  catalogoAulas.splice(0,catalogoAulas.length,...lessons.filter(c=>c.published&&c.start))
+  dispatchEvent(new Event('aulaschange'));render()
+ }
+ function keep(r){
+  lessons=lessons.some(c=>c.id===r.id)?lessons.map(c=>c.id===r.id?r:c):[r,...lessons]
+  sync();return r
  }
  function route(){
   if(dirty&&previous!==location.hash&&!confirm('Sair sem salvar as alterações da aula?')){
@@ -33,20 +96,26 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    $('#peopleLink').removeAttribute('aria-current');$('#peopleSub').removeAttribute('aria-current');$('#home').removeAttribute('aria-current')
    document.title=title+' | ASPIE';return
   }
-  previous=location.hash;dirty=false
+  previous=location.hash;dirty=false;clearTimeout(poll)
   const active=/^#aulas(\/|$)/.test(location.hash)
   root.hidden=!active;root.replaceChildren()
   nav.removeAttribute('aria-current')
   if(!active)return
   nav.setAttribute('aria-current','page');document.title=title+' | ASPIE'
-  const id=location.hash.split('/')[1],current=lessonsDB.find(c=>String(c.id)===id)
-  if(current||id==='nova'){
-   draft=current?structuredClone(current):{...lessonDefaults,cat:categories().includes(lessonDefaults.cat)?lessonDefaults.cat:categories()[0],id:newId(),steps:[],alerts:[true,false,false],title:'',published:false}
-   if(draft.pdf){draft.files=[draft.pdf,...(draft.files||[])];delete draft.pdf}
-   draft.files??=[]
-   tab=0;editor()
-  }else list()
+  if(!ready){
+   const wait=add(root,'p','Carregando aulas…','empty');wait.role='status'
+   ensure().then(()=>{if(location.hash===previous)route()},e=>{wait.role='alert';wait.textContent=e.message;btn(root,'Tentar de novo',route)})
+   return
+  }
+  {
+   const id=location.hash.split('/')[1],current=lessons.find(c=>String(c.id)===id)
+   if(current||(id==='nova'&&canEdit)){
+    draft=current?structuredClone(current):{id:null,title:'',name:'',cat:categories[0]||'',start:'',minutes:60,url:'',desc:'',bio:'',steps:[],material:false,download:true,recording:'',duration:'',mode:null,img:'../assets/benefit2.webp',publico:'todos',modalidades:[],alerts:[true,false,false],published:false,files:[],video:{status:'sem_video',emUso:false},presencas:0,duvidasPendentes:0}
+    tab=0;editor()
+   }else list()
+  }
  }
+ function ensure(){return loaded??=load().catch(e=>{loaded=null;throw e})}
  addEventListener('hashchange',route)
  addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
  function tabs(items,active,select){
@@ -59,7 +128,7 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
  }
  function select(p,label,items,value,fn){
   const el=add(p,'select');el.ariaLabel=label
-  items.forEach(v=>add(el,'option',v));el.value=value
+  items.forEach(v=>Array.isArray(v)?add(el,'option',v[1]).value=v[0]:add(el,'option',v));el.value=value
   el.onchange=()=>fn(el.value);return el
  }
  function list(){
@@ -68,41 +137,42 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
   add(intro,'div',t('Conteúdo do associado','Member content','Contenido del miembro'),'label')
   add(intro,'h2',title,'headline')
   search(tools,t('Pesquisar aulas ou palestrantes','Search classes or speakers','Buscar clases o ponentes'),query,v=>{query=v;paint()})
-  btn(tools,t('＋ Nova aula','＋ New class','＋ Nueva clase'),()=>location.hash=path('nova'),'solid')
+  if(canEdit)btn(tools,t('＋ Nova aula','＋ New class','＋ Nueva clase'),()=>location.hash=path('nova'),'solid')
   const names=t(['Todas','Próximas','Falta a gravação','Gravadas','Rascunhos'],['All','Upcoming','Missing recording','Recorded','Drafts'],['Todas','Próximas','Sin grabación','Grabadas','Borradores'])
-  tabs(names.map((n,i)=>n+' · '+lessonsDB.filter(c=>!i||type(c)===i).length),filter,i=>{filter=i;list()})
+  tabs(names.map((n,i)=>n+' · '+lessons.filter(c=>!i||type(c)===i).length),filter,i=>{filter=i;list()})
   const controls=box(root,'courseFilters')
   const fields=[['cat','Categoria',c=>c.cat],['name','Palestrante',c=>c.name],['year','Ano',c=>c.start?.slice(0,4)],['file','Materiais',c=>material(c)?'Com material':'Sem material']]
   for(const [k,label,fn] of fields){
-   select(controls,label,[label,...unique(lessonsDB.map(fn))],criteria[k]||label,v=>{criteria[k]=v===label?'':v;paint()})
+   select(controls,label,[label,...unique(lessons.map(fn))],criteria[k]||label,v=>{criteria[k]=v===label?'':v;paint()})
   }
   btn(controls,'Limpar',()=>{query='';criteria={};filter=0;list()},'link')
   const total=add(controls,'small');total.role='status'
   const rows=box(root,'lessonRows')
   function paint(){
    rows.replaceChildren()
-   const results=lessonsDB.filter(c=>(!filter||type(c)===filter)&&norm(c.title+' '+c.name).includes(norm(query.trim()))&&fields.every(([k,,fn])=>!criteria[k]||criteria[k]===fn(c)))
-   results.sort((a,b)=>type(a)-type(b)||(type(a)===1?1:-1)*(Date.parse(a.start)-Date.parse(b.start)))
+   const results=lessons.filter(c=>(!filter||type(c)===filter)&&norm(c.title+' '+c.name).includes(norm(query.trim()))&&fields.every(([k,,fn])=>!criteria[k]||criteria[k]===fn(c)))
+   results.sort((a,b)=>type(a)-type(b)||(type(a)===1?1:-1)*((Date.parse(a.start)||0)-(Date.parse(b.start)||0)))
    total.textContent=results.length+(results.length===1?' aula':' aulas')
-   if(!results.length)add(rows,'section','Nenhuma aula encontrada. Experimente outro filtro.','empty')
+   if(!results.length)add(rows,'section',lessons.length?'Nenhuma aula encontrada. Experimente outro filtro.':'Nenhuma aula cadastrada.','empty')
    for(const c of results){
     const row=add(rows,'article',null,'lessonRow')
     const open=()=>location.hash=path(c.id)
-    const link=btn(row,'',open,'lessonMain'),img=add(link,'img',null,c.img.endsWith('/aspie.webp')?'logoCover':'')
-    img.src=c.img;img.alt=''
+    const link=btn(row,'',open,'lessonMain'),img=add(link,'img',null,cover(c).endsWith('/aspie.webp')?'logoCover':'')
+    img.src=cover(c);img.alt=''
     const copy=box(link,'')
     add(copy,'small',(type(c)===1?(Date.parse(c.start)<=Date.now()?'Ao vivo':'Próxima aula'):type(c)===3?'Aula gravada':type(c)===2?'Aula realizada':'Rascunho')+' · '+date(c))
     add(copy,'h3',c.title);add(copy,'small',(c.name||'Palestrante a definir')+' · '+c.cat)
     const tags=box(row,'courseTags')
     const badge=(text,n)=>add(tags,'span',text,'flagStatus s'+n)
-    badge(c.published?'Publicada':'Rascunho',c.published?0:4)
+    badge(c.published?(c.alteracoesNaoPublicadas?'Publicada · com alterações':'Publicada'):'Rascunho',c.published?0:4)
     if(type(c)===1)badge(count(c)+' presenças',4)
     if(type(c)===2)badge('Falta a gravação',2)
-    if(type(c)===3)badge(c.video?'Vídeo':'Gravação no Zoom',4)
+    if(type(c)===3)badge(c.video?.emUso?'Vídeo':'Gravação no Zoom',4)
+    if(c.duvidasPendentes)badge(c.duvidasPendentes+(c.duvidasPendentes===1?' dúvida':' dúvidas'),2)
     if(c.published)badge(material(c)>1?material(c)+' materiais':material(c)?'1 material':'Sem material',material(c)?4:1)
     const actions=box(row,'bar')
-    btn(actions,'Editar',open)
-    const more=btn(actions,'•••',()=>options(c),'more');more.ariaLabel='Mais opções de '+c.title
+    btn(actions,canEdit?'Editar':'Ver',open)
+    if(canEdit){const more=btn(actions,'•••',()=>options(c),'more');more.ariaLabel='Mais opções de '+c.title}
    }
   }
   paint()
@@ -114,102 +184,75 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    btn(choices,action,()=>{
     show(action+' aula?')
     add(content,'p',c.title)
-    add(content,'small',action==='Duplicar'?'A cópia será um rascunho sem presenças ou data.':action==='Excluir'?'A aula sairá do catálogo e do calendário. Esta ação não pode ser desfeita.':'A aula ficará nos rascunhos, oculta para os associados.')
-    btn(content,'Confirmar',()=>{
-     const next=structuredClone(lessonsDB)
-     const i=next.findIndex(x=>x.id===c.id)
-     if(action==='Duplicar')next.push({...next[i],id:Math.max(Date.now(),newId()),cat:categories().includes(c.cat)?c.cat:categories()[0],title:c.title+' (cópia)',published:false,start:'',day:'',hour:'19:30',url:'',video:undefined,recording:'',duration:''})
-     else if(action==='Excluir')next.splice(i,1)
-     else next[i].published=false
-     if(!persist(next))return
-     aspieAdmin.log('Aulas',action+' aula',c.title)
-     modal.close();filter=action==='Excluir'?0:4;query='';criteria={};list()
+    add(content,'small',action==='Duplicar'?'A cópia será um rascunho sem presenças, data, links, vídeo, capa enviada e materiais.':action==='Excluir'?'A aula sairá do catálogo e do calendário, com capa, materiais, presenças, dúvidas e vídeo. Esta ação não pode ser desfeita.':'A aula ficará nos rascunhos, oculta para os associados.')
+    const msg=add(content,'p','','error');msg.role='alert'
+    const ok=btn(content,'Confirmar',async()=>{
+     ok.disabled=true;msg.textContent=''
+     try{
+      if(action==='Excluir'){await api.delete(BASE+'/'+c.id);lessons=lessons.filter(x=>x.id!==c.id);sync()}
+      else keep((await api.post(BASE+'/'+c.id+'/'+(action==='Duplicar'?'duplicar':'despublicar'))).data)
+      modal.close();filter=action==='Excluir'?0:4;query='';criteria={};list()
+     }catch(e){msg.textContent=why(e);ok.disabled=false}
     },'primary')
    },action==='Excluir'?'pill danger':'pill')
   }
  }
- // A biblioteca é independente dos rascunhos e das aulas publicadas.
- function coverLibrary(images=[]){
-  return new Promise((resolve,reject)=>{
-   const request=indexedDB.open('aspie-lesson-covers',1)
-   request.onupgradeneeded=()=>request.result.createObjectStore('covers',{autoIncrement:true})
-   request.onerror=()=>reject(request.error)
-   request.onsuccess=()=>{
-    const db=request.result,tx=db.transaction('covers',images.length?'readwrite':'readonly')
-    const store=tx.objectStore('covers'),read=store.getAll()
-    read.onsuccess=()=>{
-     const known=new Set(read.result)
-     for(const src of images)if(!known.has(src)){store.add(src);known.add(src)}
-     tx.oncomplete=()=>resolve([...known].reverse())
-    }
-    tx.onabort=()=>reject(tx.error)
-    db.close()
-   }
-  })
- }
- async function coverImage(file){
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error()
-  const img=await createImageBitmap(file),canvas=document.createElement('canvas')
-  try{
-   const scale=Math.min(1,1600/img.width,1200/img.height)
-   canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale))
-   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
-   return canvas.toDataURL('image/webp',.82)
-  }finally{img.close()}
- }
+ // Envio multipart para capa e materiais; devolve a aula atualizada.
+ async function send(what,data){return keep((await api.upload(BASE+'/'+draft.id+'/'+what,data)).data)}
  function editor(){
   const c=draft
+  clearTimeout(poll)
   root.replaceChildren()
   btn(root,'← '+title,()=>location.hash=path(),'link')
   const heading=box(root,'headbar editHead')
   const name=add(heading,'h2',c.title||'Nova aula','headline')
-  btn(heading,'Pré-visualizar',()=>{show('Pré-visualização');preview(content);add(content,'p',c.desc);if(c.video)player(content,c.video)})
+  btn(heading,'Pré-visualizar',()=>{show('Pré-visualização');preview(content);add(content,'p',c.desc)})
   function switchTab(i){
    tab=i;editor();root.scrollIntoView({block:'start'})
   }
-  tabs(['Aula','Sobre a aula','Materiais','Gravação','Presenças · '+count(c)],tab,switchTab)
+  tabs(['Aula','Sobre a aula','Materiais','Gravação','Presenças · '+count(c),'Dúvidas · '+(c.duvidasPendentes||0)],tab,switchTab)
   const layout=box(root,'workbench'),left=box(layout,'lessonStack'),right=box(layout,'lessonStack side')
   const scene=box(right,'')
-  let drawCovers,notice
-  function coverPicker(parent,multiple){
+  const notice=add(root,'p','','sr-status');notice.role='status';notice.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)'
+  // Capa, materiais e vídeo entram na hora e exigem a aula salva.
+  function needsSave(p){
+   if(c.id)return false
+   add(p,'small','Salve o rascunho para enviar capa, materiais e vídeo.');return true
+  }
+  async function busyRun(label,fn){
+   if(busy)return
+   // aria-busy em vez de inert: inert esconde o aviso do leitor de tela e derruba o foco.
+   busy=true;root.setAttribute('aria-busy','true');notice.textContent=label
+   try{await fn()}catch(e){alert(why(e))}
+   finally{busy=false;root.removeAttribute('aria-busy')}
+  }
+  // Mídia salva no servidor: atualiza só capa, materiais e vídeo do rascunho aberto.
+  function media(r){c.img=r.img;c.files=r.files;c.video=r.video}
+  function coverPicker(parent){
    const picker=add(parent,'input')
-   picker.type='file';picker.hidden=true;picker.multiple=multiple;picker.accept='image/jpeg,image/png,image/webp'
-   picker.onchange=async()=>{
-    const files=Array.from(picker.files);picker.value=''
-    if(!files.length||busy)return
-    busy=true;root.inert=true
-    const images=[]
-    try{
-     for(const file of files){
-      if(notice)notice.textContent='Preparando imagens…'
-      try{images.push(await coverImage(file))}catch{}
-     }
-     if(!images.length)return alert('Selecione imagens válidas em JPG, PNG ou WebP.')
-     const saved=await coverLibrary(images)
-     if(!scene.isConnected)return
-     if(!multiple){c.img=images[0];refresh()}
-     drawCovers?.(saved)
-     if(notice)notice.textContent=multiple?'Imagens salvas. Selecione uma para testar a capa.':'Capa selecionada. Salve a aula para aplicar.'
-     if(images.length<files.length)alert('Alguns arquivos não puderam ser abertos. Use JPG, PNG ou WebP.')
-    }catch{alert('Não foi possível salvar as imagens. Verifique o espaço disponível no navegador.')}
-    finally{busy=false;root.inert=false}
+   picker.type='file';picker.hidden=true;picker.accept='image/jpeg,image/png,image/webp'
+   picker.onchange=()=>{
+    const file=picker.files[0];picker.value=''
+    if(!file)return
+    if(!picker.accept.split(',').includes(file.type)||file.size>5*1024*1024)return alert('Use uma imagem JPG, PNG ou WebP de até 5 MB.')
+    const data=new FormData();data.append('arquivo',file)
+    busyRun('Enviando capa…',async()=>{media(await send('capa',data));editor();notice.textContent='Capa enviada.'})
    }
    return picker
   }
   function preview(p){
    const card=box(p,'coursePreview')
-   const photo=add(card,'img');photo.src=c.img;photo.alt=''
+   const photo=add(card,'img');photo.src=cover(c);photo.alt=''
    const top=box(card,'coverTop')
-   add(top,'div',recorded(c)?'Aula gravada':lessonEnd(c)<=Date.now()?'Aula realizada':Date.parse(c.start)<=Date.now()?'Ao vivo':'Próxima aula ao vivo','label')
+   add(top,'div',A.gravada(c)?'Aula gravada':c.start&&A.fim(c)<=Date.now()?'Aula realizada':Date.parse(c.start)<=Date.now()?'Ao vivo':'Próxima aula ao vivo','label')
    if(p===scene)add(top,'span','Ideal 16:9','coverRatio').title='1600 × 900 px'
    add(card,'h2',c.title||'Título da aula')
    add(card,'div',c.name?'Com '+c.name:'Palestrante a definir')
    if(c.desc)add(card,'p',c.desc)
    add(card,'strong',date(c))
-   if(p!==scene)return
+   if(p!==scene||!canEdit)return
    const controls=box(card,'bar')
-   const picker=coverPicker(card,false)
-   btn(controls,'Trocar capa',()=>picker.click())
+   if(c.id){const picker=coverPicker(card);btn(controls,'Trocar capa',()=>picker.click())}
    btn(controls,'Editar textos',()=>{switchTab(0);root.querySelector('.lessonStack input').focus()},'editCopy')
   }
   function refresh(){dirty=true;name.textContent=c.title||'Nova aula';scene.replaceChildren();preview(scene)}
@@ -223,47 +266,34 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    const wrap=add(p,'label',null,'switchRow');add(wrap,'span',label)
    const input=add(wrap,'input');input.type='checkbox';input.role='switch';input.checked=value
    input.onchange=()=>{onchange(input.checked);refresh()}
+   return input
   }
   function block(text){
    const el=add(left,'section');if(text)add(el,'h2',text);return el
   }
-  function player(p,asset){
-   const video=add(p,'video');video.controls=true;video.playsInline=true
-   if(asset instanceof Blob){video.src=URL.createObjectURL(asset);video.onloadedmetadata=()=>URL.revokeObjectURL(video.src)}
-   else openLessonFile(asset,video)
-  }
-  function attachment(p,k,label){
-   const area=box(p,'attachment'),asset=c[k]
-   if(asset){
-    add(area,'strong',asset.name)
-    if(k==='video')player(area,asset)
-    btn(area,'Remover',()=>{delete c[k];dirty=true;editor()},'link')
-   }else{
-    const el=add(add(area,'label',label),'input');el.type='file';el.accept=k==='pdf'?'application/pdf':'video/mp4,video/webm'
-    el.onchange=()=>{
-     const f=el.files[0];if(!f)return
-     if(!el.accept.split(',').includes(f.type)||!f.size){alert('Escolha um arquivo válido.');el.value='';return}
-     c[k]=f;dirty=true;editor()
-    }
-   }
-   add(area,'small','Arquivo local, disponível apenas neste navegador.')
-  }
+  function state(p,text,alert){const el=add(p,'p',text,alert?'error':'');el.role=alert?'alert':'status';return el}
   function materials(){
    const area=block('Materiais')
-   add(area,'small','Adicione slides, documentos e imagens antes ou depois da aula.')
-   const input=add(area,'input');input.type='file';input.multiple=true;input.hidden=true
-   input.accept='.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.webp'
-   btn(area,'＋ Adicionar arquivos',()=>input.click(),'solid')
-   input.onchange=()=>{
-    const files=Array.from(input.files)
-    if(files.some(f=>!f.size||!input.accept.split(',').includes('.'+f.name.split('.').pop().toLowerCase())))return alert('Selecione PDFs, apresentações, documentos, planilhas ou imagens válidas.')
-    c.files.push(...files);dirty=true;editor()
+   add(area,'small','Adicione slides, documentos e imagens antes ou depois da aula. Até 20 MB cada.')
+   if(!needsSave(area)&&canEdit){
+    const input=add(area,'input');input.type='file';input.multiple=true;input.hidden=true
+    input.accept='.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.webp'
+    btn(area,'＋ Adicionar arquivos',()=>input.click(),'solid')
+    input.onchange=()=>{
+     const files=Array.from(input.files);input.value=''
+     if(!files.length)return
+     if(files.length>20||files.some(f=>!f.size||f.size>20*1024*1024||!input.accept.split(',').includes('.'+f.name.split('.').pop().toLowerCase())))return alert('Selecione até 20 PDFs, apresentações, documentos, planilhas ou imagens de até 20 MB.')
+     const data=new FormData();files.forEach(f=>data.append('arquivos[]',f))
+     busyRun('Enviando arquivos…',async()=>{media(await send('materiais',data));editor();notice.textContent='Arquivos enviados.'})
+    }
    }
-   c.files.forEach((file,i)=>{
+   for(const file of c.files||[]){
     const row=box(area,'attachment row')
-    add(row,'strong',file.name)
-    btn(row,'Remover',()=>{c.files.splice(i,1);dirty=true;editor()},'link')
-   })
+    const open=add(row,'a',file.name);open.href=file.url||'#';open.target='_blank';open.rel='noopener noreferrer'
+    if(canEdit)btn(row,'Remover',()=>{
+     if(confirm('Remover '+file.name+'?'))busyRun('Removendo…',async()=>{media(keep((await api.delete(BASE+'/'+c.id+'/materiais/'+file.id)).data));editor()})
+    },'link').ariaLabel='Remover '+file.name
+   }
    add(area,'h3','Notas de apoio')
    const steps=box(area,'stepsEdit')
    function move(i,j){
@@ -289,137 +319,200 @@ function setupLessons({$,add,button,modal,show,content,render,read,t,members}){
    btn(area,'＋ Adicionar nota',()=>{c.steps.push('');dirty=true;draw();steps.lastChild.querySelector('textarea').focus()})
    toggle(area,'Exibir notas nos materiais',!!c.material,v=>c.material=v)
    toggle(area,'Permitir download das notas',c.download!==false,v=>c.download=v)
-
+  }
+  // Vídeo: a API devolve a URL de envio do Mux; o navegador manda o arquivo direto, com progresso.
+  function video(rec){
+   const v=c.video||{status:'sem_video'},area=box(rec,'attachment')
+   add(area,'strong','Situação: '+(A.situacaoVideo[v.status]||v.status)+(v.duracao?' · '+Math.round(v.duracao/60)+' min':''))
+   if(v.erro)state(area,v.erro,true)
+   if(v.emUso&&v.status!=='pronto')add(area,'small','O vídeo anterior continua no ar até o novo ficar pronto.')
+   if(needsSave(area)||!canEdit)return
+   const bar=add(area,'progress');bar.max=100;bar.value=0;bar.hidden=true;bar.ariaLabel='Envio do vídeo'
+   const input=add(add(area,'label',v.emUso||v.status!=='sem_video'?'Enviar outro vídeo':'Selecionar vídeo'),'input');input.type='file';input.accept='video/*'
+   input.onchange=()=>{
+    const file=input.files[0];input.value=''
+    if(!file)return
+    if(!file.type.startsWith('video/')||!file.size)return alert('Escolha um arquivo de vídeo válido.')
+    busyRun('Preparando envio…',async()=>{
+     const up=(await api.post(BASE+'/'+c.id+'/video')).data
+     if(!/^https:\/\//.test(up.url||''))throw Error('O endereço de envio do vídeo é inválido.')
+     bar.hidden=false
+     await new Promise((resolve,reject)=>{
+      const x=new XMLHttpRequest()
+      x.open('PUT',up.url)
+      x.upload.onprogress=e=>{if(e.lengthComputable){bar.value=Math.round(e.loaded/e.total*100);notice.textContent='Enviando vídeo: '+bar.value+'%'}}
+      x.onload=()=>x.status<300?resolve():reject(Error('O Mux recusou o envio do vídeo. Tente de novo.'))
+      x.onerror=()=>reject(Error('O envio do vídeo foi interrompido. Verifique a internet e tente de novo.'))
+      x.send(file)
+     })
+     c.video={...v,...up,status:'processando'};c.mode='file';dirty=true
+     editor();notice.textContent='Vídeo enviado. O Mux está processando.'
+    })
+   }
+   if(v.emUso||!['sem_video','erro'].includes(v.status))btn(area,'Remover vídeo',()=>{
+    if(confirm('Apagar o vídeo desta aula? O progresso das associadas volta a zero.'))busyRun('Removendo vídeo…',async()=>{await api.delete(BASE+'/'+c.id+'/video');c.video={status:'sem_video',emUso:false};editor()})
+   },'link')
+   // Enquanto o Mux processa, consulta a cada 7 s (o webhook pode ainda não ter chegado).
+   const check=()=>poll=setTimeout(async()=>{
+    try{
+     const r=(await api.get(BASE+'/'+c.id+'/video')).data
+     if(draft!==c||tab!==3||root.hidden)return
+     if(r.status===c.video.status)return check()
+     c.video={...c.video,...r};editor();notice.textContent='Vídeo: '+(A.situacaoVideo[r.status]||r.status)
+    }catch{check()}
+   },7000)
+   if(['aguardando_upload','processando'].includes(v.status))check()
+  }
+  async function people(area){
+   const wait=state(area,'Carregando presenças…')
+   try{
+    const all=[]
+    for(let page=1;page<=50;page++){
+     const r=await api.get(BASE+'/'+c.id+'/presencas?per_page=100&page='+page)
+     all.push(...r.data);if(!r.meta||page>=r.meta.last_page)break
+    }
+    wait.textContent=all.length?all.length+(all.length===1?' presença confirmada.':' presenças confirmadas.'):'Nenhuma presença confirmada.'
+    if(!all.length)return
+    btn(area,'Exportar CSV',()=>{
+     const text=A.csv([['Nome','E-mail','Número','Confirmada em'],...all.map(m=>[m.nome,m.email,m.numero,m.confirmadaEm?new Date(m.confirmadaEm).toLocaleString('pt-BR'):''])])
+     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv'}));a.download='presencas-'+c.id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+    })
+    for(const m of all){
+     const row=box(area,'item');add(row,'b',m.nome);add(row,'small',m.email)
+    }
+   }catch(e){wait.role='alert';wait.className='error';wait.textContent=e.message}
+  }
+  async function questions(area){
+   const wait=state(area,'Carregando dúvidas…')
+   try{
+    const r=await api.get(BASE+'/'+c.id+'/duvidas?per_page=100')
+    wait.textContent=r.data.length?'':'Nenhuma dúvida enviada.'
+    for(const q of r.data){
+     const item=add(area,'article',null,'item')
+     add(item,'b',(q.associada?.nome||'Associada')+(q.associada?.numero?' · '+aspieSessao.numeroFormatado(q.associada.numero):''))
+     add(item,'small',new Date(q.criadaEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))
+     add(item,'p',q.texto)
+     if(q.resposta){add(item,'small','Resposta'+(q.respondidaPor?' de '+q.respondidaPor:'')+':');add(item,'p',q.resposta);continue}
+     if(!canEdit)continue
+     const form=add(item,'form'),label=add(form,'label','Responder'),text=add(label,'textarea')
+     text.maxLength=2000;text.rows=3;text.required=true;text.name='resposta'
+     const send=add(form,'button','Enviar resposta','pill');send.type='submit'
+     const msg=state(form,'',true)
+     form.onsubmit=async e=>{
+      e.preventDefault()
+      if(!text.value.trim())return text.focus()
+      send.disabled=true
+      try{
+       await api.post(BASE+'/'+c.id+'/duvidas/'+q.id+'/resposta',{resposta:text.value.trim()})
+       c.duvidasPendentes=Math.max(0,(c.duvidasPendentes||0)-1)
+       const i=lessons.findIndex(x=>x.id===c.id);if(i>=0)lessons[i]={...lessons[i],duvidasPendentes:c.duvidasPendentes}
+       editor();notice.textContent='Resposta enviada.'
+      }catch(err){msg.textContent=err.message;send.disabled=false}
+     }
+    }
+   }catch(e){wait.role='alert';wait.className='error';wait.textContent=e.message}
   }
   if(tab===0){
    const general=block()
    field(general,'Título','title','text','Nome da aula')
    const people=box(general,'twoFields')
    field(people,'Palestrante','name')
-   select(add(people,'label','Categoria'),'Categoria',unique([...categories(),c.cat]),c.cat,v=>{c.cat=v;refresh()})
+   select(add(people,'label','Categoria'),'Categoria',unique([...categories,c.cat]),c.cat,v=>{c.cat=v;refresh()})
    const dates=box(general,'timeFields')
    const d=add(add(dates,'label','Data'),'input'),h=add(add(dates,'label','Início (Brasília)'),'input')
    d.type='date';h.type='time'
-   d.value=c.day??c.start?.slice(0,10)??'';h.value=c.hour??c.start?.slice(11,16)??'19:30'
-   d.oninput=h.oninput=()=>{c.day=d.value;c.hour=h.value;c.start=c.day&&c.hour?c.day+'T'+c.hour+':00-03:00':'';refresh()}
+   d.value=c.start?.slice(0,10)||'';h.value=c.start?.slice(11,16)||'19:30'
+   d.oninput=h.oninput=()=>{c.start=d.value&&h.value?d.value+'T'+h.value+':00-03:00':'';refresh()}
    const minutes=field(dates,'Duração (min)','minutes','number');minutes.min=1;minutes.max=1440
    field(general,'Link da aula ao vivo','url','url','https://zoom.us/j/… ou outro link de reunião')
-   add(general,'small','Ao publicar, a aula entra no calendário. O acesso à sala é liberado no horário de início.')
+   add(general,'small','Ao publicar, a aula entra no calendário. O link da sala só aparece para associadas em dia.')
    field(general,'Descrição','desc','textarea','O que o associado vai aprender?')
+   const who=add(general,'fieldset');add(who,'legend','Quem vê a aula')
+   const picks=box(who,'')
+   select(add(who,'label','Público'),'Público',Object.entries(A.publicos),c.publico||'todos',v=>{c.publico=v;picks.hidden=v!=='modalidades';refresh()})
+   who.append(picks);picks.hidden=c.publico!=='modalidades'
+   for(const [slug,label] of Object.entries(A.modalidades)){
+    const wrap=add(picks,'label',null,'switchRow');add(wrap,'span',label)
+    const check=add(wrap,'input');check.type='checkbox';check.checked=(c.modalidades||[]).includes(slug)
+    check.onchange=()=>{c.modalidades=check.checked?[...(c.modalidades||[]),slug]:(c.modalidades||[]).filter(m=>m!==slug);refresh()}
+   }
   }else if(tab===3){
    const rec=block('Gravação')
    const choices=box(rec,'bar')
+   const mode=c.mode||(c.video?.emUso?'file':'link')
    for(const [id,text] of [['file','Enviar vídeo'],['link','Link do Zoom']]){
     const control=btn(choices,text,()=>{c.mode=id;dirty=true;editor()})
-    control.setAttribute('aria-pressed',(c.mode||(c.video?'file':'link'))===id)
+    control.setAttribute('aria-pressed',mode===id)
    }
-   if(c.mode==='file'||(!c.mode&&c.video))attachment(rec,'video','Selecionar vídeo MP4 ou WebM')
+   if(mode==='file')video(rec)
    else{
     field(rec,'Link da gravação','recording','url','https://zoom.us/rec/share/…')
     field(rec,'Duração da gravação','duration','text','1:18:04')
     add(rec,'small','Para gravações protegidas, compartilhe o código separadamente com os associados.')
    }
-
   }else if(tab===1){
    const about=block('Sobre a aula')
-
    field(about,'Sobre o palestrante','bio','textarea')
    const header=box(about,'coverHeading')
    add(header,'h3','Capa da aula')
-   const upload=coverPicker(header,true)
-   btn(header,'＋ Adicionar imagens',()=>upload.click())
-   add(about,'small','Ideal 16:9 · 1600 × 900 px · JPG, PNG ou WebP. As imagens ficam salvas neste navegador para outras aulas.')
-   notice=add(about,'small','Selecione uma imagem para testar. Salve a aula para aplicar.','coverNotice')
-   notice.role='status'
-   const covers=box(about,'covers')
-   const initial=[c.img,...lessonsDB.map(x=>x.img),'../assets/benefit1.webp','../assets/benefit4.webp']
-   drawCovers=saved=>{
-    covers.replaceChildren()
-    for(const src of new Set([...saved,...initial])){
-     const item=btn(covers,'',()=>{
-      if(c.img===src)return
-      c.img=src;refresh()
-      for(const other of covers.children)other.setAttribute('aria-pressed',other===item)
-      notice.textContent='Capa selecionada. Salve a aula para aplicar.'
-     },'coverChoice')
-     const img=add(item,'img');img.loading='lazy';img.src=src;img.alt='Capa '+covers.children.length
-     item.setAttribute('aria-pressed',c.img===src)
-    }
+   const uploaded=!/^\.\.\/assets\//.test(c.img||'')&&!!c.img
+   if(c.id&&canEdit){
+    const upload=coverPicker(header)
+    btn(header,'＋ Enviar imagem',()=>upload.click())
+    if(uploaded)btn(header,'Remover capa enviada',()=>busyRun('Removendo capa…',async()=>{media(keep((await api.delete(BASE+'/'+c.id+'/capa')).data));editor()}),'link')
+   }else needsSave(about)
+   add(about,'small','Ideal 16:9 · 1600 × 900 px · JPG, PNG ou WebP até 5 MB. A imagem enviada vale na hora; as opções abaixo valem ao salvar.')
+   const list=box(about,'covers')
+   for(const src of new Set([...(uploaded?[c.img]:[]),...covers,...lessons.map(x=>x.img).filter(s=>/^\.\.\/assets\//.test(s||''))])){
+    const item=btn(list,'',()=>{
+     if(c.img===src||!canEdit)return
+     const choose=()=>{c.img=src;refresh();for(const other of list.children)other.setAttribute('aria-pressed',other===item);notice.textContent='Capa selecionada. Salve a aula para aplicar.'}
+     if(uploaded&&confirm('Remover a capa enviada e usar esta imagem?'))busyRun('Removendo capa…',async()=>{media(keep((await api.delete(BASE+'/'+c.id+'/capa')).data));choose();editor()})
+     else if(!uploaded)choose()
+    },'coverChoice')
+    const img=add(item,'img');img.loading='lazy';img.src=src;img.alt='Capa '+list.children.length
+    item.setAttribute('aria-pressed',c.img===src)
    }
-   drawCovers([])
-   coverLibrary().then(saved=>{if(covers.isConnected&&!busy)drawCovers(saved)})
-    .catch(()=>notice.textContent='Não foi possível carregar as imagens salvas neste navegador.')
   }else if(tab===2)materials()
-  else{
-   const area=block('Presenças confirmadas')
-   const participants=members.filter(m=>m.id!==42&&m.status===0&&m.id<=254).slice(0,({1:38,2:12,3:7}[c.id]||0))
-   if(read('aspie:000:aulas:1')[c.id]?.yes)participants.unshift(members.find(m=>m.id===42))
-   if(!participants.length)add(area,'p','Nenhuma presença confirmada.')
-   else{
-    btn(area,'Exportar CSV',()=>{
-     const rows=[['Nome','E-mail','Número'],...participants.map(m=>[m.name,m.email,m.id])]
-     const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n')
-     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='presencas-'+c.id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
-    })
-    add(area,'small','Lista de exemplo com as confirmações locais do associado.')
-    for(const m of participants){
-     const row=box(area,'item');add(row,'b',m.name);add(row,'small',m.email)
-    }
-   }
-  }
+  else if(!c.id)add(block(tab===4?'Presenças confirmadas':'Dúvidas'),'p','Salve a aula para acompanhar.')
+  else if(tab===4)people(block('Presenças confirmadas'))
+  else questions(block('Dúvidas das associadas'))
+  if(!canEdit&&tab<4)left.inert=true
   preview(scene)
   const publish=add(right,'section'),bar=box(publish,'row')
-  add(bar,'h2','Publicação');add(bar,'span',c.published?'Publicada':'Rascunho','flagStatus '+(c.published?'s0':'s4'))
+  add(bar,'h2','Publicação');add(bar,'span',c.published?(c.alteracoesNaoPublicadas?'Publicada · alterações não publicadas':'Publicada'):'Rascunho','flagStatus '+(c.published?'s0':'s4'))
   add(publish,'h3','Enviar notificações por')
-  ;['Plataforma','E-mail','WhatsApp'].forEach((label,i)=>toggle(publish,label,c.alerts[i],v=>c.alerts[i]=v))
-  add(publish,'small','O aviso na plataforma é local. E-mail e WhatsApp ainda não estão conectados.')
+  const alerts=['Plataforma','E-mail','WhatsApp'].map((label,i)=>toggle(publish,label,!!c.alerts?.[i],v=>{c.alerts=[...(c.alerts||[false,false,false])];c.alerts[i]=v}))
+  if(!canEdit)alerts.forEach(a=>a.disabled=true)
+  add(publish,'small','A escolha fica salva. O envio dos avisos ainda não está ligado.')
   const dock=box(root,'lessonDock')
   const error=add(dock,'small','','error');error.role='alert'
   const actions=box(dock,'bar saveRow')
   function fail(text){error.textContent=text;error.scrollIntoView({block:'nearest'})}
-  async function save(published){
-   if(busy)return
-   const item=structuredClone(c);item.audience=2
-   item.title=item.title.trim();item.name=item.name.trim();item.steps=item.steps.map(s=>s.trim()).filter(Boolean)
-   if(!item.title)return fail('Informe o título na aba Aula.')
-   if(published&&(!item.name||!item.start||!(item.minutes>0&&item.minutes<=1440)))return fail('Preencha palestrante, data, horário e duração na aba Aula.')
-   if(item.mode==='file')delete item.recording
-   if(item.mode==='link')delete item.video
-   for(const k of ['url','recording'])if(item[k]){
-    try{
-     const url=new URL(item[k])
-     if(url.protocol!=='https:'||url.username||url.password||k==='recording'&&!/(^|\.)zoom\.(us|com)$/i.test(url.hostname))throw Error()
-     item[k]=url.href
-    }catch{return fail(k==='url'?'Informe um link HTTPS para a transmissão.':'Confira o link HTTPS da gravação no Zoom.')}
-   }
-   if(!item.steps.length)item.material=false
-   if(recorded(item)&&lessonEnd(item)>Date.now())return fail('Para uma aula futura, remova a gravação e use o link da aula ao vivo.')
-   if(item.video&&!item.minutes)return fail('Informe a duração do vídeo.')
-   if(recorded(item)&&!item.duration)item.duration=item.minutes+' min'
-   if(!published&&c.published&&!confirm('Retirar esta aula da área dos associados e salvar como rascunho?'))return
-   busy=true
-   const created=[]
+  async function save(publicar){
+   if(busy)return fail('Aguarde o envio em andamento terminar.')
+   const item=A.paraApi(c,publicar)
+   const problem=A.conferir(item,publicar===true)
+   if(problem)return fail(problem)
+   if(publicar===false&&!confirm('Retirar esta aula da área dos associados e salvar como rascunho?'))return
+   // Só os campos ficam inertes: o foco continua no botão do rodapé e o aviso segue audível.
+   const locked=[left,right].filter(z=>!z.inert)
+   busy=true;locked.forEach(z=>z.inert=true);root.setAttribute('aria-busy','true');error.textContent='';notice.textContent='Salvando…'
    try{
-    root.inert=true
-    for(const [target,k] of [[item,'video'],...item.files.map((_,i)=>[item.files,i])])if(target[k] instanceof Blob){
-     error.textContent='Salvando arquivo neste navegador…'
-     const id=crypto.randomUUID()
-     await lessonAsset(id,target[k]);created.push(id)
-     target[k]={id,name:target[k].name}
-    }
-    item.published=published
-    if(published&&!c.published)item.announced=Date.now()
-    const next=lessonsDB.filter(x=>x.id!==item.id).concat(item)
-    if(!persist(next))throw Error()
-    aspieAdmin.log('Aulas',published?'Salvou aula publicada':'Salvou rascunho',item.title)
-    dirty=false;filter=published?0:4;criteria={};query='';location.hash=path()
-   }catch{
-    created.forEach(id=>lessonAsset(id,null).catch(()=>{}))
-    fail('Não foi possível salvar. Verifique o espaço ou se há alterações em outra aba.')
-   }finally{busy=false;root.inert=false}
+    const isNew=!c.id
+    const r=keep((await(isNew?api.post(BASE,item):api.put(BASE+'/'+c.id,item))).data)
+    dirty=false
+    if(isNew&&!publicar){previous='#'+path(r.id);location.hash=path(r.id);return}
+    filter=r.published?0:4;criteria={};query='';location.hash=path()
+   }catch(e){fail(e.message)}
+   finally{busy=false;locked.forEach(z=>z.inert=false);root.removeAttribute('aria-busy')}
   }
-  btn(actions,c.published?'Despublicar':'Salvar rascunho',()=>save(false))
+  if(!canEdit){add(actions,'small','Seu cargo pode consultar as aulas, mas não alterar.');return}
+  btn(actions,c.published?'Despublicar':'Salvar rascunho',()=>save(c.published?false:undefined))
   btn(actions,c.published?'Salvar alterações':'Publicar aula',()=>save(true),'solid')
  }
+ // Home e calendário usam as aulas publicadas: carrega já na abertura do painel.
+ if(canSee)ensure().catch(()=>{})
+ else catalogoAulas.splice(0)
  route()
 }
