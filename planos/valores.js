@@ -103,7 +103,7 @@ const aspieValores=(()=>{
  render()
  aspieApi.get('/api/publico/configuracoes').then(r=>{
   modalidades=r.data?.modalidades||[]
-  // WhatsApp e Instagram da pÃ¡gina vÃªm das mesmas configuraÃ§Ãµes (publico.js).
+  // WhatsApp e Instagram da página vêm das mesmas configurações (publico.js).
   if(typeof aspiePublico==='object')aspiePublico.aplicarContatos(r.data?.contato)
  },()=>{falhou=true}).finally(render)
  return publico

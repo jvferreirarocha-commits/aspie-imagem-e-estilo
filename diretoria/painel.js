@@ -237,7 +237,7 @@ document.fonts.ready.then(()=>{
 add($('#date'),'span',cap(month)+t(' de ',' ',' de ')+now.getFullYear())
 // Números do painel, vindos da API. null = carregando ou sem permissão para ver.
 const G=aspieGestao,ver=m=>aspieSessao.podeVer(pessoa,m)
-// eventos: publicados de hoje em diante que a pessoa logada vÃª (GET /api/eventos filtra o pÃºblico no backend).
+// eventos: publicados de hoje em diante que a pessoa logada vê (GET /api/eventos filtra o público no backend).
 const painel={carregando:true,resumo:null,erroResumo:'',fila:[null,null,null],erroFila:false,prazoLgpd:null,parados:null,erroParados:'',eventos:[],erroEventos:''}
 if(!ver('associados'))$('.card').hidden=true
 if(!ver('solicitacoes'))$('#tabs').parentElement.hidden=true
@@ -261,7 +261,7 @@ async function carregarPainel(){
  painel.parados=parados.r?.data||null
  painel.erroParados=parados.erro?.message||''
  painel.eventos=eventos.r?.data||[]
- painel.erroEventos=eventos.erro?t('NÃ£o foi possÃ­vel carregar a agenda. ','Could not load the calendar. ','No se pudo cargar la agenda. ')+eventos.erro.message:''
+ painel.erroEventos=eventos.erro?t('Não foi possível carregar a agenda. ','Could not load the calendar. ','No se pudo cargar la agenda. ')+eventos.erro.message:''
  render()
 }
 const queues=[
@@ -352,7 +352,7 @@ function events(target,all=false){
  target.replaceChildren()
  const list=schedule()
  if(painel.erroEventos)add(target,'p',painel.erroEventos,'error').setAttribute('role','status')
- else if(!list.length)add(target,'p',painel.carregando?t('Carregando a agendaâ€¦','Loading the calendarâ€¦','Cargando la agendaâ€¦'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
+ else if(!list.length)add(target,'p',painel.carregando?t('Carregando a agenda…','Loading the calendar…','Cargando la agenda…'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
  list.slice(0,all?list.length:3).forEach(c=>{
   const line=row(target,c.title,c.desc,day(c.date))
   const edit=button(line,c.id?t('Editar aula','Edit class','Editar clase'):t('Editar evento','Edit event','Editar evento'),()=>{
