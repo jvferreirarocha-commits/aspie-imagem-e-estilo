@@ -70,8 +70,8 @@ small{font-size:.82rem}
 .row{padding:10px 0}
 #addressText{overflow-wrap:anywhere}
 #addressForm{padding:8px 0 14px}
-#addressForm input{height:44px;padding:0 11px;background:#ffffffb0;border:1px solid #10244130;box-shadow:none;border-radius:12px}
-#addressForm input:focus{outline:2px solid #104faf}
+#addressForm input,#addressForm select{height:44px;padding:0 11px;background:#ffffffb0;border:1px solid #10244130;box-shadow:none;border-radius:12px}
+#addressForm input:focus,#addressForm select:focus{outline:2px solid #104faf}
 #saveAddress,.ready:hover{background:#104faf;color:white}
 #addressForm footer{margin-top:16px}
 @media(min-width:761px){aside{position:sticky;top:clamp(12px,1.35vw,28px);height:calc(100svh - 2 * clamp(12px,1.35vw,28px));min-height:500px}}

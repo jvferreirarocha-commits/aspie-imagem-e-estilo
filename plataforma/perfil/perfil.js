@@ -236,30 +236,10 @@ $('#directoryInput').onchange=async e=>{
  finally{input.disabled=false;if(tinhaFoco)input.focus()}
 }
 
-// Endereço: a API pede bairro, cidade e UF; o ViaCEP (endereco.js) preenche quando acha o CEP.
-const address=addressFields($('#profileAddress'))
+// Endereço: a API pede bairro, cidade e UF; o endereco.js cria os campos e o ViaCEP preenche quando acha o CEP.
+const address=addressFields($('#profileAddress'),{completo:true})
 $('#street').autocomplete='address-line1'
 $('#complement').autocomplete='address-line2'
-const extras={bairro:t('Bairro','Neighborhood','Barrio'),cidade:t('Cidade','City','Ciudad'),uf:t('UF','State','Estado')}
-for(const [id,label] of Object.entries(extras)){
- if($('#'+id))continue
- const group=document.createElement('div'),caption=document.createElement('label'),input=document.createElement('input')
- input.id=caption.htmlFor=id
- caption.textContent=label
- input.required=true
- input.pattern='.*\\S.*'
- input.maxLength=id==='uf'?2:120
- if(id==='uf'){input.pattern='[A-Za-z]{2}';input.autocomplete='address-level1';input.style.textTransform='uppercase'}
- if(id==='cidade')input.autocomplete='address-level2'
- group.append(caption,input)
- $('#profileAddress small[role=status]').before(group)
-}
-$('#profileAddress').addEventListener('viacep',e=>{
- const d=e.detail
- $('#bairro').value=d.bairro||$('#bairro').value
- $('#cidade').value=d.localidade||$('#cidade').value
- $('#uf').value=d.uf||$('#uf').value
-})
 const addressForm=$('#addressForm')
 const addressButton=$('#editAddress')
 $('#addressLabel').textContent=t('Endereço','Address','Dirección')
@@ -268,8 +248,7 @@ $('#cancelAddress').textContent=t('Cancelar','Cancel','Cancelar')
 $('#saveAddress').textContent=t('Salvar endereço','Save address','Guardar dirección')
 function displayAddress(){
  const e=ficha?.endereco||{},cep=e.cep?String(e.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2'):''
- address.load({cep,street:e.logradouro,number:e.numero,complement:e.complemento})
- for(const id of Object.keys(extras))$('#'+id).value=e[id]||''
+ address.load(e)
  $('#addressText').textContent=[e.logradouro,e.numero,e.complemento,e.bairro,[e.cidade,e.uf].filter(Boolean).join('/'),cep].filter(Boolean).join(', ')||t('Adicionar endereço','Add address','Añadir dirección')
  addressForm.hidden=true
  addressButton.setAttribute('aria-expanded','false')
@@ -286,8 +265,7 @@ addressButton.onclick=()=>{
 $('#cancelAddress').onclick=()=>{displayAddress();addressButton.focus()}
 addressForm.onsubmit=async e=>{
  e.preventDefault()
- const v=address.value()
- const endereco={cep:v.cep,logradouro:v.street,numero:v.number,complemento:v.complement||null,bairro:$('#bairro').value.trim(),cidade:$('#cidade').value.trim(),uf:$('#uf').value.trim().toUpperCase()}
+ const endereco=address.api()
  $('#saveAddress').disabled=true
  say(t('Salvando…','Saving…','Guardando…'))
  try{
