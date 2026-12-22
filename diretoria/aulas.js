@@ -221,9 +221,10 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   }
   async function busyRun(label,fn){
    if(busy)return
-   busy=true;root.inert=true;notice.textContent=label
+   // aria-busy em vez de inert: inert esconde o aviso do leitor de tela e derruba o foco.
+   busy=true;root.setAttribute('aria-busy','true');notice.textContent=label
    try{await fn()}catch(e){alert(why(e))}
-   finally{busy=false;root.inert=false}
+   finally{busy=false;root.removeAttribute('aria-busy')}
   }
   // Mídia salva no servidor: atualiza só capa, materiais e vídeo do rascunho aberto.
   function media(r){c.img=r.img;c.files=r.files;c.video=r.video}
@@ -489,12 +490,14 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   const actions=box(dock,'bar saveRow')
   function fail(text){error.textContent=text;error.scrollIntoView({block:'nearest'})}
   async function save(publicar){
-   if(busy)return
+   if(busy)return fail('Aguarde o envio em andamento terminar.')
    const item=A.paraApi(c,publicar)
    const problem=A.conferir(item,publicar===true)
    if(problem)return fail(problem)
    if(publicar===false&&!confirm('Retirar esta aula da área dos associados e salvar como rascunho?'))return
-   busy=true;root.inert=true;error.textContent='';notice.textContent='Salvando…'
+   // Só os campos ficam inertes: o foco continua no botão do rodapé e o aviso segue audível.
+   const locked=[left,right].filter(z=>!z.inert)
+   busy=true;locked.forEach(z=>z.inert=true);root.setAttribute('aria-busy','true');error.textContent='';notice.textContent='Salvando…'
    try{
     const isNew=!c.id
     const r=keep((await(isNew?api.post(BASE,item):api.put(BASE+'/'+c.id,item))).data)
@@ -502,7 +505,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
     if(isNew&&!publicar){previous='#'+path(r.id);location.hash=path(r.id);return}
     filter=r.published?0:4;criteria={};query='';location.hash=path()
    }catch(e){fail(e.message)}
-   finally{busy=false;root.inert=false}
+   finally{busy=false;locked.forEach(z=>z.inert=false);root.removeAttribute('aria-busy')}
   }
   if(!canEdit){add(actions,'small','Seu cargo pode consultar as aulas, mas não alterar.');return}
   btn(actions,c.published?'Despublicar':'Salvar rascunho',()=>save(c.published?false:undefined))

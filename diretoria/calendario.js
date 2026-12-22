@@ -39,7 +39,7 @@ function setupBoardCalendar({$,render}){
  const base=date=>({date,time:'15:00',names:['','',''],format:'Presencial',audience:'members',people:[],notify:true,city:'',place:'',online:'',signup:'',about:'',cover:null})
  const nomes=new Map(),pessoas=new Map()
  const nome=id=>pessoas.get(id)?.name||nomes.get(id)||'Cadastro indisponível'
- let day=A.iso(new Date()),personal=false,rows=null,x,current,dirty=false,language=0,busy=false
+ let day=A.iso(new Date()),personal=false,rows=null,x,current,dirty=false,language=0,busy=false,edits=0
  // Todos os eventos (rascunhos e publicados); a associação tem poucos, então a tela filtra por mês.
  async function load(){
   const list=[]
@@ -210,7 +210,7 @@ function setupBoardCalendar({$,render}){
   on('done',()=>{x.people=[...picks];changed();audience();dlg.close()})
   total();dlg.showModal();search.focus();fetchPeople()
  }
- function changed(){dirty=true;q('#agMsg').textContent='Alterações não salvas'}
+ function changed(){dirty=true;edits++;q('#agMsg').textContent='Alterações não salvas'}
  function audience(){
   const panel=q('#agPeople')
   panel.hidden=x.audience!=='custom'
@@ -223,7 +223,9 @@ function setupBoardCalendar({$,render}){
  // Grava na API: salva o rascunho (POST ou PUT) e, se pedido, publica ou despublica.
  async function persist(action,report){
   if(busy)return
-  busy=true;root.inert=true;report('Salvando…')
+  // Sem inert (ele esconde o diálogo do leitor de tela e derruba o foco); busy barra outro envio.
+  const dlg=q('#agDialog'),seen=edits
+  busy=true;dlg?.setAttribute('aria-busy','true');report('Salvando…')
   let id=current?.id
   try{
    if(action==='delete')await api.delete(BASE+'/'+id)
@@ -234,10 +236,11 @@ function setupBoardCalendar({$,render}){
     if(action==='unpublish')await api.post(BASE+'/'+id+'/despublicar')
    }
    await load()
-   dirty=false;busy=false;root.inert=false;render()
+   // Edição feita durante o envio segue pendente: open() pergunta antes de descartar.
+   dirty=edits!==seen;busy=false;dlg?.removeAttribute('aria-busy');render()
    if(action!=='delete')personal=false
    open(action==='delete'?day:x.date,null,false,{delete:current?.live?'Evento excluído.':'Rascunho excluído.',publish:'Evento publicado.',draft:'Rascunho salvo.',unpublish:'Evento despublicado.'}[action])
-  }catch(e){busy=false;root.inert=false;report(e.message,true)}
+  }catch(e){busy=false;dlg?.removeAttribute('aria-busy');report(e.message,true)}
  }
  function removeEvent(){
   const saved=current.live||current.draft
@@ -342,6 +345,8 @@ function setupBoardCalendar({$,render}){
  function route(){
   const [path,id]=location.hash.split('/')
   root.hidden=path!=='#calendario'
+  // Saiu do calendário com evento não salvo: pergunta; se ficar, volta o endereço e avisa as outras telas.
+  if(root.hidden&&dirty&&!clean()){history.replaceState(null,'','#calendario');dispatchEvent(new HashChangeEvent('hashchange'));return}
   if(root.hidden){q('#agRemove')?.close();q('#agPicker')?.close();q('#agDialog')?.close();dirty=false;nav.removeAttribute('aria-current');return}
   $('#inicio').hidden=true;$('#home').removeAttribute('aria-current');nav.setAttribute('aria-current','page')
   document.title='Calendário | ASPIE'
