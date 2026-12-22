@@ -288,7 +288,8 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  }
 
  // ---------- Registro de ações ----------
- const acoesVistas=new Set()
+ // Opções do filtro "Ação": as já registradas, sem repetir e em ordem (GET /api/diretoria/registro/acoes).
+ let acoes=[]
  function historyView(){
   const select=(label,options)=>'<select aria-label="'+label+'"><option value="">'+label+'</option>'+options.map(([v,s])=>'<option value="'+esc(v)+'">'+esc(s)+'</option>').join('')+'</select>'
   $('#adextra').innerHTML=button('↓ Exportar CSV')
@@ -298,10 +299,11 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   const [q,m,a,s,d]=root.querySelectorAll('.adfilters input,.adfilters select')
   function opcoesAcao(){
    const atual=a.value
-   a.innerHTML='<option value="">Ação</option>'+[...acoesVistas].sort((x,y)=>x.localeCompare(y,'pt-BR')).map(x=>'<option>'+esc(x)+'</option>').join('')
+   a.innerHTML='<option value="">Ação</option>'+acoes.map(x=>'<option>'+esc(x)+'</option>').join('')
    a.value=atual
   }
   opcoesAcao()
+  api.get('/api/diretoria/registro/acoes').then(r=>{acoes=r.data;if(a.isConnected)opcoesAcao()},()=>{})
   const heads=['Quando','Quem','Módulo','Ação','Detalhe']
   const cells=arr=>arr.map(v=>'<span>'+esc(v)+'</span>').join('')
   let page=1,pedido=0
@@ -315,8 +317,6 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
    if(meu!==pedido||!lines.isConnected)return
    lines.removeAttribute('aria-busy')
    const rows=r.data
-   for(const x of rows)acoesVistas.add(x.acao)
-   opcoesAcao()
    const filtrado=Object.values(filtros()).some(Boolean)
    status.textContent=rows.length?G.faixa(r.meta):''
    lines.innerHTML=rows.length?'<div class="adline adhead">'+cells(heads)+'</div>'+rows.map(x=>'<button class="adline">'+cells([fmt(x.quando),x.quem||G.ORIGENS[x.origem]||'',x.moduloNome||x.modulo,x.acao,x.detalhe||''])+'</button>').join(''):'<h2>'+(filtrado?'Nenhum resultado':'Nenhuma ação registrada')+'</h2><p>'+(filtrado?'Ajuste os filtros para continuar.':'As ações da diretoria, das associadas e do sistema aparecem aqui.')+'</p>'
