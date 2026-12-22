@@ -1,4 +1,5 @@
-// Endereço com busca do CEP no ViaCEP. Uso: const e=addressFields(div); e.load(endereco); e.value(); e.api().
+// Endereço com busca do CEP no ViaCEP. Uso: const e=addressFields(div,{completo:true}); e.load(endereco); e.value(); e.api().
+// completo: bairro, cidade e UF obrigatórios, como a API pede. Sem ele (telas ainda de demonstração), ficam opcionais.
 // Os campos levam data-campo="endereco.<campo da API>", para aspieApi.marcarErros destacar o erro 422.
 const aspieEndereco=(()=>{
  const UFS=['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO']
@@ -27,7 +28,7 @@ const aspieEndereco=(()=>{
 })()
 if(typeof module==='object')module.exports=aspieEndereco
 
-function addressFields(root){
+function addressFields(root,{completo=false}={}){
  const lang=document.documentElement.lang
  const tr=(pt,en,es)=>lang==='en'?en:lang==='es'?es:pt
  const labels={
@@ -47,7 +48,7 @@ function addressFields(root){
   input.id=caption.htmlFor=key
   input.dataset.campo='endereco.'+({street:'logradouro',number:'numero',complement:'complemento'}[key]||key)
   caption.textContent=label
-  input.required=key!=='complement'
+  input.required=key!=='complement'&&(completo||!['bairro','cidade','uf'].includes(key))
   if(key==='uf'){
    input.autocomplete='address-level1'
    input.append(new Option(tr('Selecione','Select','Selecciona'),''),...aspieEndereco.UFS.map(uf=>new Option(uf,uf)))
@@ -128,4 +129,4 @@ function addressFields(root){
   cancel
  }
 }
-if(typeof document==='object'&&document.querySelector('#joinAddress'))addressFields(document.querySelector('#joinAddress'))
+if(typeof document==='object'&&document.querySelector('#joinAddress'))addressFields(document.querySelector('#joinAddress'),{completo:true})
