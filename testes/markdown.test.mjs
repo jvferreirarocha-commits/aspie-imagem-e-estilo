@@ -8,17 +8,17 @@ const legais=require('../textos-legais.js')
 
 test('títulos ## e ### viram h2 e h3 com id para âncora', ()=>{
  const html=md.html('## Cookies\n\ntexto\n\n### Quem é o encarregado?')
- assert.match(html,/<h2 id="cookies">Cookies<\/h2>/)
- assert.match(html,/<h3 id="quem-e-o-encarregado">Quem é o encarregado\?<\/h3>/)
+ assert.match(html,/<h2 id="t-cookies">Cookies<\/h2>/)
+ assert.match(html,/<h3 id="t-quem-e-o-encarregado">Quem é o encarregado\?<\/h3>/)
  assert.equal(md.idTitulo('Seus **direitos** e [prazos](#x)'),'seus-direitos-e-prazos')
  assert.equal(md.idTitulo('!!!'),'secao')
 })
 
 test('títulos repetidos ganham sufixo no id', ()=>{
  const html=md.html('## Dados\n## Dados\n## Dados')
- assert.match(html,/id="dados"/)
- assert.match(html,/id="dados-2"/)
- assert.match(html,/id="dados-3"/)
+ assert.match(html,/id="t-dados"/)
+ assert.match(html,/id="t-dados-2"/)
+ assert.match(html,/id="t-dados-3"/)
 })
 
 test('parágrafos juntam linhas seguidas e se separam pela linha em branco', ()=>{

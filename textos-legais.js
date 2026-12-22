@@ -27,7 +27,10 @@ const aspieTextosLegais=(()=>{
  }
  // Âncora (#cookies): o texto chega depois do carregamento, então o pulo acontece aqui.
  function irParaAncora(){
-  const alvo=location.hash.length>1?document.getElementById(decodeURIComponent(location.hash.slice(1))):null
+  let h=''
+  try{h=decodeURIComponent(location.hash.slice(1))}catch{return} // hash malformado: fica no topo
+  // #cookies acha o título t-cookies do texto (prefixo do markdown.js).
+  const alvo=h?document.getElementById('t-'+h)||document.getElementById(h):null
   if(!alvo||!artigo.contains(alvo))return
   alvo.tabIndex=-1
   alvo.focus()

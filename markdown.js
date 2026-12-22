@@ -60,11 +60,11 @@ const aspieMarkdown=(()=>{
    if(!linha){fechar();continue}
    if(titulo){
     fechar()
-    // Títulos repetidos ganham sufixo (-2, -3...): o id continua único na página.
+    // Títulos repetidos ganham sufixo (-2, -3...); o prefixo t- evita colidir com ids da página (ex.: ## Email x #email).
     const base=idTitulo(titulo[2]),n=(ids.get(base)||0)+1
     ids.set(base,n)
     const tag=titulo[1].length===2?'h2':'h3'
-    saida.push('<'+tag+' id="'+(n>1?base+'-'+n:base)+'">'+inline(titulo[2])+'</'+tag+'>')
+    saida.push('<'+tag+' id="t-'+(n>1?base+'-'+n:base)+'">'+inline(titulo[2])+'</'+tag+'>')
     continue
    }
    const tipo=linha.startsWith('- ')?'lista':linha.startsWith('|')?'grade':'paragrafo'

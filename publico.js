@@ -150,8 +150,9 @@ const aspiePublico=(()=>{
   for(const bloco of document.querySelectorAll('[data-encarregado]')){
    bloco.hidden=!e
    if(!e)continue
-   bloco.querySelector('[data-encarregado-nome]').textContent=e.nome
-   const a=bloco.querySelector('[data-encarregado-email]')
+   const nome=bloco.querySelector('[data-encarregado-nome]'),a=bloco.querySelector('[data-encarregado-email]')
+   if(!nome||!a){bloco.hidden=true;continue}
+   nome.textContent=e.nome
    a.href='mailto:'+e.email
    a.textContent=e.email
   }

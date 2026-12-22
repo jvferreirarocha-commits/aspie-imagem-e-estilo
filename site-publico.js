@@ -205,7 +205,9 @@
 
  // WhatsApp, Instagram e encarregado (LGPD) das configurações públicas (o HTML traz os atuais como reserva).
  function contatos(){
-  api.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>{P.aplicarContatos(r?.data?.contato);P.aplicarEncarregado(r?.data?.encarregado)},()=>{})
+  api.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>{
+   try{P.aplicarContatos(r?.data?.contato)}finally{P.aplicarEncarregado(r?.data?.encarregado)}
+  }).catch(()=>{})
  }
 
  function traduzir(){
