@@ -418,9 +418,10 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   async function localizar(){
    const dados=ler()
    const r=await api.post('/api/diretoria/lgpd/titular-externo',{...dados,acao:'localizar'})
-   const {linhas,total}=G.contagensTitular(r?.data)
+   const {linhas,total,temConta}=G.contagensTitular(r?.data)
    resultado.innerHTML='<div class="adform">'+linhas.map(([rotulo,n])=>'<div class="adrow"><span>'+rotulo+'</span><b>'+n+'</b></div>').join('')
-    +(total?button('Anonimizar estes dados','deny anonimizar'):'<p>Nada encontrado com estes dados.</p>')+'</div>'
+    +(temConta?'<p>Este e-mail ou CPF pertence a uma conta da plataforma. Para apagar os dados dessa pessoa, use o pedido de exclusão da conta.</p>'
+     :total?button('Anonimizar estes dados','deny anonimizar'):'<p>Nada encontrado com estes dados.</p>')+'</div>'
    resultado.querySelector('.anonimizar')?.addEventListener('click',()=>promptForm('Anonimizar dados do titular',
     hint('Apaga as mensagens de contato e a inscrição na newsletter deste e-mail e tira nome, e-mail e documento das cobranças em que a pessoa foi pagadora. Valores e datas das cobranças ficam, como a lei exige. Esta ação não pode ser desfeita.')
     +'<label class="adrow">Conferi a identidade de quem pediu<input type="checkbox" name="confirmo" required></label>','Confirmar anonimização',async f=>{

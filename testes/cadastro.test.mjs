@@ -217,9 +217,9 @@ test('autorização do validador: só com validador disponível, texto da API e 
 
 test('pedir análise da diretoria só na correção causada pelo validador', ()=>{
  const doc=situacao=>({slug:'rg',nome:'RG',documento:{situacao}})
- assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',documentosExigidos:[doc('aprovado'),doc('reprovado')]}),true)
- assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',documentosExigidos:[doc('correcao')]}),false)
- assert.equal(solicitacao.podePedirRevisao({etapa:'documentos',documentosExigidos:[doc('reprovado')]}),false)
- assert.equal(solicitacao.podePedirRevisao({etapa:'correcao'}),false)
+ assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',podePedirRevisao:true,documentosExigidos:[doc('reprovado')]}),true)
+ assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',podePedirRevisao:false,documentosExigidos:[doc('reprovado')]}),false)
+ assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',podePedirRevisao:'1'}),false)
+ assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',documentosExigidos:[doc('reprovado')]}),false)
  assert.equal(solicitacao.podePedirRevisao(null),false)
 })

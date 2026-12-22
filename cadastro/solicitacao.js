@@ -66,8 +66,8 @@ const aspieSolicitacao=(()=>{
   const texto=v?.disponivel===true&&typeof v.texto==='string'?v.texto.trim():''
   return texto&&(s.documentosExigidos||[]).some(i=>podeEnviar(s.etapa,i))?texto:''
  }
- // Revisão humana: na correção causada pelo validador (documento "reprovado"); a pedida pela diretoria não tem.
- const podePedirRevisao=s=>s?.etapa==='correcao'&&(s.documentosExigidos||[]).some(i=>i.documento?.situacao==='reprovado')
+ // Revisão humana (art. 20): a API decide (podePedirRevisao), pelas mesmas regras que recusam o pedido com 409.
+ const podePedirRevisao=s=>s?.podePedirRevisao===true
  const publico={etapaInfo,situacaoDoc,podeEnviar,urlSegura,valorTexto,passos,arquivoAceito,proximaConsulta,assinatura,textoAutorizacao,podePedirRevisao}
  if(typeof document!=='object')return publico
 

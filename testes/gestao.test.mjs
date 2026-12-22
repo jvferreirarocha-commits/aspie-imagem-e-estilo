@@ -93,5 +93,7 @@ test('titular sem conta: contagens em linhas, sem dado pessoal', ()=>{
  assert.equal(r.total,3)
  assert.deepEqual(r.linhas.map(([,n])=>n),[2,1,0])
  assert.equal(g.contagensTitular(null).total,0)
+ assert.equal(g.contagensTitular({contatos:1,temConta:true}).temConta,true)
+ assert.equal(g.contagensTitular({contatos:1}).temConta,false)
  assert.equal(g.contagensTitular({contatos:-1,newsletter:'3'}).total,0)
 })

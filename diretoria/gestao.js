@@ -112,7 +112,8 @@ const aspieGestao=(()=>{
  function contagensTitular(c){
   const n=v=>Number.isInteger(v)&&v>0?v:0
   const linhas=[['Mensagens pelo formulário de contato',n(c?.contatos)],['Inscrição na newsletter',n(c?.newsletter)],['Cobranças como pagador externo',n(c?.cobrancas)]]
-  return {linhas,total:linhas.reduce((t,[,v])=>t+v,0)}
+  // temConta: o e-mail ou o CPF é de uma conta; aí vale o pedido de exclusão da conta, não a anonimização avulsa.
+  return {linhas,total:linhas.reduce((t,[,v])=>t+v,0),temConta:c?.temConta===true}
  }
 
  const publico={titularExterno,contagensTitular,SITUACOES,SELO,ETAPAS,PASSOS,DOCUMENTO,NIVEIS,MODULOS,ORIGENS,UFS,ORDEM,iso,consulta,centavos,reais,valorCampo,dataBr,dataHora,listaDias,listaTexto,linhas,mudancas,descrever,inicioPeriodo,linkSeguro,faixa,errosImportacao,rotuloAprovar,proximoPrazo}
