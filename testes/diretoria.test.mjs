@@ -131,3 +131,20 @@ test('minha agenda mostra só o que a pessoa da diretoria vê', ()=>{
  assert.equal(cal.minha({audience:'custom',people:[5]},diretor),false)
  assert.equal(cal.minha(null,diretor),false)
 })
+
+test('exportação vai sem página nem per_page', ()=>{
+ assert.equal(fin.filtros({per_page:0}),'')
+ const q=new URLSearchParams(fin.filtros({aba:1,busca:'Ana',per_page:0}))
+ assert.equal(q.get('status'),'em_aberto')
+ assert.equal(q.has('per_page'),false)
+ assert.equal(q.has('page'),false)
+})
+
+test('avisos do resumo: falha ao carregar, estornos e webhooks com falha', ()=>{
+ assert.deepEqual(fin.avisos({status:'erro',erro:'Sem conexão.'}),['Não foi possível carregar os totais. Sem conexão.'])
+ assert.deepEqual(fin.avisos({status:'carregando'}),[])
+ assert.deepEqual(fin.avisos({status:'ok',raw:{estornosComFalha:0,webhooksComFalha:0}}),[])
+ assert.deepEqual(fin.avisos({status:'ok',raw:{estornosComFalha:1,webhooksComFalha:2}}),
+  ['1 estorno falhou. Abra a cobrança e repita o estorno.','2 avisos do Asaas com falha. Fale com o suporte técnico.'])
+ assert.match(fin.avisos({status:'ok',raw:{estornosComFalha:3}})[0],/^3 estornos falharam/)
+})

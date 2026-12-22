@@ -311,12 +311,15 @@ const brl=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const ledger=setupFinance({$,members,brl,shift,now,t})
 function finance(){
  const box=$('#money');box.replaceChildren()
- const {sums,upcoming}=ledger.summary()
- ;[...sums.map(brl),upcoming].forEach((v,i)=>{
+ // Sem o resumo da API (carregando, erro ou cargo sem acesso) o card não mostra números.
+ const {status,sums,upcoming}=ledger.summary()
+ box.hidden=status==='sem-acesso'
+ ;(status==='ok'?[...sums.map(brl),upcoming]:Array(4).fill('—')).forEach((v,i)=>{
   const cell=add(box,'div');add(cell,'div',v,'amount')
   add(cell,'small',[t('Recebido em ','Received in ','Recibido en ')+month,t('Em aberto no mês','Open this month','Pendiente del mes'),t('Em atraso no mês','Overdue this month','En mora del mes'),t('Vencem em 30 dias','Due within 30 days','Vencen en 30 días')][i])
  })
  button(box,t('Ver pagamentos','View payments','Ver pagos'),()=>location.hash='pagamentos','pill')
+ if(status==='erro')add(box,'small',t('Não foi possível carregar o resumo financeiro.','Could not load the financial summary.','No fue posible cargar el resumen financiero.')).style.gridColumn='1/-1'
 }
 addEventListener('financechange',finance)
 const actions=[

@@ -96,9 +96,12 @@
 #chargeDialog>.fbar{border-bottom:var(--edge);margin-bottom:18px;padding-bottom:12px}
 #chargeDialog>.fbar button{background:#edf3fb;font-size:22px;width:38px;height:38px;border-radius:50%;padding:0}
 #chargeDialog #fdetail{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a4b9d3 transparent;padding:4px 9px 6px 3px;overflow-wrap:anywhere}
-#chargeDialog #fdetail p[role=status]{background:#daf3e8;color:#176547;padding:12px;border-radius:12px;margin-bottom:16px}
+#financeiro .fnote{background:#daf3e8;color:#176547;padding:12px;border-radius:12px;margin:0 0 16px}
+#financeiro .fnote:empty{display:none}
 #financeiro textarea{font:inherit;color:inherit;width:100%;border:1px solid #10244126;padding:10px 13px;background:white;border-radius:12px;resize:vertical}
 #financeiro .fwarn{background:#fbe6e1;color:#7d2a1a;border-radius:12px;padding:12px 14px;margin:0 0 12px}
 #financeiro .ferror{color:#9c3522}
 #financeiro .ferror:empty{display:none}
 .fpix{display:block;margin:16px auto 0;width:180px;height:180px;image-rendering:pixelated}
+/* Borda opaca (contraste 3:1 com o fundo) para o limite do campo aparecer. */
+#financeiro input:not([type=checkbox]),#financeiro select,#financeiro textarea{border-color:#6b7a90}
