@@ -25,10 +25,11 @@ const aspieSolicitacao=(()=>{
   if(etapa!=='correcao')return false
   return !item?.documento||['reprovado','correcao'].includes(item.documento.situacao)
  }
- // Link vindo da API: só https ou o próprio site.
+ // Link vindo da API: só https ou o próprio site (o arquivo vem como caminho, /api/arquivos/...).
  function urlSegura(valor,origem){
+  if(!valor)return null
   try{
-   const u=new URL(String(valor))
+   const u=new URL(String(valor),origem)
    return u.protocol==='https:'||u.origin===origem?u.href:null
   }catch{return null}
  }

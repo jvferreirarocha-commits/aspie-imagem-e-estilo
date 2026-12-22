@@ -77,5 +77,4 @@ test('voucher do painel na língua escolhida (o voucher usa pt, en, es)', ()=>{
  assert.equal(x.texts[lingua],'es')
  assert.equal(x.logo,'/api/arquivos/1')
  assert.equal(C.voucher({texts:['pt','es','en'],logo:null},2)[0].logo,'')
- assert.equal(C.voucher({texts:[],logo:{url:'http://localhost:8098/api/arquivos/3?expires=1&signature=ab'}},0)[0].logo,'/api/arquivos/3?expires=1&signature=ab')
 })

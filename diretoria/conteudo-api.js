@@ -74,9 +74,8 @@ const aspieConteudoPainel=(()=>{
  // O voucher (plataforma/beneficios.js) usa a ordem pt, en, es; o painel e a API usam pt, es, en.
  const ordemDoVoucher=[0,2,1]
  function voucher(x,lingua){
-  // O voucher só aceita logo do próprio site: o endereço assinado da API vira caminho (/api/arquivos/...).
-  const logo=String(x.logo?.url||'').replace(/^https?:\/\/[^/]+(?=\/api\/)/,'')
-  return [{...x,texts:ordemDoVoucher.map(i=>x.texts?.[i]||''),logo},ordemDoVoucher[lingua]]
+  // A API já manda o logo como caminho do próprio site (/api/arquivos/...), que é o que o voucher aceita.
+  return [{...x,texts:ordemDoVoucher.map(i=>x.texts?.[i]||''),logo:x.logo?.url||''},ordemDoVoucher[lingua]]
  }
 
  // Imagem reduzida para WebP antes do envio (a API aceita até 10 ou 15 MB; isto poupa a conexão).

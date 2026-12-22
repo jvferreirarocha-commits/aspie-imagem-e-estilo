@@ -98,7 +98,9 @@ test('link da API só abre se for https ou do próprio site', ()=>{
  const origem='http://localhost:8092'
  assert.equal(solicitacao.urlSegura('https://sandbox.asaas.com/i/123',origem),'https://sandbox.asaas.com/i/123')
  assert.equal(solicitacao.urlSegura('http://localhost:8092/api/arquivos/1?x=1',origem),'http://localhost:8092/api/arquivos/1?x=1')
- for(const ruim of ['javascript:alert(1)','http://mal.com/x','data:text/html,x',null,'/relativo'])assert.equal(solicitacao.urlSegura(ruim,origem),null,String(ruim))
+ // A API manda o arquivo como caminho relativo.
+ assert.equal(solicitacao.urlSegura('/api/arquivos/1?expires=1&signature=ab',origem),'http://localhost:8092/api/arquivos/1?expires=1&signature=ab')
+ for(const ruim of ['javascript:alert(1)','http://mal.com/x','//mal.com/x','data:text/html,x',null,''])assert.equal(solicitacao.urlSegura(ruim,origem),null,String(ruim))
 })
 
 test('valor da solicitação segue o plano e mostra o cupom', ()=>{
