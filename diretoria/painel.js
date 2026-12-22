@@ -409,12 +409,20 @@ function drafts(){
  show(t('Meus rascunhos','My drafts','Mis borradores'))
  if(!state.drafts.length)add(content,'p',t('Nenhum rascunho salvo.','No saved drafts.','No hay borradores guardados.'))
  state.drafts.forEach((d,i)=>row(content,d.first,actions[d.i][0],null,()=>{if(d.i===0){modal.close();location.hash='novidades/antiga-'+i}else draft(d.i,d)}))
- aspieNews.load().then(data=>{
-  if(!modal.open||!data.rows.some(r=>r.draft)||!content.querySelector('[data-news-drafts]'))return
+ // Rascunhos de novidades vêm da API (só para quem vê o módulo).
+ if(aspieSessao.podeVer(pessoa,'novidades'))aspieConteudo.todas(aspieApi.get,'/api/diretoria/novidades').then(lista=>{
+  const rows=lista.map(aspieConteudo.registro)
+  if(!modal.open||!rows.some(r=>r.draft)||!content.querySelector('[data-news-drafts]'))return
   const target=content.querySelector('[data-news-drafts]')
   if(!state.drafts.length)content.querySelector('p')?.remove()
-  for(const r of data.rows.filter(r=>r.draft))row(target,r.draft.pt.title||'Sem título','Novidade',null,()=>{modal.close();location.hash='novidades/'+r.id})
- }).catch(()=>{})
+  for(const r of rows.filter(r=>r.draft))row(target,r.draft.pt.title||'Sem título','Novidade',null,()=>{modal.close();location.hash='novidades/'+r.id})
+ }).catch(err=>{
+  // Sem a lista da API, "Nenhum rascunho salvo" seria falso: avisa a falha no lugar.
+  const target=modal.open&&content.querySelector('[data-news-drafts]')
+  if(!target)return
+  if(!state.drafts.length)content.querySelector('p')?.remove()
+  add(target,'p',t('Não foi possível carregar os rascunhos de novidades. ','Could not load news drafts. ','No se pudieron cargar los borradores de novedades. ')+err.message).setAttribute('role','alert')
+ })
  add(content,'div').dataset.newsDrafts='1'
 }
 $('#drafts').onclick=drafts
