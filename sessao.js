@@ -44,9 +44,11 @@ const aspieSessao=(()=>{
  // Por que a associada está sem acesso, para o texto da tela de renovação (o backend só libera em_dia e carencia).
  const semAcesso=pessoa=>{const s=pessoa?.associada?.situacao;return ['pendente','suspensa','cancelada'].includes(s)?s:'vencida'}
 
- // Dados pessoais que as telas de demonstração guardam no localStorage (perfil, foto, notas, mensagens).
+ // Dados pessoais que as telas de demonstração guardam no localStorage (perfil, foto, notas, mensagens,
+ // progresso de aulas e revista em 'aspie:000:*', favoritos da galeria em 'aspie-fav:*').
  // O localStorage é do navegador, não da conta: some no logout e quando outra pessoa entra.
- const chavePessoal=k=>k.startsWith('aspie-demo-')||k==='aspie:mensagens:1'||k==='aspie:002:board:1:photo'
+ // Catálogos da diretoria ('aspie:agenda:1', 'aspie:club:v1', 'aspie:admin:*') não são da pessoa e ficam.
+ const chavePessoal=k=>k.startsWith('aspie-demo-')||k.startsWith('aspie:000:')||k.startsWith('aspie-fav:')||k==='aspie:mensagens:1'||k==='aspie:002:board:1:photo'
 
  const publico={estadoSessao,destino,podeVer,podeEditar,primeiroNome,iniciais,numeroFormatado,indiceModalidade,semAcesso,chavePessoal}
  if(typeof window!=='object')return publico
