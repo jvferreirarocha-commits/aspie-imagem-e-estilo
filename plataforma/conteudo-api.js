@@ -51,10 +51,11 @@ const aspieConteudo=(()=>{
  const topico=t=>String(t||'geral').replace(':','-')
 
  // Conversa da API no formato da lista de mensagens do front (by: 'member' | 'board').
- function conversa(c){
+ // board: veio do painel (/api/diretoria/mensagens), onde naoLida é da diretoria e vem o nome da associada.
+ function conversa(c,board=false){
   const msg=m=>({by:m.por==='associada'?'member':'board',text:m.texto||'',time:Date.parse(m.em),anexo:m.anexo||null})
   const itens=Array.isArray(c.mensagens)?c.mensagens.map(msg):c.ultima?[msg({...c.ultima,em:c.ultimaEm})]:[]
-  return {id:c.id,topic:c.topico,title:c.titulo,last:Date.parse(c.ultimaEm)||0,unread:c.naoLida?'member':'',items:itens,completa:Array.isArray(c.mensagens)}
+  return {id:c.id,topic:c.topico,title:c.titulo,name:c.associada?.nome||'',last:Date.parse(c.ultimaEm)||0,unread:c.naoLida?(board?'board':'member'):'',items:itens,completa:Array.isArray(c.mensagens)}
  }
 
  // Data local em AAAA-MM-DD (dia do calendário, sem fuso).

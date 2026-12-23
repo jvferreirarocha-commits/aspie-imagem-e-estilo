@@ -73,6 +73,16 @@ test('conversa da API no formato da lista de mensagens', ()=>{
  assert.equal(detalhe.last,Date.parse('2026-12-22T10:00:00-03:00'))
 })
 
+test('conversa do painel: não lida é da diretoria e traz o nome da associada', ()=>{
+ const api={id:9,topico:'geral',titulo:'Assuntos gerais',associada:{id:2,nome:'Ana Exemplo'},naoLida:true,ultimaEm:'2026-12-23T11:06:00-03:00',ultima:{por:'associada',texto:'teste'}}
+ const painel=c.conversa(api,true)
+ assert.equal(painel.unread,'board')
+ assert.equal(painel.name,'Ana Exemplo')
+ assert.deepEqual(painel.items.map(i=>i.by),['member'])
+ assert.equal(c.conversa(api).unread,'member')
+ assert.equal(c.conversa({...api,naoLida:false},true).unread,'')
+})
+
 test('um lembrete por dia: vale o primeiro', ()=>{
  const mapa=c.lembretesPorDia([{id:1,dia:'2027-01-10',texto:'Paleta'},{id:2,dia:'2027-01-10',texto:'Outro'},{id:3,dia:'2027-01-11',texto:'Aula'}])
  assert.deepEqual(mapa.get('2027-01-10'),{id:1,texto:'Paleta'})

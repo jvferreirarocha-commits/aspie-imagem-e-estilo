@@ -471,7 +471,6 @@ aspieChat.start(render)
 if(ver('contatos')&&ver('aulas')){
  const header=$('#inbox .imTitle')
  header.style.flexWrap='wrap'
- header.querySelector('small').textContent='Conversas gerais locais. A caixa geral ainda não recebe mensagens do servidor.'
  button(header,'Dúvidas das aulas',async()=>{
   show('Dúvidas das aulas')
   const target=add(content,'div')

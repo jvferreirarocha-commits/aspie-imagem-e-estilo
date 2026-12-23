@@ -50,6 +50,7 @@ dialog#inbox::backdrop{background:#04183299}
 #inbox form button{border-radius:50%;width:44px;height:44px;flex:none}
 #inbox form button:hover{background:#1758a9}
 .imRight [role=alert]:not(:empty){padding:8px;color:#8b2c20}
+.imRight .imRO:not([hidden]){display:block;padding:14px;background:#fffefa;border-top:var(--line);color:#556982;font-size:13px}
 @container(max-width:680px){
  #inbox .imHead button{display:flex}
  .imLeft{width:100%;min-width:0}
