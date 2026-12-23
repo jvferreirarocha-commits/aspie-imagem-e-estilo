@@ -17,8 +17,9 @@ const aspieConta=(()=>{
  const dinheiro=c=>Number.isInteger(c)?(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''
 
  // Só dígitos (como a API guarda) -> "(41) 99999-0000". Outro tamanho fica como veio.
- function telefone(digitos){
+ function telefone(digitos,exterior=false){
   const n=String(digitos||'').replace(/\D/g,'')
+  if(exterior)return n?'+'+n:''
   return n.length===10||n.length===11?'('+n.slice(0,2)+') '+n.slice(2,-4)+'-'+n.slice(-4):n
  }
  // Texto digitado -> só dígitos (10 a 13, a regra da API; 8 a 15 para estrangeira ou endereço fora do Brasil, D21);
@@ -60,8 +61,10 @@ const aspieConta=(()=>{
  const ultimoPedido=(pedidos,tipo)=>(pedidos||[]).find(p=>p.tipo===tipo)||null
  const pedidoAberto=(pedidos,tipo)=>ultimoPedido(pedidos,tipo)?.situacao==='aberto'
 
- // Link de notificação: só caminho do próprio site.
- const linkAviso=link=>api.caminhoSeguro(link)
+ // Link de notificação: só caminho do próprio site. O link absoluto do próprio site (o servidor grava assim os
+ // que também vão por e-mail) vira caminho; outro endereço continua recusado.
+ const linkAviso=(link,origem=globalThis.location?.origin)=>
+  api.caminhoSeguro(typeof link==='string'&&origem&&link.startsWith(origem+'/')?link.slice(origem.length):link)
 
  // Cupom da renovação (R6). Código como a API guarda: sem espaços nas pontas, em maiúsculas.
  const codigoCupom=v=>String(v??'').trim().toUpperCase()

@@ -48,22 +48,6 @@ function setupSchool({q,t,key,calendar}){
   return nova
  }
  const days=d=>courses.filter(c=>key(c.date)===key(d)).sort((a,b)=>a.date-b.date)
- const notices=q('#notifications>p')
- const emptyNotice=notices.textContent
- function lessonNotices(){
-  const alerts=courses.filter(c=>c.announced).sort((a,b)=>b.announced-a.announced)
-  if(!alerts.length||!alertsControl.tipoAtivo('aulas')){notices.textContent=emptyNotice;return}
-  notices.replaceChildren()
-  for(const c of alerts.slice(0,4)){
-   const a=document.createElement('a')
-   a.href='#aulas/'+c.id
-   a.textContent=t('Nova aula · ','New class · ','Nueva clase · ')+c.title
-   a.style.cssText='padding:10px 0;color:#104faf;overflow-wrap:anywhere'
-   a.onclick=closePanel
-   notices.append(a)
-  }
- }
- q('#bell').addEventListener('click',lessonNotices)
  const byId=id=>courses.find(c=>String(c.id)===String(id))
  const next=()=>courses.filter(c=>!c.recording&&lessonEnd(c)>Date.now()).sort((a,b)=>a.date-b.date)
  const day=d=>days(d)[0]
@@ -408,7 +392,8 @@ function setupSchool({q,t,key,calendar}){
    root.innerHTML=carregando?'<p role="status">Carregando aulas…</p>':'<div role="alert"><p>'+escape(falha)+'</p><button type="button" data-recarregar>Tentar de novo</button></div>'
    return true
   }
-  active=courses.find(c=>String(c.id)===location.hash.split('/')[1]);tab=0
+  const rota=aspieConteudo.rotaAula(location.hash)
+  active=courses.find(c=>String(c.id)===rota.id);tab=rota.aba
   if(active)details(active)
   else{
    const target=Math.max(0,paths.indexOf(location.hash))

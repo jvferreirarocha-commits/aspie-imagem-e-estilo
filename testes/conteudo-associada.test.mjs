@@ -147,3 +147,10 @@ test('anexo de mensagem vira link seguro com nome e tamanho', ()=>{
  assert.equal(c.anexoLink(null,origem),null)
  assert.equal(c.tamanho(1572864),'1.5 MB')
 })
+
+test('rota da aula: o link do aviso de dúvida abre a aba Minhas dúvidas', ()=>{
+ assert.deepEqual(c.rotaAula('#aulas/7/duvidas'),{id:'7',aba:3})
+ assert.deepEqual(c.rotaAula('#aulas/7'),{id:'7',aba:0})
+ assert.deepEqual(c.rotaAula('#aulas/7/outra'),{id:'7',aba:0})
+ assert.deepEqual(c.rotaAula('#aulas'),{id:undefined,aba:0})
+})

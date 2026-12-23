@@ -20,7 +20,7 @@
  }
  function localize(){
   const words=strings[document.documentElement.lang];
-  ['.events-copy .eyebrow','#events-heading span','#events-heading em','.events-copy p','.event-links button'].forEach((s,i)=>$(s).textContent=words[i]);
+  ['.events-copy .eyebrow','#events-heading span','#events-heading em','.events-copy p','.event-links .events-link'].forEach((s,i)=>$(s).textContent=words[i]);
   $('.event-links .join-link').textContent=copy.join;
   movie.setAttribute('aria-label',words[7]);
   controls();
