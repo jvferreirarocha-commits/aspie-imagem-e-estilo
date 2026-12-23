@@ -404,7 +404,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  }
  // Titular sem conta (contato, newsletter, pagador de inscrição): localizar mostra só contagens; anonimizar pede confirmação.
  function titularExterno(alvo){
-  alvo.innerHTML='<section><h2>Titular sem conta</h2>'+hint('Para pedidos de quem não tem conta: quem escreveu pelo formulário de contato, assinou a newsletter ou pagou uma inscrição. Informe o e-mail, o CPF/CNPJ ou os dois. Localizar mostra só quantos registros existem, sem os dados.','externo-hint')
+  alvo.innerHTML='<section><h2>Titular sem conta</h2>'+hint('Para pedidos de quem não tem conta: quem assinou a newsletter ou pagou uma inscrição. Informe o e-mail, o CPF/CNPJ ou os dois. Localizar mostra só quantos registros existem, sem os dados.','externo-hint')
    +(edita?'<form class="adform" novalidate><div class="adpair">'
     +'<label>E-mail<input name="email" type="email" maxlength="254" autocomplete="off" aria-describedby="externo-hint externo-erro"></label>'
     +'<label>CPF ou CNPJ<input name="documento" inputmode="numeric" maxlength="18" autocomplete="off" aria-describedby="externo-hint externo-erro"></label>'
