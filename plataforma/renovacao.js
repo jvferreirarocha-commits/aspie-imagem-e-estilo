@@ -6,7 +6,8 @@ if(isOverdue){
  // A sessão (/api/auth/eu) traz a situação e suspensaPor; a cobrança vem da API logo abaixo.
  const associada=aspieSessao.pessoa()?.associada
  const motivo=aspieConta.motivo(associada?.situacao,associada?.suspensaPor)
- let cobranca=null,podeRenovar=false,incompleto=false
+ let cobranca=null,podeRenovar=false,incompleto=false,cupom=null
+ const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
  const atraso=()=>aspieConta.podePagar(motivo)
  const whatsapp=()=>{
   renewal.searchParams.set('text',atraso()?'Olá, ASPIE! Gostaria de renovar minha assinatura e regularizar a mensalidade em atraso. Podem me enviar o link de pagamento?':'Olá, ASPIE! Estou sem acesso à área da associada e gostaria de entender minha situação.')
@@ -38,11 +39,11 @@ if(isOverdue){
    <h1 id="renew-title"></h1>
    <p class="renew-copy"></p>
    <p class="renew-charge" hidden></p>
+   <div class="renew-coupon" hidden></div>
    <a id="renew-link" rel="noreferrer"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
    <small class="renew-note" role="status"></small>
   </section>`
  const renderRenewal=()=>{
-  const t=(pt,en,es)=>document.documentElement.lang==='en'?en:document.documentElement.lang==='es'?es:pt
   $('#calendarLink span').textContent=t('Calendário','Calendar','Calendario')
   $('#galleryLink span').textContent=t('Galeria','Gallery','Galería')
   const vencida=[t('Mensalidade em atraso','Overdue payment','Mensualidad vencida'),t('Acesso suspenso','Access suspended','Acceso suspendido'),t('Sua mensalidade venceu. Renove a assinatura para voltar a acessar sua agenda, a galeria e os benefícios da ASPIE.','Your payment is overdue. Renew your membership to regain access to your calendar, the gallery and ASPIE benefits.','Tu mensualidad ha vencido. Renueva tu suscripción para recuperar el acceso a tu agenda, la galería y los beneficios de ASPIE.')]
@@ -63,6 +64,10 @@ if(isOverdue){
   link.href=pagar||whatsapp()
   link.target=pagar?'_blank':''
   link.onclick=renovar?gerarCobranca:null
+  // Cupom opcional (R6), só quando a renovação gera a cobrança aqui.
+  $('.renew-coupon').hidden=!renovar
+  if(renovar&&!cupom)cupom=aspieConta.campoCupom($('.renew-coupon'),{modalidade:associada?.modalidadeSlug,plano:associada?.plano,t})
+  cupom?.textos()
   $('.renew-charge').hidden=!cobranca
   if(cobranca)$('.renew-charge').textContent=(cobranca.status==='em_atraso'?t('Cobrança em atraso: ','Overdue: ','Cobro vencido: '):t('Cobrança em aberto: ','Open payment: ','Cobro pendiente: '))+aspieConta.dinheiro(cobranca.amount)+' · '+t('vencimento ','due ','vencimiento ')+aspieConta.dataCurta(cobranca.due,document.documentElement.lang)
   $('#renew-link span').textContent=pagar?t('Pagar agora','Pay now','Pagar ahora'):renovar?t('Renovar assinatura','Renew membership','Renovar suscripción'):t('Falar com a ASPIE','Contact ASPIE','Hablar con ASPIE')
@@ -73,17 +78,21 @@ if(isOverdue){
   e.preventDefault()
   const link=$('#renew-link')
   if(link.getAttribute('aria-disabled')==='true')return
+  const codigo=cupom?cupom.codigo():''
+  if(codigo===null)return
   link.setAttribute('aria-disabled','true')
-  $('.renew-note').textContent='Gerando a cobrança…'
+  $('.renew-note').textContent=t('Gerando a cobrança…','Creating the payment…','Generando el cobro…')
   try{
-   const url=aspieConta.linkPagamento((await aspieApi.post('/api/associada/financeiro/renovar')).data?.url)
-   if(!url)throw new Error('O link de pagamento não chegou. Atualize a página.')
+   const url=aspieConta.linkPagamento((await aspieApi.post('/api/associada/financeiro/renovar',codigo?{cupom:codigo}:undefined)).data?.url)
+   if(!url)throw new Error(t('O link de pagamento não chegou. Atualize a página.','The payment link did not arrive. Reload the page.','El enlace de pago no llegó. Recarga la página.'))
    location.assign(url)
   }catch(erro){
+   // Cupom recusado: a renovação continua disponível para tentar sem ele ou com outro.
+   if(cupom?.erro(erro)){$('.renew-note').textContent='';link.removeAttribute('aria-disabled');return}
    // Sem a cobrança, o caminho que sobra é o WhatsApp da ASPIE.
    podeRenovar=false
    renderRenewal()
-   $('.renew-note').textContent=erro.message+' Se preferir, fale com a ASPIE pelo WhatsApp.'
+   $('.renew-note').textContent=erro.message+t(' Se preferir, fale com a ASPIE pelo WhatsApp.',' If you prefer, contact ASPIE on WhatsApp.',' Si prefieres, habla con ASPIE por WhatsApp.')
    link.removeAttribute('aria-disabled')
   }
  }

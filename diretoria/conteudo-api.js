@@ -21,6 +21,10 @@ const aspieConteudoPainel=(()=>{
   return {...r,draft:r.status==='publicado'?null:r.draft,live:r.live?{...r.live,published}:null,published,updated:data(r.updated)}
  }
 
+ // Já foi publicado alguma vez (no ar ou despublicado depois)? Mostra a ajuda de avisar de novo (R9).
+ // O "avisar" é o notify do rascunho: a API o zera ao publicar e o remarca se o aviso falhar.
+ const jaPublicado=r=>!!r?.firstPublished
+
  // Rascunho da novidade para o PUT/POST: arquivos viram ids.
  function novidade(x){
   const texto=l=>({title:x[l]?.title||'',body:x[l]?.body||''})
@@ -118,6 +122,6 @@ const aspieConteudoPainel=(()=>{
   el.focus()
  }
 
- return {todas,registro,novidade,beneficio,edicao,conteudoEdicao,secoes,ordemDasFotos,fotosNovas,voucher,reduzir,enviar,estado,focar}
+ return {todas,registro,jaPublicado,novidade,beneficio,edicao,conteudoEdicao,secoes,ordemDasFotos,fotosNovas,voucher,reduzir,enviar,estado,focar}
 })()
 if(typeof module==='object')module.exports=aspieConteudoPainel

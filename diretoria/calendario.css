@@ -57,7 +57,7 @@
 .agChips button{padding:5px 10px;font-size:.78rem;background:#edf4fc;min-height:32px;overflow-wrap:anywhere}
 .agChips:not(:empty){margin-bottom:10px}
 #agNotify{justify-content:space-between;border-top:var(--agBorder);padding-top:16px}
-#boardCalendar #agNotify input{appearance:none;border-radius:22px;width:42px;height:23px;padding:3px;background:#c2cbda;cursor:pointer}
+#boardCalendar #agNotify input{appearance:none;border-radius:22px;width:42px;height:23px;padding:3px;background:#78869a;cursor:pointer}
 #agNotify input:before{display:block;content:'';width:17px;height:17px;background:white;border-radius:50%}
 #boardCalendar #agNotify input:checked{background:#1056b0}
 #agNotify input:checked:before{margin-left:auto}

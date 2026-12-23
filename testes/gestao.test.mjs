@@ -97,3 +97,27 @@ test('titular sem conta: contagens em linhas, sem dado pessoal', ()=>{
  assert.equal(g.contagensTitular({contatos:1}).temConta,false)
  assert.equal(g.contagensTitular({contatos:-1,newsletter:'3'}).total,0)
 })
+
+test('suspender ou reativar com o Asaas fora do ar ou sem chave diz que a situação não mudou', ()=>{
+ assert.match(g.falhaAcesso({status:502},false),/^O Asaas não respondeu\. A associada não foi suspensa\./)
+ assert.match(g.falhaAcesso({status:503},false),/^O pagamento on-line não está configurado\. A associada não foi suspensa\./)
+ assert.equal(g.falhaAcesso({status:502},true,true),'O Asaas não respondeu. A associada continua suspensa, com a cobrança pausada. Tente de novo mais tarde.')
+ assert.equal(g.falhaAcesso({status:503},true,false),'O pagamento on-line não está configurado. A associada continua suspensa. Tente de novo mais tarde.')
+ assert.equal(g.falhaAcesso({status:422},false),null)
+ assert.equal(g.falhaAcesso(null,false),null)
+ assert.equal(g.falhaAcesso({status:500},false),'Não foi possível concluir; nada mudou. Tente de novo.')
+ assert.equal(g.falhaAcesso({status:500},true,true),'Não foi possível concluir; nada mudou. Tente de novo.')
+})
+
+test('corpo do suspender leva a escolha da cobrança; o do reativar, só o motivo', ()=>{
+ assert.deepEqual(g.corpoSuspender(false,'Conduta',true),{motivo:'Conduta',pausarCobranca:true})
+ assert.deepEqual(g.corpoSuspender(false,'Conduta',undefined),{motivo:'Conduta',pausarCobranca:false})
+ assert.deepEqual(g.corpoSuspender(true,'Resolvido',true),{motivo:'Resolvido'})
+})
+
+test('suspender e reativar: pendências do Asaas aparecem junto do "feito"', ()=>{
+ assert.equal(g.mensagemAcesso('Suspender acesso',[]),'Suspender acesso: feito.')
+ assert.equal(g.mensagemAcesso('Suspender acesso',undefined),'Suspender acesso: feito.')
+ assert.equal(g.mensagemAcesso('Suspender acesso',['Parcela de março paga no meio da pausa.','Confira no Asaas']),
+  'Suspender acesso: feito, mas confira: Parcela de março paga no meio da pausa; Confira no Asaas.')
+})

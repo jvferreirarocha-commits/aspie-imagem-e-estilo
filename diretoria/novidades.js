@@ -88,6 +88,7 @@ function setupNewsBoard({$,state,save}){
   dirty=false;lang='pt';legacy=old
   x=structuredClone(r?.draft||r?.live||fresh())
   x.id=r?.id
+  const republicar=K.jaPublicado(r)
   if(old){x.pt={title:old.first,body:old.second};dirty=true}
   root.scrollTop=0
   root.innerHTML=`<div class="nbSticky"><div class="nbLine nbHead"><div><span class="label">Comunicados da diretoria</span><h2>Novidades</h2></div>${btn('new','＋ Novidade','navy')}</div>
@@ -106,7 +107,8 @@ function setupNewsBoard({$,state,save}){
    <section><h2>Publicação</h2>
    <div class="nbSettings"><label>Quem vê na Home<select id="nbAudience"><option>Todos os associados</option><option>Associados em dia</option></select></label>
    <div><label>Fixar no topo<input id="nbPin" type="checkbox" role="switch"></label>
-   <label>Avisar no sino<input id="nbNotify" type="checkbox" role="switch"></label></div></div>
+   <label>Avisar no sino<input id="nbNotify" type="checkbox" role="switch"${republicar?' aria-describedby="nbNotifyHint"':''}></label>
+   ${republicar?'<small id="nbNotifyHint">Já publicada antes. Marque para avisar de novo, por exemplo se a data mudou.</small>':''}</div></div>
    <small id="nbStatus" role="status"></small>
    <div class="nbLine nbActions"><div>${r?.live?btn('hide','Despublicar','danger'):btn('delete','Excluir rascunho','danger')}</div><div class="nbTools">${btn('draft','Salvar rascunho')}${btn('publish',r?.live?'Publicar alterações':'Publicar','navy')}</div></div></section></div></div>`
   const form=q('#nbForm'),f=form.elements,search=q('[type=search]'),body=f.body

@@ -195,14 +195,19 @@ async function financeiro(aqui){
   const p=pintar(aqui,htmlFinanceiro(f.data,s.data,h.data||[]))
   const botao=p?.querySelector('#renovar')
   if(!botao)return
+  const cupom=conta.campoCupom(p.querySelector('#renovar-cupom'),{modalidade:s.data?.modalidade?.slug,plano:f.data?.plano,t})
   botao.onclick=async()=>{
-   botao.disabled=true
+   // aria-disabled em vez de disabled: o botão está com o foco e não pode perdê-lo.
+   if(botao.getAttribute('aria-disabled')==='true')return
+   const codigo=cupom.codigo()
+   if(codigo===null)return
+   botao.setAttribute('aria-disabled','true')
    aviso(t('Gerando a cobrança…','Creating the payment…','Generando el cobro…'))
    try{
-    const url=conta.linkPagamento((await aspieApi.post('/api/associada/financeiro/renovar')).data?.url)
+    const url=conta.linkPagamento((await aspieApi.post('/api/associada/financeiro/renovar',codigo?{cupom:codigo}:undefined)).data?.url)
     if(!url)throw new Error(t('A cobrança foi criada, mas o link de pagamento não chegou. Atualize a página.','The payment was created, but the link did not arrive. Reload the page.','El cobro fue creado, pero el enlace no llegó. Recarga la página.'))
     location.assign(url)
-   }catch(erro){botao.disabled=false;aviso(erro.message)}
+   }catch(erro){botao.removeAttribute('aria-disabled');aviso(erro.message);cupom.erro(erro)}
   }
  }catch(erro){falhou(aqui,erro,()=>financeiro(aqui))}
 }
@@ -224,7 +229,7 @@ function htmlFinanceiro(f,s,cobrancas){
  if(parc)html+='<b>'+t(parc.pagas+' de '+parc.total+' parcelas pagas',parc.pagas+' of '+parc.total+' installments paid',parc.pagas+' de '+parc.total+' cuotas pagadas')+'</b>'+
   '<div class="meter" aria-hidden="true">'+Array.from({length:parc.total},(_,i)=>'<i class="'+(i<parc.pagas?'paid':'')+'"></i>').join('')+'</div>'+
   '<p>'+t('A assinatura renova sozinha todo mês, no cartão.','The subscription renews automatically every month by card.','La suscripción se renueva sola cada mes con la tarjeta.')+'</p>'
- if(f.podeRenovar&&!prox)html+='<button id="renovar" class="setting" type="button">'+t('Renovar associação','Renew membership','Renovar asociación')+'<span>→</span></button>'
+ if(f.podeRenovar&&!prox)html+='<div id="renovar-cupom" class="confirmar"></div><button id="renovar" class="setting" type="button">'+t('Renovar associação','Renew membership','Renovar asociación')+'<span>→</span></button>'
  html+='<p id="painel-msg" role="status"></p>'
  html+='<details><summary>'+t('Ver cobranças','View payments','Ver cobros')+'</summary>'+(cobrancas.length?'<ol>'+cobrancas.map(c=>'<li>'+esc(dinheiro(c.amount))+' · '+quando(c.due)+'<span>'+esc(c.statusName)+'</span></li>').join('')+'</ol>':'<p>'+t('Nenhuma cobrança ainda.','No payments yet.','Aún no hay cobros.')+'</p>')+'</details>'
  return html

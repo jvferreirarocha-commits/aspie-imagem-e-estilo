@@ -37,10 +37,41 @@ test('só aceita link de pagamento HTTPS do Asaas', ()=>{
 
 test('cupom vai para a API com percentual inteiro ou centavos', ()=>{
  assert.deepEqual(fin.cupomParaApi({code:' bemvinda ',percent:true,discount:'10',expires:'',limit:'',mode:'todas',active:true}),
-  {code:'BEMVINDA',percent:true,value:10,expires:null,limit:null,mode:'todas',active:true})
- assert.deepEqual(fin.cupomParaApi({code:'X',percent:false,discount:'50,00',expires:'2027-01-31',limit:'3',mode:'estudante',active:false}),
-  {code:'X',percent:false,value:5000,expires:'2027-01-31',limit:3,mode:'estudante',active:false})
+  {code:'BEMVINDA',percent:true,value:10,expires:null,limit:null,mode:'todas',active:true,valeCadastro:false,valeRenovacao:false,descontoCiclo:false})
+ assert.deepEqual(fin.cupomParaApi({code:'X',percent:false,discount:'50,00',expires:'2027-01-31',limit:'3',mode:'estudante',active:false,valeCadastro:true,valeRenovacao:true,descontoCiclo:true}),
+  {code:'X',percent:false,value:5000,expires:'2027-01-31',limit:3,mode:'estudante',active:false,valeCadastro:true,valeRenovacao:true,descontoCiclo:true})
  assert.equal(fin.cupomParaApi({code:'X',percent:true,discount:'12,5'}).value,0)
+})
+
+test('lista de cupons diz onde cada um vale; cupom antigo vale no cadastro', ()=>{
+ assert.equal(fin.ondeVale({valeCadastro:true,valeRenovacao:true}),'Cadastro e renovação')
+ assert.equal(fin.ondeVale({valeCadastro:false,valeRenovacao:true}),'Renovação')
+ assert.equal(fin.ondeVale({valeCadastro:true,valeRenovacao:false}),'Cadastro')
+ assert.equal(fin.ondeVale({}),'Cadastro')
+})
+
+test('estorno parcial: reais viram centavos, de 1 centavo até o que ainda pode voltar', ()=>{
+ assert.deepEqual(fin.valorEstorno('50,00',8000),{valor:5000})
+ assert.deepEqual(fin.valorEstorno('R$ 80',8000),{valor:8000})
+ assert.deepEqual(fin.valorEstorno('0,01',8000),{valor:1})
+ assert.match(fin.valorEstorno('80,01',8000).erro,/passa do que ainda pode ser devolvido \(R\$\s80,00\)/)
+ assert.deepEqual(fin.valorEstorno('1.234,56',200000),{valor:123456})
+ for(const ruim of ['','0','0,00','abc','-5','1,234'])assert.ok(fin.valorEstorno(ruim,8000).erro,ruim)
+ for(const restante of [0,-100])assert.match(fin.valorEstorno('1,00',restante).erro,/Não há mais nada a devolver/)
+})
+
+test('corpo do estorno: valor só no parcial, período só na cobrança da associação, assinatura só no total', ()=>{
+ assert.deepEqual(fin.corpoEstorno({motivo:'Pedido da associada',parcial:false,restante:8000,manter:fin.manterPorPadrao(false),cancelarAssinatura:true}),
+  {corpo:{motivo:'Pedido da associada',cancelarAssinatura:true,manterPeriodo:false},devolve:8000})
+ assert.deepEqual(fin.corpoEstorno({motivo:'Ajuste',parcial:true,valor:2500,restante:8000,manter:fin.manterPorPadrao(true),cancelarAssinatura:true}),
+  {corpo:{motivo:'Ajuste',cancelarAssinatura:false,manterPeriodo:true,valor:2500},devolve:2500})
+ assert.deepEqual(fin.corpoEstorno({motivo:'Avulsa',parcial:false,restante:3000,manter:null}),
+  {corpo:{motivo:'Avulsa',cancelarAssinatura:false},devolve:3000})
+})
+
+test('estorno pergunta pelo período só em cobrança da associação', ()=>{
+ for(const tipo of ['anuidade','parcela','renovacao'])assert.equal(fin.daAssociacao(tipo),true,tipo)
+ for(const tipo of ['avulsa',undefined])assert.equal(fin.daAssociacao(tipo),false,String(tipo))
 })
 
 test('lê o nome do arquivo exportado no cabeçalho', ()=>{
@@ -108,6 +139,8 @@ test('registro de evento da API vira a forma da tela', ()=>{
  assert.ok(r.live)
  assert.equal(cal.registro({id:2,status:'publicado',draft,live:draft}).draft,null)
  assert.equal(cal.registro({id:3,status:'rascunho',draft,live:null}).live,null)
+ assert.equal(cal.registro({id:4,status:'rascunho',draft,live:null,firstPublished:'2027-01-02T10:00:00-03:00'}).firstPublished,'2027-01-02T10:00:00-03:00')
+ assert.equal(cal.registro({id:5,status:'rascunho',draft,live:null}).firstPublished,null)
 })
 
 test('evento vai para a API com pessoas só no público escolhido', ()=>{
@@ -147,4 +180,6 @@ test('avisos do resumo: falha ao carregar, estornos e webhooks com falha', ()=>{
  assert.deepEqual(fin.avisos({status:'ok',raw:{estornosComFalha:1,webhooksComFalha:2}}),
   ['1 estorno falhou. Abra a cobrança e repita o estorno.','2 avisos do Asaas com falha. Fale com o suporte técnico.'])
  assert.match(fin.avisos({status:'ok',raw:{estornosComFalha:3}})[0],/^3 estornos falharam/)
+ assert.deepEqual(fin.avisos({status:'ok',raw:{estornosExternos:1}}),['1 estorno foi feito direto no Asaas. Confira o vencimento nas fichas das associadas.'])
+ assert.match(fin.avisos({status:'ok',raw:{estornosExternos:2}})[0],/^2 estornos foram feitos direto no Asaas/)
 })

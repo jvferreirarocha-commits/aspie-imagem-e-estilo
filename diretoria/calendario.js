@@ -5,7 +5,7 @@ const aspieCalendarioDiretoria=(()=>{
  // As pessoas vêm como [{id, nome}]: a tela guarda só os ids e os nomes à parte.
  function registro(r,nomes){
   const pessoas=e=>e&&{...e,people:(e.people||[]).map(p=>{if(typeof p==='object'){nomes?.set(p.id,p.nome);return p.id}return p})}
-  return {id:r.id,status:r.status,live:pessoas(r.live),draft:r.status==='publicado'?null:pessoas(r.draft)}
+  return {id:r.id,status:r.status,firstPublished:r.firstPublished??null,live:pessoas(r.live),draft:r.status==='publicado'?null:pessoas(r.draft)}
  }
  // Evento da tela -> corpo do POST/PUT (rascunho inteiro).
  function paraApi(x){
@@ -218,7 +218,7 @@ function setupBoardCalendar({$,render}){
   all('[data-drop]').forEach(b=>b.onclick=()=>{x.people.splice(+b.dataset.drop,1);changed();audience()})
   on('pick',picker)
   q('#agHint').textContent=({members:'Apenas associados.',board:'Apenas integrantes da diretoria.',all:'Diretoria, associados e o site público.',custom:'Somente as pessoas selecionadas verão o evento na agenda pessoal.'})[x.audience]
-  q('#agNotify').hidden=x.audience==='board'
+  for(const el of all('#agNotify,#agNotifyHint'))el.hidden=x.audience==='board'
  }
  // Grava na API: salva o rascunho (POST ou PUT) e, se pedido, publica ou despublica.
  async function persist(action,report){
@@ -296,7 +296,8 @@ function setupBoardCalendar({$,render}){
    <label>Descrição<textarea name="about" rows="2" maxlength="1200">${esc(x.about)}</textarea></label>
    <fieldset><legend>Quem vê o evento?</legend><div class="agOptions">${Object.entries(labels).map(([id,name])=>`<label><input type="radio" name="audience" value="${id}" ${x.audience===id?'checked':''}>${name}</label>`).join('')}</div>
    <small id="agHint"></small><div id="agPeople"></div></fieldset>
-   <label id="agNotify">Avisar no sino dos associados<input type="checkbox" role="switch" name="notify" ${x.notify?'checked':''}></label>
+   <label id="agNotify">Avisar no sino dos associados<input type="checkbox" role="switch" name="notify" ${x.notify?'checked':''}${aspieConteudoPainel.jaPublicado(current)?' aria-describedby="agNotifyHint"':''}></label>
+   ${aspieConteudoPainel.jaPublicado(current)?'<small id="agNotifyHint">Já publicado antes. Marque para avisar de novo, por exemplo se a data mudou.</small>':''}
    <small role="status" id="agMsg">${esc(msg)}</small>
    <div class="agLine agSave">${button('draft','Salvar rascunho')}${button('publish',current?.live?'Atualizar evento':'Publicar','navy')}</div>
    ${current?`<div class="agLine agEventActions">${current.live?button('unpublish','Despublicar'):''}${button('delete',current.live?'Excluir evento':'Excluir rascunho','danger')}</div>`:''}

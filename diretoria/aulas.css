@@ -45,7 +45,7 @@
 .coursePreview h2{font-size:clamp(27px,2.4cqw,38px);margin:12px 0 17px}
 .sampleCTA{display:block;width:fit-content;margin-top:20px;background:#fffefa;color:#102d58;font-size:.83rem;padding:10px 17px;border-radius:26px}
 .switchRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.workbench .switchRow input{appearance:none;width:40px;flex:none;height:23px;border:0;border-radius:26px;background:#c4cdd6;padding:3px;cursor:pointer}
+.workbench .switchRow input{appearance:none;width:40px;flex:none;height:23px;border:0;border-radius:26px;background:#78869a;padding:3px;cursor:pointer}
 .switchRow input:checked{background:#1455a7}
 .switchRow input:before{content:'';display:block;width:17px;height:17px;background:white;border-radius:50%;box-shadow:0 1px 4px #0002}
 .switchRow input:checked:before{transform:translateX(17px)}

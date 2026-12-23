@@ -70,8 +70,8 @@ function setupClub({$}){
     </div></section>
     <section class="clubPublish"><div class="clubRow"><h2>Publicação</h2><span id="clubState"></span></div>
      <div class="clubInfo"><strong>Visível para associados</strong><p>O voucher aparece em Benefícios na área do associado.${current.live?' Resgates: '+current.resgates.associadas+(current.resgates.associadas===1?' associado':' associados')+' · '+current.resgates.usos+(current.resgates.usos===1?' uso.':' usos.'):''}</p></div>
-     <label class="clubRow">Avisar no sino da plataforma<input name="notify" type="checkbox" role="switch"></label>
-     <small>O aviso respeita a preferência de novas parcerias do associado.</small>
+     <label class="clubRow">Avisar no sino da plataforma<input name="notify" type="checkbox" role="switch" aria-describedby="clubNotifyHint"></label>
+     <small id="clubNotifyHint">O aviso respeita a preferência de novas parcerias do associado.${K.jaPublicado(current)?' Já publicado antes. Marque para avisar de novo, por exemplo se a data mudou.':''}</small>
      <p id="clubMsg" role="status"></p>
      <div class="clubButtons">${btn('draft','Salvar rascunho')}${btn('save',current.live?'Salvar e publicar':'Publicar','navy')}</div>
      ${current.live?btn('hide','Despublicar benefício','quiet'):btn('delete','Excluir rascunho','quiet')}

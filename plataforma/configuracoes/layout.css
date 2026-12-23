@@ -107,7 +107,8 @@ input[role=switch]:checked:before{transform:translateX(16px)}
 .pedidos a{color:#104faf;width:fit-content;text-decoration:underline;text-underline-offset:3px}
 .confirmar{display:grid;gap:8px;padding:4px 0 18px}
 .confirmar label{font-size:.9rem;color:#425065}
-.confirmar input{height:44px;padding:0 12px;border:1px solid #10244140;border-radius:12px;background:#fff;font:inherit}
+.confirmar input{height:44px;padding:0 12px;border:1px solid #6b7a90;border-radius:12px;background:#fff;font:inherit}
 .confirmar input[aria-invalid=true]{border-color:#963626}
 .confirmar button{width:fit-content;height:auto;padding:12px 20px;border-radius:30px;background:#963626;color:#fff}
 .confirmar [role=status]:empty{display:none}
+.setting[aria-disabled=true]{opacity:.6;cursor:progress}
