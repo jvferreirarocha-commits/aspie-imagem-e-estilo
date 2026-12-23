@@ -23,6 +23,10 @@ test('telefone: mostra com máscara e grava só dígitos', ()=>{
  assert.equal(conta.telefone('41999990000'),'(41) 99999-0000')
  assert.equal(conta.telefone('4133334444'),'(41) 3333-4444')
  assert.equal(conta.telefone(null),'')
+ // Estrangeira ou endereço fora do Brasil: código do país, sem máscara de DDD (mesmo com 10 ou 11 dígitos).
+ assert.equal(conta.telefone('4420794609',true),'+4420794609')
+ assert.equal(conta.telefone('35191234567',true),'+35191234567')
+ assert.equal(conta.telefone('',true),'')
  assert.equal(conta.telefoneDigitos('(41) 99999-0000'),'41999990000')
  assert.equal(conta.telefoneDigitos('+55 41 99999-0000'),'5541999990000')
  assert.equal(conta.telefoneDigitos('  '),'')
@@ -75,6 +79,20 @@ test('link da notificação só dentro do site', ()=>{
  assert.equal(conta.linkAviso('/plataforma/aulas/'),'/plataforma/aulas/')
  assert.equal(conta.linkAviso('https://mal.com'),null)
  assert.equal(conta.linkAviso(null),null)
+})
+
+test('link absoluto do próprio site (o do e-mail) vira caminho no sino', ()=>{
+ const site='https://homolog.aspie.com.br'
+ assert.equal(conta.linkAviso(site+'/plataforma/#mensagens',site),'/plataforma/#mensagens')
+ assert.equal(conta.linkAviso(site+'/plataforma/financeiro/',site),'/plataforma/financeiro/')
+ // Outro site, mesmo com o nosso endereço no meio ou com barra dupla, continua recusado.
+ assert.equal(conta.linkAviso('https://mal.com/'+site,site),null)
+ assert.equal(conta.linkAviso(site+'.mal.com/x',site),null)
+ assert.equal(conta.linkAviso(site+'//mal.com',site),null)
+ assert.equal(conta.linkAviso(site+'/\\mal.com',site),null)
+ assert.equal(conta.linkAviso(site+'@mal.com/x',site),null)
+ assert.equal(conta.linkAviso(site+'/\tx',site),null)
+ assert.equal(conta.linkAviso(site,site),null)
 })
 
 test('cupom da renovação: código em maiúsculas e valor pelo plano', ()=>{

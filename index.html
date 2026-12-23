@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ASPIE | Associação dos Profissionais de Imagem e Estilo</title>
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 <link rel="stylesheet" href="publico.css?v=3">
 </head>
 <body>
@@ -86,7 +86,7 @@
   <div class="eyebrow">Eventos e experiências</div>
   <h2 id="events-heading"><span>Onde profissionais se encontram.</span> <em>E novas histórias começam.</em></h2>
   <p>Nos congressos e na Experiência ASPIE, a conversa que começa na palestra continua no café. É nessa troca entre colegas que surgem novas ideias para os atendimentos, parcerias e amizades.</p>
-  <div class="event-links"><button disabled>Conheça nossos eventos</button><a class="join-link" href="./login/">Associe-se</a></div>
+  <div class="event-links"><a class="events-link" href="#trajetoria">Conheça nossos eventos</a><a class="join-link" href="./login/">Associe-se</a></div>
  </div>
  <div class="event-media">
   <div class="frame movie">
@@ -227,12 +227,12 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
  </svg>
 </a>
 <dialog id="aviso-newsletter" class="pub-leitor" aria-labelledby="aviso-newsletter-titulo"></dialog>
-<script src="./conteudo.js?v=103"></script>
+<script src="./conteudo.js?v=104"></script>
 <script>
 // As seções da home leem o conteúdo publicado (API) ao começar: os scripts só rodam depois dele, na ordem.
 // Se o conteúdo falhar, os scripts rodam do mesmo jeito, com o texto original.
 const iniciarHome=()=>{
- const lista=['faq.js?v=78','feedbacks.js?v=35','./language.js?v=35','script.js?v=100','benefits.js?v=78','events.js?v=99','team.js?v=78','trajectory.js?v=78']
+ const lista=['faq.js?v=78','feedbacks.js?v=35','./language.js?v=35','script.js?v=100','benefits.js?v=78','events.js?v=100','team.js?v=78','trajectory.js?v=78']
  lista.forEach((src,i)=>{
   const s=document.createElement('script');s.src=src;s.async=false
   if(i===lista.length-1)s.onload=s.onerror=()=>siteContent.finish()

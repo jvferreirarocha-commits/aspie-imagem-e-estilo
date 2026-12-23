@@ -5,11 +5,13 @@ const t=(pt,en,es)=>lang==='en'?en:lang==='es'?es:pt
 document.documentElement.lang=t('pt-BR','en','es')
 const conta=aspieConta
 let ficha=null
+// Estrangeira ou endereço fora do Brasil: telefone internacional (D21).
+const fora=f=>!!f?.estrangeira||aspieEndereco.exterior(f?.endereco?.pais)
 // Campo da tela -> [rótulo, tipo do input, valor da ficha, valor mostrado].
 const fields={
  nickname:[t('Apelido','Nickname','Apodo'),'text',f=>f.apelido||''],
  email:[t('E-mail','Email','Correo electrónico'),'email',f=>f.email||''],
- tel:[t('Telefone','Phone','Teléfono'),'tel',f=>conta.telefone(f.telefone)],
+ tel:[t('Telefone','Phone','Teléfono'),'tel',f=>conta.telefone(f.telefone,fora(f))],
  skills:[t('Especialidades (separe por vírgula)','Specialties (comma separated)','Especialidades (separa con comas)'),'text',f=>(f.especialidades||[]).join(', ')]
 }
 const title=t('Editar perfil','Edit profile','Editar perfil')
@@ -34,7 +36,7 @@ function paraApi(k,valor){
  const v=valor.trim()
  if(k==='nickname')return v.replace(/\s+/g,' ')||null
  if(k==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?v.toLowerCase():undefined
- if(k==='tel'){const n=conta.telefoneDigitos(v,!!ficha?.estrangeira||aspieEndereco.exterior(ficha?.endereco?.pais));return n===null?undefined:n||null}
+ if(k==='tel'){const n=conta.telefoneDigitos(v,fora(ficha));return n===null?undefined:n||null}
  const lista=conta.especialidades(v)
  return lista.length<=10&&lista.every(s=>s.length<=60)?lista:undefined
 }

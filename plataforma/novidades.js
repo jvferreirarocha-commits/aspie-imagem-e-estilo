@@ -162,8 +162,23 @@ if(document.querySelector('#homeNews')&&sessionStorage.getItem('aspie-demo')==='
   catch(erro){falha=({pt:'Não foi possível carregar as novidades. ',en:'Could not load the news. ',es:'No se pudieron cargar las novedades. '})[N.lang()]+erro.message}
   paint()
  }
+ // Link do aviso (sino ou e-mail): /plataforma/#novidades/ID abre a novidade por cima da tela atual. A barra volta ao
+ // endereço anterior e as outras rotas não veem o hash (senão a tela de trás voltava para a home).
+ async function pelaUrl(e){
+  const id=location.hash.match(/^#novidades\/(\d+)$/)?.[1]
+  if(!id)return
+  e?.stopImmediatePropagation()
+  history.replaceState(history.state,'',e?.oldURL||location.pathname+location.search)
+  if(!posts.some(p=>String(p.id)===id))await sync()
+  const p=posts.find(x=>String(x.id)===id)
+  // Novidade que saiu do ar: abre a lista das outras (o aviso na home não aparece se ela está em outra tela).
+  if(p)reader.show(p,N.lang())
+  else if(posts.length)reader.archive(posts,N.lang())
+  else location.hash='' // sem lista (falha da API ou nada publicado): a home mostra o aviso
+ }
+ addEventListener('hashchange',pelaUrl,true)
  addEventListener('pageshow',e=>{if(e.persisted)sync()})
  setInterval(()=>{if(!document.hidden)sync()},8*60000)
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
- sync()
+ if(/^#novidades\/\d+$/.test(location.hash))pelaUrl();else sync()
 }

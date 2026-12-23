@@ -159,7 +159,7 @@ const siteContent=(()=>{
   capa:['Capa','main',['h1','h1 em','main section p','.actions .join-link','.actions a:last-child'],['Título','Destaque','Apresentação','Botão principal','Botão do Instagram'],'main video'],
   sobre:['Sobre a ASPIE','#sobre',['.about-copy .eyebrow','#about-title span','#about-title em','.intro','.detail','#join','#talk'],['Seção','Título','Destaque','Introdução','Descrição','Botão de associação','Botão de contato']],
   beneficios:['Benefícios','#beneficios',['#benefit-label','#benefit-heading span','#benefit-heading em'],['Seção','Título','Destaque']],
-  eventos:['Eventos','#eventos',['.events-copy .eyebrow','#events-heading span','#events-heading em','.events-copy p','.event-links button'],['Seção','Título','Destaque','Descrição','Botão'],'.movie video'],
+  eventos:['Eventos','#eventos',['.events-copy .eyebrow','#events-heading span','#events-heading em','.events-copy p','.event-links .events-link'],['Seção','Título','Destaque','Descrição','Botão'],'.movie video'],
   time:['Equipe da ASPIE','#time',['#team-title span','#team-title em'],['Título','Destaque']],
   trajetoria:['Nossa trajetória','#trajetoria',['.history-label','#history-title span','#history-title em','#trajetoria>p'],['Seção','Título','Destaque','Descrição']],
   feedbacks:['Depoimentos','#feedbacks',[],[]],

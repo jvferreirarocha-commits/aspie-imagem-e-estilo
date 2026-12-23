@@ -106,8 +106,11 @@ const alertsControl=(()=>{
    titulo.append(marca)
   }
   alvo.append(titulo,texto,quando)
+  // O painel fecha ao seguir o link: o aviso que abre algo na mesma página (aula, caixa, novidade) não fica coberto.
+  const seguir=()=>{globalThis.closePanel?.();bell.focus({preventScroll:true});location.assign(destino)}
   alvo.onclick=async e=>{
-   if(n.lida)return
+   const novaAba=e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0
+   if(n.lida){if(destino&&!novaAba){e.preventDefault();seguir()}return}
    e.preventDefault()
    try{
     await aspieApi.post('/api/notificacoes/'+encodeURIComponent(n.id)+'/lida')
@@ -118,7 +121,7 @@ const alertsControl=(()=>{
     bellLabel()
    }catch(falha){if(!destino){estado.textContent=falha.message;return}}
    // Com link, segue mesmo se não marcou: a notificação continua não lida no servidor e na tela.
-   if(destino)location.assign(destino)
+   if(destino)seguir()
   }
   li.append(alvo)
   return li

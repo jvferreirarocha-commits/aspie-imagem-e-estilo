@@ -211,8 +211,10 @@ header.on-blue{background:linear-gradient(#071e41,transparent)}
 #events-heading em{color:var(--blue);display:block}
 .events-copy p{color:#425065;font-size:var(--copy-size);line-height:1.53;margin:0;text-wrap:pretty;max-width:var(--copy-width)}
 .event-links{display:flex;gap:12px;flex-wrap:wrap}
-.event-links :is(button:disabled,.join-link){font-size:clamp(14px,1.12vw,20px);min-width:0;padding:0 1.45em;color:var(--blue);border-color:var(--blue);background:none;font-weight:500;cursor:default}
-.event-links button:first-child{background:var(--blue);color:white}
+.event-links :is(.events-link,.join-link){font-size:clamp(14px,1.12vw,20px);min-width:0;padding:0 1.45em;color:var(--blue);border-color:var(--blue);background:none;font-weight:500;cursor:default}
+/* "Conheça nossos eventos" leva à seção Nossa trajetória, na mesma página. */
+.event-links .events-link{background:var(--blue);color:white;cursor:pointer}
+.event-links a:focus-visible{outline-color:var(--blue)}
 .event-media{display:grid;grid-template-columns:calc(var(--height,30vw)*9/16) minmax(0,1fr);gap:var(--gap);position:relative;min-height:0}
 .event-media .frame{position:relative;aspect-ratio:auto;height:100%}
 .movie{isolation:isolate;background:#102441}
@@ -234,11 +236,11 @@ header.on-blue{background:linear-gradient(#071e41,transparent)}
  .events-copy p{max-width:62ch}
  .event-media{--height:min(61vw,400px)!important;height:var(--height);--gap:18px}
  .event-links{gap:9px}
- .event-links :is(button:disabled,.join-link){padding:0 1em;height:46px}
+ .event-links :is(.events-link,.join-link){padding:0 1em;height:46px}
  .movie-controls button{width:38px;height:38px}
 }
 @media(max-width:390px){
- .event-links :is(button:disabled,.join-link){font-size:13px;padding:0 .8em}
+ .event-links :is(.events-link,.join-link){font-size:13px;padding:0 .8em}
  .events-copy .eyebrow{font-size:11px}
  .movie-controls{padding-inline:5%}
 }
