@@ -19,12 +19,26 @@ const planos=[{slug:'anual',nome:'Anual'},{slug:'recorrente',nome:'Recorrente'}]
 
 test('endereço vai para a API com CEP só em dígitos, UF maiúscula e complemento vazio como null', ()=>{
  assert.deepEqual(endereco.paraApi({cep:'80010-000',street:' Rua X ',number:'1',complement:' ',bairro:'Centro',cidade:'Curitiba',uf:'pr'}),
-  {cep:'80010000',logradouro:'Rua X',numero:'1',complemento:null,bairro:'Centro',cidade:'Curitiba',uf:'PR'})
+  {pais:'BR',cep:'80010000',logradouro:'Rua X',numero:'1',complemento:null,bairro:'Centro',cidade:'Curitiba',uf:'PR'})
+})
+
+test('endereço fora do Brasil vai com o código postal como veio, sem UF e com bairro vazio como null', ()=>{
+ assert.deepEqual(endereco.paraApi({pais:'us',cep:' SW1A 1AA ',street:'5th Avenue',number:'350',complement:'',bairro:' ',cidade:'New York',uf:'SP'}),
+  {pais:'US',cep:'SW1A 1AA',logradouro:'5th Avenue',numero:'350',complemento:null,bairro:null,cidade:'New York',uf:null})
+ assert.equal(endereco.paraApi({pais:'PT',cep:''}).cep,null)
+ assert.equal(endereco.exterior('BR'),false)
+ assert.equal(endereco.exterior('br'),false)
+ assert.equal(endereco.exterior(''),false)
+ assert.equal(endereco.exterior('US'),true)
+ assert.ok(endereco.PAISES.includes('BR')&&endereco.PAISES.includes('US')&&endereco.PAISES.every(c=>/^[A-Z]{2}$/.test(c)))
+ assert.equal(endereco.nomePais('US','pt-BR'),'Estados Unidos')
 })
 
 test('endereço da API (ou no formato antigo) volta para os campos da tela', ()=>{
  assert.deepEqual(endereco.daApi({cep:'80010000',logradouro:'Rua X',numero:'1',complemento:null,bairro:'Centro',cidade:'Curitiba',uf:'PR'}),
-  {cep:'80010-000',street:'Rua X',number:'1',complement:'',bairro:'Centro',cidade:'Curitiba',uf:'PR'})
+  {pais:'BR',cep:'80010-000',street:'Rua X',number:'1',complement:'',bairro:'Centro',cidade:'Curitiba',uf:'PR'})
+ // Código postal estrangeiro não ganha o hífen do CEP.
+ assert.deepEqual(endereco.daApi({pais:'US',cep:'10001234'}).cep,'10001234')
  assert.equal(endereco.daApi({street:'Rua Antiga',cep:'80010-000'}).street,'Rua Antiga')
  assert.deepEqual(endereco.daApi(null),{})
 })
@@ -56,6 +70,17 @@ test('preço do plano e aviso de documentos saem da modalidade', ()=>{
  assert.equal(cadastro.precoPlano(undefined,'anual'),'')
  assert.match(cadastro.avisoDocumentos(estudante),/Declaração de matrícula/)
  assert.equal(cadastro.avisoDocumentos(afiliado),'')
+})
+
+test('corpo do cadastro da estrangeira: sem CPF e com a marca estrangeira; sem a marca, CPF continua', ()=>{
+ const campos={nome:'Joan',sobrenome:'Smith',email:'joan@exemplo.com',cpf:'',estrangeira:true,telefone:'+1 202 555 0123',endereco:{pais:'US'},
+  modalidade:'efetivo',plano:'anual',senha:'senha123',aceiteTermos:true,maiorDeIdade:true}
+ const corpo=cadastro.montar(campos,efetivo)
+ assert.equal(corpo.estrangeira,true)
+ assert.equal('cpf' in corpo,false)
+ assert.equal(corpo.telefone,'12025550123')
+ assert.equal('estrangeira' in cadastro.montar({...campos,estrangeira:'on'},efetivo),false)
+ assert.equal(cadastro.montar({...campos,estrangeira:false,cpf:'529.982.247-25'},efetivo).cpf,'52998224725')
 })
 
 test('corpo do cadastro: só dígitos no CPF e telefone, cupom só com cobrança, aceite booleano', ()=>{

@@ -34,7 +34,7 @@ function paraApi(k,valor){
  const v=valor.trim()
  if(k==='nickname')return v.replace(/\s+/g,' ')||null
  if(k==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?v.toLowerCase():undefined
- if(k==='tel'){const n=conta.telefoneDigitos(v);return n===null?undefined:n||null}
+ if(k==='tel'){const n=conta.telefoneDigitos(v,!!ficha?.estrangeira||aspieEndereco.exterior(ficha?.endereco?.pais));return n===null?undefined:n||null}
  const lista=conta.especialidades(v)
  return lista.length<=10&&lista.every(s=>s.length<=60)?lista:undefined
 }
@@ -247,9 +247,10 @@ addressButton.setAttribute('aria-label',t('Editar endereço','Edit address','Edi
 $('#cancelAddress').textContent=t('Cancelar','Cancel','Cancelar')
 $('#saveAddress').textContent=t('Salvar endereço','Save address','Guardar dirección')
 function displayAddress(){
- const e=ficha?.endereco||{},cep=e.cep?String(e.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2'):''
+ const e=ficha?.endereco||{},fora=aspieEndereco.exterior(e.pais)
+ const cep=e.cep?(fora?String(e.cep):String(e.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2')):''
  address.load(e)
- $('#addressText').textContent=[e.logradouro,e.numero,e.complemento,e.bairro,[e.cidade,e.uf].filter(Boolean).join('/'),cep].filter(Boolean).join(', ')||t('Adicionar endereço','Add address','Añadir dirección')
+ $('#addressText').textContent=[e.logradouro,e.numero,e.complemento,e.bairro,[e.cidade,e.uf].filter(Boolean).join('/'),cep,fora&&aspieEndereco.nomePais(e.pais,document.documentElement.lang)].filter(Boolean).join(', ')||t('Adicionar endereço','Add address','Añadir dirección')
  addressForm.hidden=true
  addressButton.setAttribute('aria-expanded','false')
 }
@@ -275,7 +276,7 @@ addressForm.onsubmit=async e=>{
  }catch(erro){
   say(erro.message)
   // Erros da API vêm como endereco.cep, endereco.uf...: o campo da tela tem outro id.
-  const ids={cep:'cep',logradouro:'street',numero:'number',complemento:'complement',bairro:'bairro',cidade:'cidade',uf:'uf'}
+  const ids={pais:'pais',cep:'cep',logradouro:'street',numero:'number',complemento:'complement',bairro:'bairro',cidade:'cidade',uf:'uf'}
   const campo=Object.keys(erro.errors||{}).map(k=>ids[k.replace('endereco.','')]).find(Boolean)
   if(campo){$('#'+campo).setAttribute('aria-invalid','true');$('#'+campo).focus()}
  }finally{$('#saveAddress').disabled=false}

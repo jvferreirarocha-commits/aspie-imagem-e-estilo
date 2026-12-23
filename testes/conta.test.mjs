@@ -28,6 +28,10 @@ test('telefone: mostra com máscara e grava só dígitos', ()=>{
  assert.equal(conta.telefoneDigitos('  '),'')
  assert.equal(conta.telefoneDigitos('41 9999'),null)
  assert.equal(conta.telefoneDigitos('ana@x.com'),null)
+ // Estrangeira ou endereço fora do Brasil (D21): telefone internacional de 8 a 15 dígitos.
+ assert.equal(conta.telefoneDigitos('+44 20 7946 0958',true),'442079460958')
+ assert.equal(conta.telefoneDigitos('+1 202 555 0123 45678',true),null)
+ assert.equal(conta.telefoneDigitos('1234567',true),null)
 })
 
 test('especialidades separadas por vírgula, sem repetir', ()=>{

@@ -84,7 +84,14 @@ const aspieFinanceiro=(()=>{
    w&&w+' aviso'+(w===1?'':'s')+' do Asaas com falha. Fale com o suporte técnico.'].filter(Boolean)
  }
 
- return {tipos,formas,abas,vencimentos,modalidades,cor,centavos,filtros,linkPagamento,cupomParaApi,ondeVale,daAssociacao,manterPorPadrao,valorEstorno,corpoEstorno,nomeArquivo,avisos}
+ // Associada escolhida na cobrança avulsa (busca do financeiro): estrangeira (D21) não tem CPF, mas paga só no cartão.
+ // Devolve o problema para a tela, ou '' se pode cobrar.
+ function pagadorAssociada(m,forma){
+  if(!m)return ''
+  if(m.estrangeira)return forma==='cartao'?'':'Associada estrangeira paga só com cartão.'
+  return m.temCpf?'':'Cadastro sem CPF: não é possível gerar a cobrança.'
+ }
+ return {tipos,formas,abas,vencimentos,modalidades,cor,centavos,filtros,linkPagamento,cupomParaApi,ondeVale,daAssociacao,manterPorPadrao,valorEstorno,corpoEstorno,nomeArquivo,avisos,pagadorAssociada}
 })()
 if(typeof module==='object')module.exports=aspieFinanceiro
 
@@ -375,12 +382,14 @@ function setupFinance({$,brl,now}){
    payerKind=['associada','externo','aberta'][i];btns.forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
    $('#fpayer').innerHTML=i===1?'<label>Nome do pagador<input required maxlength="90" name="name" placeholder="Nome completo" autocomplete="off"></label><div class="ffields"><label>E-mail<input required type="email" maxlength="120" name="email" autocomplete="off"></label><label>CPF ou CNPJ<input required maxlength="20" name="document" inputmode="numeric" autocomplete="off"></label></div>'
     :i===2?'<p>Sem pagador: cada pessoa se inscreve pelo link e recebe a própria cobrança.</p>'
-    :'<label>Associado<input required name="associada" data-campo="memberId" placeholder="Digite o nome ou número" list="fnames" autocomplete="off"></label><datalist id="fnames"></datalist><small id="fmatch" aria-live="polite"></small>'
+    :'<label>Associado<input required name="associada" data-campo="memberId" placeholder="Digite o nome ou número" list="fnames" autocomplete="off" aria-describedby="fmatch"></label><datalist id="fnames"></datalist><small id="fmatch" aria-live="polite"></small>'
    if(i)return
    f.associada.oninput=()=>{
-    f.associada.setCustomValidity('')
+    // Troca de associada também apaga o aviso antigo da forma de pagamento.
+    f.associada.setCustomValidity('');f.method.setCustomValidity('')
     const m=found.get(f.associada.value)
-    $('#fmatch').textContent=m?m.modalidade+(m.temCpf?'':' · Sem CPF no cadastro: a cobrança não pode ser gerada.'):''
+    $('#fmatch').textContent=m?m.modalidade+(m.estrangeira?' · Estrangeira: só cartão.':m.temCpf?'':' · Sem CPF no cadastro: a cobrança não pode ser gerada.'):''
+    if(m?.estrangeira)f.method.value='cartao'
     clearTimeout(lookup)
     if(!m&&f.associada.value.trim().length>=2)lookup=setTimeout(searchMembers,300)
    }
@@ -424,7 +433,8 @@ function setupFinance({$,brl,now}){
    if(!canEdit)return
    const amount=F.centavos(f.amount.value),m=payerKind==='associada'?found.get(f.associada.value):null
    if(payerKind==='associada'&&!m)return invalid(f.associada,'Escolha um associado da lista.')
-   if(m&&!m.temCpf)return invalid(f.associada,'Cadastro sem CPF: não é possível gerar a cobrança.')
+   const problema=F.pagadorAssociada(m,f.method.value)
+   if(problema)return invalid(m?.estrangeira?f.method:f.associada,problema)
    if(payerKind==='externo'){for(const k of ['name','email','document'])if(!f[k].value.trim()||!f[k].checkValidity())return invalid(f[k],k==='email'?'Informe um e-mail válido.':k==='name'?'Informe o nome.':'Informe o CPF ou CNPJ.')}
    if(!f.description.value.trim())return invalid(f.description,'Informe a descrição.')
    if(amount<500)return invalid(f.amount,'Informe um valor a partir de R$ 5,00, como 80,00.')
