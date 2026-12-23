@@ -564,7 +564,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   add(publish,'h3','Enviar notificações por')
   const alerts=['Plataforma','E-mail','WhatsApp'].map((label,i)=>toggle(publish,label,!!c.alerts?.[i],v=>{c.alerts=[...(c.alerts||[false,false,false])];c.alerts[i]=v}))
   if(!canEdit)alerts.forEach(a=>a.disabled=true)
-  add(publish,'small','A escolha fica salva. O envio dos avisos ainda não está ligado.')
+  add(publish,'small','O aviso sai uma vez, na primeira publicação com algum canal marcado, e só pelos canais que a associada deixou ligados.')
   const dock=box(root,'lessonDock')
   const error=add(dock,'small','','error');error.role='alert'
   const actions=box(dock,'bar saveRow')

@@ -248,3 +248,24 @@ test('pedir análise da diretoria só na correção causada pelo validador', ()=
  assert.equal(solicitacao.podePedirRevisao({etapa:'correcao',documentosExigidos:[doc('reprovado')]}),false)
  assert.equal(solicitacao.podePedirRevisao(null),false)
 })
+
+test('telefone: guarda os dígitos do número estrangeiro digitado antes de escolher o país', ()=>{
+ const tel=cadastro.telefone
+ // No Brasil: máscara de DDD.
+ assert.deepEqual(tel('11987654321',false),{valor:'(11) 98765-4321',erro:''})
+ assert.deepEqual(tel('1133334444',false),{valor:'(11) 3333-4444',erro:''})
+ assert.deepEqual(tel('119876',false).erro,'ddd')
+ // Número de fora digitado com o país ainda no Brasil: nenhum dígito some, e o campo pede o DDD.
+ assert.deepEqual(tel('+44 20 7946 0958',false),{valor:'+442079460958',erro:'ddd'})
+ assert.deepEqual(tel('4420794609581',false),{valor:'4420794609581',erro:'ddd'})
+ // Um dígito a mais no número brasileiro aparece, para ela apagar.
+ assert.deepEqual(tel('(11) 98765-43215',false),{valor:'119876543215',erro:'ddd'})
+ assert.deepEqual(tel('+',false),{valor:'+',erro:'ddd'})
+ // Depois de escolher o país, o mesmo valor vale inteiro.
+ assert.deepEqual(tel('+442079460958',true),{valor:'+442079460958',erro:''})
+ assert.deepEqual(tel('+1 202 555 0123',true),{valor:'+12025550123',erro:''})
+ assert.equal(tel('1234567890123456789',true).valor,'+123456789012345')
+ assert.deepEqual(tel('+351 21',true).erro,'pais')
+ assert.deepEqual(tel('',false),{valor:'',erro:'ddd'})
+ assert.deepEqual(tel('',true),{valor:'',erro:'pais'})
+})
