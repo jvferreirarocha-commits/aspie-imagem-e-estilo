@@ -183,3 +183,11 @@ test('avisos do resumo: falha ao carregar, estornos e webhooks com falha', ()=>{
  assert.deepEqual(fin.avisos({status:'ok',raw:{estornosExternos:1}}),['1 estorno foi feito direto no Asaas. Confira o vencimento nas fichas das associadas.'])
  assert.match(fin.avisos({status:'ok',raw:{estornosExternos:2}})[0],/^2 estornos foram feitos direto no Asaas/)
 })
+
+test('cobrança avulsa para associada: estrangeira só no cartão, sem CPF não cobra', ()=>{
+ assert.equal(fin.pagadorAssociada(null,'pix'),'')
+ assert.equal(fin.pagadorAssociada({temCpf:true,estrangeira:false},'pix'),'')
+ assert.match(fin.pagadorAssociada({temCpf:false,estrangeira:false},'cartao'),/sem CPF/i)
+ assert.equal(fin.pagadorAssociada({temCpf:false,estrangeira:true},'cartao'),'')
+ for(const forma of ['pix','boleto','qualquer'])assert.match(fin.pagadorAssociada({temCpf:false,estrangeira:true},forma),/só com cartão/)
+})

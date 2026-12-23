@@ -21,13 +21,14 @@ const aspieConta=(()=>{
   const n=String(digitos||'').replace(/\D/g,'')
   return n.length===10||n.length===11?'('+n.slice(0,2)+') '+n.slice(2,-4)+'-'+n.slice(-4):n
  }
- // Texto digitado -> só dígitos (10 a 13, a regra da API); '' apaga; null se não parece telefone.
- function telefoneDigitos(texto){
+ // Texto digitado -> só dígitos (10 a 13, a regra da API; 8 a 15 para estrangeira ou endereço fora do Brasil, D21);
+ // '' apaga; null se não parece telefone.
+ function telefoneDigitos(texto,exterior=false){
   const t=String(texto||'').trim()
   if(!t)return ''
   if(!/^\+?[\d ().-]+$/.test(t))return null
   const n=t.replace(/\D/g,'')
-  return /^\d{10,13}$/.test(n)?n:null
+  return (exterior?/^\d{8,15}$/:/^\d{10,13}$/).test(n)?n:null
  }
 
  // "Visagismo, Coloração" -> ['Visagismo','Coloração'], sem repetir nem deixar vazio.

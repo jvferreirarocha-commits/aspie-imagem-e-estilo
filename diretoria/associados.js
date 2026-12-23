@@ -10,7 +10,12 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
  const planos={anual:'Anual',recorrente:'Recorrente'}
  const cobranca=m=>m.modalidade?.cobra===false?'Sem cobrança':planos[m.plano]||'—'
  const telefone=s=>String(s||'').replace(/^(\d\d)(\d{4,5})(\d{4})$/,'($1) $2-$3')||'—'
- const endereco=e=>e?[e.logradouro,e.numero,e.complemento,e.bairro,[e.cidade,e.uf].filter(Boolean).join('/'),e.cep&&String(e.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2')].filter(Boolean).join(', '):'—'
+ const fora=e=>!!e?.pais&&e.pais!=='BR'
+ // Telefone internacional (estrangeira ou endereço fora do Brasil) já vem com o código do país: sem máscara de DDD.
+ const fone=x=>x.telefone&&(x.estrangeira||fora(x.endereco))?'+'+x.telefone:telefone(x.telefone)
+ const endereco=e=>e?[e.logradouro,e.numero,e.complemento,e.bairro,[e.cidade,e.uf].filter(Boolean).join('/'),e.cep&&(fora(e)?e.cep:String(e.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2')),fora(e)&&e.pais].filter(Boolean).join(', '):'—'
+ // Estrangeira (D21) não tem CPF: a tela diz isso em vez de "—".
+ const documento=x=>x.estrangeira?'Estrangeira · sem CPF':x.cpf||'—'
 
  // Modalidades ativas (com nome, preço e se cobram), da configuração pública. Uma vez por página.
  let modalidades
@@ -260,7 +265,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    const head=group(area,'row');add(head,'h2','Dados')
    if(editaAssociados&&ativa)btn(head,'Editar dados',()=>edit(m),'link')
    const email=m.email+(m.emailVerificado?'':' · não confirmado')+(m.emailPendente?' · troca pendente para '+m.emailPendente:'')
-   ;[['CPF · protegido',m.cpf||'—'],['Apelido na plataforma',m.apelido||'—'],['E-mail',email],['Telefone',telefone(m.telefone)],['Endereço',endereco(m.endereco)],['Especialidades',(m.especialidades||[]).join(', ')||'—'],['Aparece no diretório',m.aceiteDiretorio?'Sim':'Não']].forEach(([k,v])=>row(area,k,v))
+   ;[['CPF · protegido',documento(m)],['Apelido na plataforma',m.apelido||'—'],['E-mail',email],['Telefone',fone(m)],['Endereço',endereco(m.endereco)],['Especialidades',(m.especialidades||[]).join(', ')||'—'],['Aparece no diretório',m.aceiteDiretorio?'Sim':'Não']].forEach(([k,v])=>row(area,k,v))
    const fin=add(layout,'section')
    add(group(fin,'row'),'h2','Associação')
    ;[['Número','ASPIE · '+m.numeroFormatado],['Modalidade',m.modalidade?.nome||'—'],['Cobrança',cobranca(m)],['Vencimento',G.dataBr(m.venceEm)],['Situação',(G.SITUACOES[m.situacao]||m.situacao)+(m.suspensaPor?' · por '+m.suspensaPor:'')+(m.cobrancaPausada?' · cobrança pausada':'')]].forEach(([k,v])=>row(fin,k,v))
@@ -318,7 +323,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
  }
  function camposEndereco(form,e){
   const f={}
-  for(const [k,label,max,req] of [['cep','CEP',9,false],['logradouro','Rua',150,false],['numero','Número',18,false],['complemento','Complemento (opcional)',120,false],['bairro','Bairro',120,false],['cidade','Cidade',120,false]]){
+  for(const [k,label,max,req] of [['cep','CEP',fora(e)?10:9,false],['logradouro','Rua',150,false],['numero','Número',18,false],['complemento','Complemento (opcional)',120,false],['bairro','Bairro',120,false],['cidade','Cidade',120,false]]){
    f[k]=input(form,label,'text',e?.[k]||'',req,'endereco.'+k);f[k].maxLength=max
   }
   f.cep.inputMode='numeric';f.cep.autocomplete='postal-code'
@@ -346,12 +351,15 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    if(email.value.trim().toLowerCase()!==String(m.email).toLowerCase())dados.email=email.value.trim()
    const digitos=tel.value.replace(/\D/g,'')
    if(digitos!==(m.telefone||''))dados.telefone=digitos||null
-   const novo={cep:end.cep.value.replace(/\D/g,''),logradouro:end.logradouro.value.trim(),numero:end.numero.value.trim(),complemento:end.complemento.value.trim()||null,bairro:end.bairro.value.trim(),cidade:end.cidade.value.trim(),uf:end.uf.value}
+   // shortcut: o país do endereço não muda por aqui (vem o gravado, padrão Brasil); trocar de país é pelo perfil da associada.
+   const exterior=fora(m.endereco)
+   const novo={cep:exterior?end.cep.value.trim():end.cep.value.replace(/\D/g,''),logradouro:end.logradouro.value.trim(),numero:end.numero.value.trim(),complemento:end.complemento.value.trim()||null,bairro:end.bairro.value.trim(),cidade:end.cidade.value.trim(),uf:exterior?'':end.uf.value}
    const vazio=Object.values(novo).every(v=>!v)
-   if(!vazio&&['cep','logradouro','numero','bairro','cidade','uf'].some(k=>!novo[k]))return 'Preencha CEP, rua, número, bairro, cidade e UF, ou deixe o endereço todo vazio.'
+   const exigidos=exterior?['logradouro','numero','cidade']:['cep','logradouro','numero','bairro','cidade','uf']
+   if(!vazio&&exigidos.some(k=>!novo[k]))return exterior?'Preencha rua, número e cidade, ou deixe o endereço todo vazio.':'Preencha CEP, rua, número, bairro, cidade e UF, ou deixe o endereço todo vazio.'
    const antigo=m.endereco?{cep:String(m.endereco.cep||''),logradouro:m.endereco.logradouro||'',numero:m.endereco.numero||'',complemento:m.endereco.complemento||null,bairro:m.endereco.bairro||'',cidade:m.endereco.cidade||'',uf:m.endereco.uf||''}:null
    if(vazio&&antigo)dados.endereco=null
-   else if(!vazio&&JSON.stringify(novo)!==JSON.stringify(antigo))dados.endereco=novo
+   else if(!vazio&&JSON.stringify(novo)!==JSON.stringify(antigo))dados.endereco=exterior?{...novo,pais:m.endereco.pais,cep:novo.cep||null,bairro:novo.bairro||null,uf:null}:novo
    const lista=G.listaTexto(esp.value)
    if(JSON.stringify(lista)!==JSON.stringify(m.especialidades||[]))dados.especialidades=lista
    if(!Object.keys(dados).length)return 'Nenhuma alteração para salvar.'
@@ -429,8 +437,16 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   modal.classList.add('newMember')
   const form=add(content,'form')
   const nome=input(form,'Nome completo','text','',true,'nome')
+  // Estrangeira (D21): sem CPF, telefone com o código do país; o Financeiro cobra só no cartão.
+  const estr=add(add(form,'label','Estrangeira, sem CPF','check'),'input');estr.type='checkbox';estr.name='estrangeira'
+  estr.parentElement.prepend(estr)
   const cpf=input(form,'CPF','text','',true,'cpf');cpf.inputMode='numeric';cpf.maxLength=14
   const tel=input(form,'Telefone com DDD','tel','',false,'telefone'),email=input(form,'E-mail','email','',true,'email')
+  estr.onchange=()=>{
+   cpf.disabled=estr.checked;cpf.required=!estr.checked;if(estr.checked)cpf.value=''
+   tel.parentElement.firstChild.textContent=estr.checked?'Telefone com o código do país':'Telefone com DDD'
+   uf.disabled=estr.checked;if(estr.checked)uf.value=''
+  }
   const cidade=input(form,'Cidade','text','',false,'cidade'),uf=campoSelect(form,'UF',[['',''],...G.UFS.map(u=>[u,u])],'','uf')
   const esp=input(form,'Especialidades (separe por vírgula)','text','',false,'especialidades')
   const kind=campoSelect(form,'Modalidade',[],'','modalidade')
@@ -443,7 +459,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   kind.onchange=ajustar
   const error=submit(form,'Salvar associado',async()=>{
    if(!kind.value)return 'Escolha a modalidade.'
-   const dados={nome:nome.value.trim(),email:email.value.trim(),cpf:cpf.value,modalidade:kind.value,enviarConvite:conv.checked}
+   const dados={nome:nome.value.trim(),email:email.value.trim(),...(estr.checked?{estrangeira:true}:{cpf:cpf.value}),modalidade:kind.value,enviarConvite:conv.checked}
    if(!plan.disabled){dados.plano=plan.value;dados.venceEm=due.value}
    if(tel.value.trim())dados.telefone=tel.value.replace(/\D/g,'')
    if(cidade.value.trim())dados.cidade=cidade.value.trim()
@@ -592,7 +608,9 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
     }
    }
    const right=box(split,'contact')
-   for(const v of ['CPF '+(d.cpf||'—'),telefone(d.telefone),d.email+(d.emailConfirmado?'':' · e-mail não confirmado'),endereco(d.endereco)])add(right,'div',v)
+   // D21: sem CPF, conta repetida só aparece pelo nome.
+   const repetida=d.contasMesmoNome?' · '+d.contasMesmoNome+(d.contasMesmoNome>1?' outras contas':' outra conta')+' com o mesmo nome: confira se não é a mesma pessoa':''
+   for(const v of [d.estrangeira?documento(d)+repetida:'CPF '+(d.cpf||'—'),fone(d),d.email+(d.emailConfirmado?'':' · e-mail não confirmado'),endereco(d.endereco)])add(right,'div',v)
    if(d.cupom)add(right,'div','Cupom '+d.cupom)
    add(right,'div',d.pagamento?'Pago em '+G.dataHora(d.pagamento.pagoEm)+(d.pagamento.pagoAte?' · válido até '+G.dataBr(d.pagamento.pagoAte):''):'Sem pagamento')
    if(d.motivo)add(right,'p','Motivo: '+d.motivo)
