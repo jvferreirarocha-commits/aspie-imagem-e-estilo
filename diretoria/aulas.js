@@ -367,7 +367,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   // Vídeo: a API devolve a URL de envio do Mux; o navegador manda o arquivo direto, com progresso.
   function video(rec){
    const v=c.video||{status:'sem_video'},area=box(rec,'attachment')
-   add(area,'strong','Situação: '+(A.situacaoVideo[v.status]||v.status)+(v.duracao?' · '+Math.round(v.duracao/60)+' min':''))
+   add(area,'strong','Situação: '+(A.situacaoVideo[v.status]||v.status)+(v.duracao?' · '+aspieConteudo.duracao(v.duracao):''))
    if(v.erro)state(area,v.erro,true)
    if(v.emUso&&v.status!=='pronto')add(area,'small','O vídeo anterior continua no ar até o novo ficar pronto.')
    if(needsSave(area)||!canEdit)return
