@@ -143,7 +143,7 @@ function setupSchool({q,t,key,calendar}){
  const bloqueio=c=>`<div class="ls-recording"><div><span class="eyebrow">Conteúdo exclusivo</span><h2>${escape(c.title)}</h2><p>Esta aula está disponível para associadas com a anuidade em dia. Regularize seu pagamento para assistir e baixar os materiais.</p></div><img alt="" src="${escape(c.img)}"></div>`
  function recording(c){
   if(!c.liberada||c.recording==='bloqueada')return bloqueio(c)
-  if(c.video)return '<div class="ls-player"><video controls playsinline controlslist="nodownload" preload="metadata" aria-label="Vídeo da aula '+escape(c.title)+'" style="width:100%;max-height:65vh;background:#071e41;border-radius:20px"></video><p role="status" aria-live="polite">Carregando o vídeo…</p></div>'
+  if(c.video)return '<div class="ls-player" role="region" aria-label="Vídeo da aula '+escape(c.title)+'"><mux-player stream-type="on-demand" disable-tracking disable-cookies></mux-player><p role="status" aria-live="polite">Carregando o vídeo…</p></div>'
   return `<div class="ls-recording"><div><span class="eyebrow">Aula gravada · ${escape(c.duration)}</span><h2>${escape(c.title)}</h2><p>${escape(c.desc)}</p>
   <a href="${escape(safeUrl(c.recording))}" target="_blank" rel="noopener noreferrer">${icon('M7 4v16l13-8z')} Assistir no Zoom ↗</a>
   <small>Se o Zoom solicitar um código, use o enviado pela ASPIE.</small></div><img alt="ASPIE" src="${escape(c.img)}"></div>`
@@ -217,45 +217,67 @@ function setupSchool({q,t,key,calendar}){
    const a=document.createElement('a');a.href=f.url;a.download=f.name;a.click()
   }catch(erro){avisar(erro.message)}
  }
- // Vídeo do Mux por HLS nativo, com o token assinado da API. Grava o progresso e impede pular o que não foi assistido.
- let sairDoPlayer=null
+ // Vídeo do Mux no <mux-player> (HLS nativo no Safari, hls.js nos outros), com o token assinado da API.
+ // Grava o progresso e impede pular o que não foi assistido. Sem Mux Data (disable-tracking) e sem Chromecast.
+ let sairDoPlayer=null,muxPlayer=null
  addEventListener('pagehide',()=>sairDoPlayer?.())
+ // O player (1,1 MB, assets/vendor) só desce quando a associada abre uma aula com vídeo.
+ function carregarMuxPlayer(){
+  muxPlayer??=new Promise((ok,falha)=>{
+   // Sem Chromecast: o player baixaria o SDK do Google (script de terceiro na área logada) se não achasse esta tag.
+   // Com type text/plain o navegador não baixa nem executa. shortcut: depende do mux-player 3.14; ao atualizar, conferir que www.gstatic.com não aparece na rede.
+   const cast='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'
+   if(!document.querySelector('script[src="'+cast+'"]'))document.head.append(Object.assign(document.createElement('script'),{type:'text/plain',src:cast}))
+   const s=document.createElement('script')
+   s.src='../assets/vendor/mux-player-3.14.1.js'
+   const erro=()=>{muxPlayer=null;s.remove();falha(new Error('Não foi possível carregar o player de vídeo. Verifique a conexão e recarregue a página.'))}
+   // Arquivo que carrega mas não define o player (erro dentro dele) não pode deixar a tela em "Carregando" para sempre.
+   const espera=setTimeout(erro,20000)
+   s.onload=()=>customElements.whenDefined('mux-player').then(()=>{clearTimeout(espera);ok()})
+   s.onerror=()=>{clearTimeout(espera);erro()}
+   document.head.append(s)
+  })
+  return muxPlayer
+ }
  async function player(c){
   const box=q('#ls-watch .ls-player')
   if(!box)return
-  const video=box.querySelector('video'),status=box.querySelector('[role=status]')
+  const video=box.querySelector('mux-player'),status=box.querySelector('[role=status]')
   let dados
-  try{dados=(await aspieApi.get('/api/aulas/'+c.id+'/player')).data}
+  try{[dados]=await Promise.all([aspieApi.get('/api/aulas/'+c.id+'/player').then(r=>r.data),carregarMuxPlayer()])}
   catch(erro){video.hidden=true;status.textContent=erro.message;return}
   if(!video.isConnected)return
-  // shortcut: só HLS nativo (Safari, iPhone, iPad e Chrome do Android); hls.js ou <mux-player> exigem dependência nova. Decidir antes do go-live.
-  if(!video.canPlayType('application/vnd.apple.mpegurl')){
-   video.hidden=true
-   status.textContent='Este navegador não reproduz o vídeo da aula. Abra a plataforma no Safari (Mac, iPhone ou iPad) ou no Chrome do celular Android.'
-   return
-  }
-  let estado={...dados},ultimo=Date.now(),enviando=false,tentativas=0
+  let estado={...dados},ultimo=Date.now(),enviando=false,tentativas=0,renovando=false,retomar=estado.pos||0
+  // Tokens antes do playback-id; tirar o id antes força o player a carregar de novo com o token novo.
   function fonte(d){
-   const id=encodeURIComponent(d.playbackId)
-   video.poster='https://image.mux.com/'+id+'/thumbnail.webp?token='+encodeURIComponent(d.tokens.thumbnail)
-   video.src='https://stream.mux.com/'+id+'.m3u8?token='+encodeURIComponent(d.tokens.video)
+   video.removeAttribute('playback-id')
+   video.setAttribute('playback-token',d.tokens.video)
+   video.setAttribute('thumbnail-token',d.tokens.thumbnail)
+   video.setAttribute('storyboard-token',d.tokens.storyboard??'')
+   video.setAttribute('playback-id',d.playbackId)
   }
   fonte(dados)
   status.textContent=''
-  // Token vencido ou rede caída: pede um token novo e volta ao mesmo ponto (até 2 vezes seguidas).
+  // Token vencido ou rede caída: pede um token novo e volta ao mesmo ponto (até 2 vezes seguidas; um pedido por vez).
   video.addEventListener('error',async()=>{
+   if(renovando)return
    if(tentativas++>=2){status.textContent='Não foi possível reproduzir o vídeo. Recarregue a página para tentar de novo.';return}
+   renovando=true
    status.textContent='O vídeo parou. Carregando de novo…'
-   const pos=video.currentTime||estado.pos||0
+   retomar=video.currentTime||estado.pos||0
    try{
     const d=(await aspieApi.get('/api/aulas/'+c.id+'/player')).data
-    if(!video.isConnected)return
-    video.addEventListener('loadedmetadata',()=>{video.currentTime=pos;status.textContent=''},{once:true})
-    fonte(d)
+    if(video.isConnected)fonte(d)
    }catch(erro){status.textContent=erro.message}
+   finally{renovando=false}
   })
   video.addEventListener('playing',()=>{tentativas=0})
-  video.addEventListener('loadedmetadata',()=>{if(estado.pos&&estado.pos<video.duration-5)video.currentTime=estado.pos},{once:true})
+  // Ao abrir, volta à posição salva; depois de um erro, ao ponto onde parou.
+  video.addEventListener('loadedmetadata',()=>{
+   if(retomar&&retomar<video.duration-5)video.currentTime=retomar
+   status.textContent=''
+   retomar=0
+  })
   async function enviar(){
    if(enviando||!video.currentTime)return
    enviando=true;ultimo=Date.now()
@@ -295,6 +317,7 @@ function setupSchool({q,t,key,calendar}){
   list()
  }
  function details(c){
+  root.querySelector('mux-player')?.pause?.()
   root.innerHTML=`<a class="ls-back" href="${paths[filter]}">← Voltar para aulas</a><div class="ls-row"><h1>${escape(c.title)}</h1>${fav(c)}</div><p>${escape(c.name)} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.recording?escape(c.duration)+(c.video?'':' · Zoom'):lessonTime(c)+' · Brasília'}</p>${pills(['Aula','Sobre a aula','Materiais'+(hasFile(c)?' ('+fileCount(c)+')':''),'Minhas dúvidas'],tab)}
   <div id="ls-watch">${c.recording?recording(c):next().includes(c)?hero(c):'<p>A gravação estará disponível em breve.</p>'}</div>
   <div id="ls-panel"></div>${section('Você também pode gostar',courses.filter(x=>x.cat===c.cat&&x!==c).slice(0,4))}`
@@ -307,7 +330,7 @@ function setupSchool({q,t,key,calendar}){
   box.hidden=!tab
   if(!tab)return
   const steps=`<ol>${c.steps.map(s=>`<li>${escape(s)}</li>`).join('')}</ol>`
-  if(tab!==0)q('#ls-watch video')?.pause()
+  if(tab!==0)q('#ls-watch mux-player')?.pause?.()
   if(tab===1)box.innerHTML=`<span class="eyebrow">${escape(c.cat)}</span><h2>${escape(c.name)}</h2><p>${escape(c.desc)}</p>${c.material?steps:""}<p>${escape(c.bio)}</p>`
   if(tab===2)box.innerHTML='<h2>Materiais da aula</h2><div class="ls-material ls-single">'+resources(c)+'</div>'
   if(tab===3){
@@ -371,7 +394,7 @@ function setupSchool({q,t,key,calendar}){
   link.querySelector('span').textContent=t('Aulas','Classes','Clases')
   syncMenu()
   root.hidden=!show
-  root.querySelector('video')?.pause()
+  root.querySelector('mux-player')?.pause?.()
   root.replaceChildren()
   if(!show)return false
   if(carregando||falha){
