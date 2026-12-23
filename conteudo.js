@@ -138,11 +138,23 @@ const siteOriginal=(()=>{
 })()
 const siteContent=(()=>{
  const siteBase=new URL('.',document.currentScript.src)
- const mainKey='aspie:site:published:1',draftKey='aspie:site:draft:1'
  const board=!!document.querySelector('#siteEditor')
  const preview=window.parent!==window&&location.search==='?previa'&&sessionStorage.getItem('aspie-demo')==='board'
- function read(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
- const data=preview?read(draftKey):read(mainKey)
+ // Conteúdo publicado vem da API (na prévia do painel, o rascunho). Sem resposta em 2 s, fica o texto original do HTML.
+ let data={},carregando
+ function carregar(){
+  carregando??=board?Promise.resolve():fetch(preview?'/api/diretoria/site/previa':'/api/publico/site',
+   {credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout?.(2000)})
+   .then(r=>r.ok?r.json():null)
+   .then(r=>{
+    // Sem nada publicado o PHP manda [] em vez de {}.
+    if(r?.data&&typeof r.data==='object'&&!Array.isArray(r.data))data=r.data
+   },()=>{})
+   // Conteúdo mal formado não pode travar a home: carregar() sempre resolve.
+   .then(listas)
+   .catch(erro=>console.error('Conteúdo do site ignorado:',erro))
+  return carregando
+ }
  const schema={
   capa:['Capa','main',['h1','h1 em','main section p','.actions .join-link','.actions a:last-child'],['Título','Destaque','Apresentação','Botão principal','Botão do Instagram'],'main video'],
   sobre:['Sobre a ASPIE','#sobre',['.about-copy .eyebrow','#about-title span','#about-title em','.intro','.detail','#join','#talk'],['Seção','Título','Destaque','Introdução','Descrição','Botão de associação','Botão de contato']],
@@ -169,43 +181,31 @@ const siteContent=(()=>{
   trajetoria:siteOriginal.records.map(([file,date,place,title,es,en])=>({date:date.split('.').reverse().join('-'),place,title,es,en,photo:'/assets/trajetoria/'+file+'.webp?v=38'})),
   faq:siteOriginal.copy['pt-BR'].slice(1).map(([question,answer],i)=>({question,answer,ref:i+1}))
  }
- const items=id=>data[id]?.items||originals[id]
- let database
- const urls=new Map()
- function file(id,blob){
-  database??=new Promise((resolve,reject)=>{
-   const req=indexedDB.open('aspie-pagina',1)
-   req.onupgradeneeded=()=>req.result.createObjectStore('photos')
-   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
-  })
-  return database.then(db=>new Promise((resolve,reject)=>{
-   const tx=db.transaction('photos',blob?'readwrite':'readonly'),s=tx.objectStore('photos')
-   const req=blob?s.put(blob,id):s.get(id)
-   tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error)
-  }))
- }
+ // Lista da API só se for array; item que não é objeto fica de fora.
+ const items=id=>{const lista=data[id]?.items;return Array.isArray(lista)?lista.filter(x=>x&&typeof x==='object'):originals[id]}
  function image(el,id){
-  if(!el||!id)return
+  if(!el||typeof id!=='string'||!id)return
   el.dataset.asset=id
   const prop=el.tagName==='VIDEO'?'poster':'src'
   const set=url=>{if(el.dataset.asset===id&&el.getAttribute(prop)!==url)el[prop]=url}
   if(id.startsWith('/assets/'))return set(new URL(id.slice(1),siteBase).href)
-  if(!id.startsWith('photo:'))return
-  if(!urls.has(id))urls.set(id,file(id).then(blob=>URL.createObjectURL(blob)))
-  urls.get(id).then(set).catch(()=>{el.alt='Imagem indisponível'})
+  if(id.startsWith('/api/publico/site/fotos/'))return set(new URL(id,location.origin).href)
  }
  const get=sel=>document.querySelector(sel)
- if(!board&&get('#sobre')){
-  if(data.sobre?.items)for(const [sel,key] of [['.grande','photo'],['.pequena','second']]){
+ // Listas de fotos da home: precisam estar no lugar antes de script.js e feedbacks.js duplicarem as faixas.
+ function listas(){
+  if(board||!get('#sobre'))return
+  const lista=id=>Array.isArray(data[id]?.items)
+  if(lista('sobre'))for(const [sel,key] of [['.grande','photo'],['.pequena','second']]){
    get('.gallery '+sel).replaceChildren(...items('sobre').map((x,i)=>{
     const img=new Image();image(img,x[key]);img.alt='';if(!i)img.className='current';return img
    }))
   }
-  if(data.eventos?.items){
+  if(lista('eventos')){
    const set=get('.event-set'),original=set.firstElementChild
    set.replaceChildren(...items('eventos').map(x=>{const card=original.cloneNode(true);image(card.firstElementChild,x.photo);return card}))
   }
-  if(data.feedbacks?.items){
+  if(lista('feedbacks')){
    const group=get('.ao-group'),original=group.firstElementChild
    group.replaceChildren(...items('feedbacks').map(x=>{
     const fig=original.cloneNode(true),caption=fig.querySelector('figcaption')
@@ -215,7 +215,8 @@ const siteContent=(()=>{
    }))
   }
  }
- function finish(){
+ function finish(){return carregar().then(aplicar)}
+ function aplicar(){
   const plans=!!get('.plans-cover')
   const apply=()=>{
    if(document.documentElement.lang!=='pt-BR')return
@@ -240,5 +241,5 @@ const siteContent=(()=>{
    }
   }
  }
- return {mainKey,draftKey,read,data,schema,originals,isPlan,items,file,image,finish}
+ return {get data(){return data},carregar,schema,originals,isPlan,items,image,finish}
 })()

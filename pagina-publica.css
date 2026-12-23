@@ -1,0 +1,48 @@
+/* Páginas públicas avulsas (diretório e verificação da carteirinha), com a paleta do site. */
+@font-face{font-family:Playfair;src:url(assets/PlayfairDisplay_400Regular.ttf);font-display:swap}
+@font-face{font-family:Playfair;font-style:italic;src:url(assets/PlayfairDisplay_400Regular_Italic.ttf);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;font:16px/1.5 Arial,sans-serif;color:#102441;background:radial-gradient(ellipse at 12% 20%,#fffdf9,transparent 65%),radial-gradient(ellipse at 80% 90%,#e9d5b882,transparent 55%),#f8f4ed}
+a{color:#104faf}
+a:hover{color:#0a2955}
+:focus-visible{outline:3px solid #4883ce;outline-offset:3px}
+svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:clamp(16px,3vh,32px) 6.5vw}
+.topo img{display:block;width:clamp(120px,11vw,180px);height:auto}
+.topo nav{display:flex;gap:10px;flex-wrap:wrap}
+.botao,.topo nav a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:40px;border:1px solid #104faf;color:#104faf;background:none;font:500 15px Arial,sans-serif;text-decoration:none;cursor:pointer}
+.botao.primario,.topo nav a.primario{background:#104faf;color:white}
+.botao:hover,.topo nav a:hover{background:#0a2955;border-color:#0a2955;color:white}
+.botao:disabled{opacity:.5;cursor:default;background:none;color:#104faf;border-color:#104faf}
+main{padding:clamp(12px,3vh,40px) 6.5vw 80px;max-width:1240px}
+.rotulo{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;color:#104faf;letter-spacing:.16em;text-transform:uppercase;margin:0}
+.rotulo:before{content:"";width:38px;height:1px;background:currentColor}
+h1{font:400 clamp(38px,5vw,84px)/1.08 Playfair,Georgia,serif;letter-spacing:-.045em;margin:14px 0 12px}
+h1 em{color:#104faf}
+.intro{color:#425065;font-size:clamp(16px,1.2vw,20px);max-width:60ch;margin:0 0 28px}
+.filtros{display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:14px;align-items:end;background:#fffdf9eb;border:1px solid #1024411c;border-radius:16px;padding:18px;box-shadow:0 5px 14px #583c2307}
+.campo{display:grid;gap:6px}
+.campo label{font-weight:600;font-size:15px}
+.campo :is(input,select){font:inherit;color:inherit;height:48px;border:1px solid #6b7788;border-radius:12px;background:white;padding:0 14px;width:100%}
+.acoes{display:flex;gap:10px}
+.estado{margin:22px 0 14px;color:#425065;font-weight:600}
+.estado:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.resultados{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.resultados li{background:#fffdf9eb;border:1px solid #1024411c;border-radius:14px;padding:18px 20px;display:grid;gap:6px;align-content:start;box-shadow:0 5px 14px #583c2307}
+.resultados h2{font:400 24px/1.2 Playfair,Georgia,serif;letter-spacing:-.02em;margin:0}
+.resultados p{margin:0;color:#425065}
+.etiquetas{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:4px 0 0;padding:0}
+.etiquetas li{all:unset;font-size:13px;border:1px solid #104faf55;color:#104faf;border-radius:20px;padding:3px 10px}
+.paginas{display:flex;align-items:center;gap:14px;margin-top:22px}
+.cartao{max-width:520px;background:#fffdf9eb;border:1px solid #1024411c;border-radius:20px;padding:26px 28px;box-shadow:0 10px 30px #583c2312;display:grid;gap:10px}
+.cartao h2{font:400 clamp(26px,2.6vw,36px)/1.15 Playfair,Georgia,serif;margin:0}
+.cartao dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:6px 0 0}
+.cartao dt{font-weight:600}
+.cartao dd{margin:0}
+.selo{display:inline-flex;align-items:center;gap:8px;justify-self:start;font-weight:700;border-radius:20px;padding:6px 14px}
+.selo.valida{background:#dcefe2;color:#185c32}
+.selo.invalida{background:#f6e0dc;color:#8b2f21}
+.nota{color:#5a6678;font-size:14px;margin:0}
+@media(max-width:860px){.filtros{grid-template-columns:1fr 1fr}.acoes{grid-column:1/-1}}
+@media(max-width:520px){.filtros{grid-template-columns:100%}.topo nav a:not(.primario){display:none}}
+[hidden]{display:none!important}

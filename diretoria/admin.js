@@ -1,261 +1,397 @@
-function setupAdmin({$,render,show,modal,content,brl}){
- const A=aspieAdmin,root=$('#admin'),sub=$('#adminSub')
+// Administração do painel ligada à API: configurações, modalidades, cargos e convites,
+// registro de ações e pedidos LGPD (docs/api/nucleo.md, cadastro.md e associadas.md).
+// Quem só vê o módulo administracao enxerga tudo desabilitado; a API recusa a escrita (403) de qualquer jeito.
+function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
+ const G=aspieGestao,api=aspieApi,pessoa=aspieSessao.pessoa(),root=$('#admin'),sub=$('#adminSub')
+ const edita=aspieSessao.podeEditar(pessoa,'administracao')
  const pages={administracao:'Configurações',cargos:'Cargos e permissões',registro:'Registro de ações',lgpd:'Pedidos LGPD'}
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
- const fmt=n=>new Date(n).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})
+ const fmt=G.dataHora
  const button=(title,cls='',type='button')=>`<button type="${type}" class="adbtn ${cls}">${title}</button>`
  const hint=text=>'<p class="adhint">'+text+'</p>'
  const input=(label,id,v='',attrs='')=>`<label>${label}<input name="${id}" value="${esc(v)}" ${attrs}></label>`
  const toggle=(text,id,v)=>`<label class="adrow">${text}<input type="checkbox" name="${id}" role="switch" ${v?'checked':''}></label>`
- const footer=()=>'<div class="adfoot">'+button('Descartar','reset')+button('Salvar alterações','dark','submit')+'</div>'
+ const footer=()=>edita?'<div class="adfoot">'+button('Descartar','reset')+button('Salvar alterações','dark','submit')+'</div>':''
+ const soLeitura=hint('Seu cargo pode ver esta área, mas não alterar.')
  const notice=msg=>{$('#adnotice').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#adnotice').textContent='',3500)}
  let timer
  function expand(v){sub.hidden=!v;$('#adminFold').setAttribute('aria-expanded',v)}
  $('#adminFold').onclick=()=>expand(sub.hidden)
  $('#adminNav a').onclick=()=>expand(true)
- function count(){const n=A.open().length;$('#adminSub b').textContent=n||'';$('#adminSub b').hidden=!n}
+ // Número de pedidos LGPD abertos no submenu.
+ async function count(){
+  if(!aspieSessao.podeVer(pessoa,'administracao'))return
+  try{
+   const r=await api.get('/api/diretoria/lgpd?per_page=1')
+   const n=r.meta?.total||0
+   $('#adminSub b').textContent=n||'';$('#adminSub b').hidden=!n
+  }catch{}
+ }
+ let rota=0
  function route(){
   const key=location.hash.slice(1)
   root.hidden=!Object.hasOwn(pages,key)
-  count()
   for(const a of sub.children)a.hash===location.hash?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
   $('#adminNav').classList.toggle('here',!root.hidden)
   if(root.hidden){root.replaceChildren();return}
+  rota++
   expand(true);$('#inicio').hidden=true;$('#home').removeAttribute('aria-current')
   document.title=pages[key]+' | ASPIE'
   root.innerHTML=`<div class="adtop"><div><div class="label">Administração</div><h2>${pages[key]}</h2></div><div id="adextra"></div></div><div id="adnotice" role="status"></div><div id="adbody"></div>`
   ;({administracao:settings,cargos:roles,registro:historyView,lgpd:privacy})[key]()
  }
+ // Carregando e erro, com aviso para leitor de tela. Devolve null se falhou (o erro já está na tela).
+ async function carregar(alvo,pedido,repetir){
+  // Só a carga mais recente desenha: trocar de aba no meio de uma carga descarta a anterior.
+  const minha=++rota
+  alvo.setAttribute('aria-busy','true')
+  alvo.innerHTML='<p role="status">Carregando…</p>'
+  try{
+   const r=await pedido()
+   if(minha!==rota||!alvo.isConnected)return null
+   alvo.removeAttribute('aria-busy')
+   return r
+  }catch(erro){
+   if(minha!==rota||!alvo.isConnected)return null
+   alvo.removeAttribute('aria-busy')
+   alvo.innerHTML='<section><p role="alert">'+esc(erro.message)+'</p>'+button('Tentar de novo','edit')+'</section>'
+   alvo.querySelector('button').onclick=repetir
+   return null
+  }
+ }
  function split(titles,index,select,icons=[]){
-  $('#adbody').innerHTML='<div class="adsplit"><div class="admenu">'+titles.map((s,i)=>`<button aria-pressed="${index===i}">${icons[i]?'<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>':''}${esc(s)}</button>`).join('')+'</div><div id="adpanel"></div></div>'
+  $('#adbody').innerHTML='<div class="adsplit"><div class="admenu">'+titles.map((s,i)=>`<button aria-pressed="${index===i}">${icons[i]?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>':''}${esc(s)}</button>`).join('')+'</div><div id="adpanel"></div></div>'
   root.querySelectorAll('.admenu button').forEach((b,i)=>b.onclick=()=>select(i))
   return $('#adpanel')
  }
- function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity()}
+ function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity();return false}
+ // Envio assíncrono: trava o botão, mostra o erro da API no formulário e marca os campos do 422.
  function formEvents(form,handler){
-  form.oninput=e=>e.target.setCustomValidity('')
-  form.onsubmit=e=>{e.preventDefault();handler(form.elements)}
+  const alerta=document.createElement('p');alerta.setAttribute('role','alert');alerta.className='error'
+  form.append(alerta)
+  form.oninput=e=>e.target.setCustomValidity?.('')
+  form.onsubmit=async e=>{
+   e.preventDefault()
+   const enviar=form.querySelector('[type=submit]')
+   if(enviar?.disabled)return
+   alerta.textContent=''
+   if(enviar)enviar.disabled=true
+   try{return await handler(form.elements)}
+   catch(erro){alerta.textContent=erro.message;if(erro.errors)api.marcarErros(form,erro)}
+   finally{if(enviar)enviar.disabled=false}
+  }
  }
  function promptForm(title,fields,submit,handler){
   show(title)
   content.innerHTML='<form class="adform">'+fields+button(submit,'dark','submit')+'</form>'
   const form=content.querySelector('form')
-  formEvents(form,f=>{if(handler(f))modal.close()})
+  formEvents(form,async f=>{if(await handler(f))modal.close()})
   form.querySelector('input,textarea')?.focus()
+  return form
  }
+ function desabilitar(el){for(const x of el.querySelectorAll('input,select,textarea,.addTopic'))x.disabled=true}
+
+ // ---------- Configurações ----------
  const tabs=['Modalidades e valores','Carência e suspensão','E-mails automáticos','Listas e categorias','Dados da associação']
  const icons=['M3 5h18v14H3zM3 10h18M7 15h4','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2','M3 5h18v14H3zM3 6l9 7 9-7','M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11','M3 20h18M5 20V9h14v11M3 9l9-6 9 6M9 13v4m6-4v4']
- const mails=['Recebimento do cadastro','Aprovação da associação','Lembrete de vencimento','Confirmação de pagamento']
- function settings(i=0){
-  const panel=split(tabs,i,settings,icons),c=A.config()
-  const plans=['Efetivo','Estudante','Afiliado','Honorário'],docs=['Certificado de 140 h','Comprovante de matrícula','Sem anexo','Avaliação da diretoria']
-  const prices='<div class="adprices"><div class="adprice adhead"><span>Modalidade</span><span>Anual</span><span>Recorrente</span><span>Documento</span><span></span></div>'+plans.map((name,j)=>{
-   const p=c.prices[j===0?1:0]
-   return `<div class="adprice"><b>${name}</b><span>${j===3?'Sem cobrança':brl(p.annual)}</span><span>${j===3?'—':'12 × '+brl(p.monthly)}</span><span>${docs[j]}</span>${j===3?'':button('Editar','edit')}</div>`
-  }).join('')+'</div>'+hint('Estudante e Afiliado compartilham os mesmos valores em Planos. Alterações preservam as cobranças já cadastradas.')
-  const forms=[prices,
-   '<div class="adpair">'+input('Carência após vencer (dias)','days',c.days,'type="number" required min="0" max="365"')+input('Avisos antes de vencer (dias)','reminders',c.reminders,'required')+'</div>'+toggle('Suspender ao fim da carência','suspend',c.suspend)+toggle('Suspender em caso de contestação','dispute',c.dispute)+hint('As regras ficam salvas para a integração financeira. Nenhum acesso será suspenso automaticamente nesta versão.'),
-   mails.map((m,k)=>toggle(m,'mail'+k,c.mail[k])).join('')+hint('Preferências de envio. O disparo depende da conexão com o serviço de e-mail.'),
-   `<div class="topicEditor">
+ const mails={recebimento_cadastro:'Recebimento do cadastro',aprovacao:'Aprovação da associação',lembrete_vencimento:'Lembrete de vencimento',confirmacao_pagamento:'Confirmação de pagamento'}
+ let tipos,abaAtual
+ async function settings(i=0){
+  abaAtual=i
+  const panel=split(tabs,i,settings,icons)
+  if(i===0)return modalidades(panel)
+  const r=await carregar(panel,()=>api.get('/api/diretoria/configuracoes'),()=>settings(i))
+  if(!r)return
+  const c=r.data,fin=c.financeiro||{}
+  const numero=(label,id,v,min,max)=>input(label,id,v??'',`type="number" required min="${min}" max="${max}"`)
+  const forms=[null,
+   '<div class="adpair">'+numero('Carência após vencer (dias)','financeiro.carencia_dias',fin.carencia_dias,0,365)+input('Avisos antes de vencer (dias)','financeiro.avisos_dias',(fin.avisos_dias||[]).join(', '),'required')+'</div>'
+    +toggle('Suspender ao fim da carência','financeiro.suspender_atraso',fin.suspender_atraso)+toggle('Suspender em caso de contestação','financeiro.suspender_contestacao',fin.suspender_contestacao)
+    +'<div class="adpair">'+(fin.migracao_dias_antes!==undefined?numero('Cobrança das associadas migradas (dias antes do vencimento)','financeiro.migracao_dias_antes',fin.migracao_dias_antes,1,90):'')
+    +(c.cadastro?.validade_sem_cobranca_meses!==undefined?numero('Validade da modalidade sem cobrança (meses)','cadastro.validade_sem_cobranca_meses',c.cadastro.validade_sem_cobranca_meses,1,120):'')+'</div>'
+    +hint('Separe os dias de aviso por vírgula, de 1 a 365. As regras valem para as próximas cobranças e mudanças de situação.'),
+   Object.keys(c.emails||{}).map(k=>toggle(esc(mails[k]||k),'emails.'+k,c.emails[k])).join('')+hint('Desligar um e-mail interrompe o envio automático dele para todas as pessoas.'),
+   c.aulas?.categorias?`<div class="topicEditor">
     <div class="adrow"><strong>Categorias das aulas</strong><small id="topicCount"></small></div>
-    <div class="topicEntry"><input name="newTopic" maxlength="50" aria-label="Nova categoria" placeholder="Digite uma categoria">${button('＋ Adicionar','addTopic')}</div>
+    <div class="topicEntry"><input name="newTopic" maxlength="60" aria-label="Nova categoria" placeholder="Digite uma categoria">${button('＋ Adicionar','addTopic')}</div>
     <div id="topicList"></div>
     <small>As categorias inativas ficam fora das novas aulas. As aulas já cadastradas mantêm sua categoria.</small>
-   </div>`,
-   '<div class="adpair">'+input('WhatsApp de suporte com DDD','phone',c.phone,'required maxlength="18"')+input('Instagram','instagram','@'+c.instagram,'required maxlength="31"')+'</div>'+input('Meta interna para pedidos LGPD (dias)','target',c.target,'required type="number" min="1" max="365"')+hint('O contato aparece no site e na área do associado. A meta é usada para organizar a fila de pedidos.')]
-  panel.innerHTML='<section><h2>'+tabs[i]+'</h2><form class="adform">'+forms[i]+(i?footer():'')+'</form></section>'
-  function commit(next,detail,before='',after=''){
-   if(!A.write('config',{...A.config(),...next}))return false
-   A.log('Configurações','Alterou configurações',detail,before,after);settings(i);render();notice('Alterações salvas neste navegador.');return true
-  }
-  panel.querySelectorAll('.edit').forEach((b,j)=>b.onclick=()=>{
-   const k=j===0?1:0,p=c.prices[k],name=k?'Efetivo':'Estudante e Afiliado'
-   const amount=(v)=> (v/100).toFixed(2).replace('.',',')
-   const money=v=>brl(v.annual)+' · 12 × '+brl(v.monthly)
-   promptForm(name,input('Anuidade (R$)','annual',amount(p.annual),'required inputmode="decimal"')+input('Parcela mensal (R$)','monthly',amount(p.monthly),'required inputmode="decimal"'),'Salvar valores',f=>{
-    const prices=structuredClone(c.prices)
-    for(const key of ['annual','monthly']){
-     const v=f[key].value.trim()
-     if(!/^\d{1,7}([.,]\d{1,2})?$/.test(v)||!Number(v.replace(',','.')))return invalid(f[key],'Informe um valor positivo, como 49,90.')
-     prices[k][key]=Math.round(Number(v.replace(',','.'))*100)
-    }
-    return commit({prices},name,money(p),money(prices[k]))
-   })
-  })
-  if(!i)return
-  panel.querySelector('.reset').onclick=()=>settings(i)
-  const topics=[...c.topics,...(c.inactiveTopics||[])].map(name=>({name,active:c.topics.includes(name)}))
+   </div>`:hint('As categorias das aulas aparecem aqui quando o módulo Aulas estiver ligado.'),
+   '<div class="adpair">'+input('WhatsApp de suporte com DDD','contato.whatsapp',c.contato?.whatsapp,'required maxlength="18" inputmode="tel"')+input('Instagram','contato.instagram','@'+(c.contato?.instagram||''),'required maxlength="31"')+'</div>'
+    +input('E-mail de contato','contato.email',c.contato?.email,'required type="email" maxlength="120"')
+    +input('Prazo para responder pedidos LGPD (dias)','lgpd.meta_dias',c.lgpd?.meta_dias,'required type="number" min="1" max="365"')
+    +hint('O contato aparece no site e na área do associado. O prazo LGPD conta a partir da data do pedido.')]
+  panel.innerHTML='<section><h2>'+tabs[i]+'</h2><form class="adform">'+forms[i]+(edita?'':soLeitura)+footer()+'</form></section>'
+  const form=panel.querySelector('form')
+  const topics=(c.aulas?.categorias||[]).map(x=>({nome:x.nome,ativa:!!x.ativa}))
   let addTopic
-  if(i===3){
-   const field=panel.querySelector('[name=newTopic]'),list=$('#topicList')
+  if(i===3&&c.aulas?.categorias){
+   const field=form.elements.newTopic,list=$('#topicList')
    const key=s=>s.trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
    function update(){
-    const total=topics.filter(t=>t.active).length
+    const total=topics.filter(t=>t.ativa).length
     $('#topicCount').textContent=total+(total===1?' ativa':' ativas')+' de '+topics.length
     list.querySelectorAll('input').forEach((el,index)=>{
-     el.checked=topics[index].active
+     el.checked=topics[index].ativa
      el.parentElement.querySelector('small').textContent=el.checked?'Ativa':'Inativa'
     })
    }
    function draw(){
-    list.innerHTML=topics.map((t,index)=>toggle('<span>'+esc(t.name)+'</span><small aria-hidden="true"></small>','topic'+index,t.active)).join('')
-    list.querySelectorAll('input').forEach((el,index)=>el.onchange=()=>{
-     if(!el.checked&&topics.filter(t=>t.active).length===1){
-      el.checked=true;notice('Mantenha pelo menos uma categoria ativa para novas aulas.');return
+    list.innerHTML=topics.map((t,index)=>toggle('<span>'+esc(t.nome)+'</span><small aria-hidden="true"></small>','topic'+index,t.ativa)).join('')
+    list.querySelectorAll('input').forEach((el,index)=>{
+     el.disabled=!edita
+     el.onchange=()=>{
+      if(!el.checked&&topics.filter(t=>t.ativa).length===1){el.checked=true;notice('Mantenha pelo menos uma categoria ativa para novas aulas.');return}
+      topics[index].ativa=el.checked;field.setCustomValidity('');update()
      }
-     topics[index].active=el.checked;field.setCustomValidity('');update()
     })
     update()
    }
    addTopic=()=>{
-    const name=field.value.trim().replace(/\s+/g,' ')
-    if(!name)return invalid(field,'Digite o nome da categoria.')
-    const existing=topics.find(t=>key(t.name)===key(name))
-    if(existing)return invalid(field,existing.active?'Esta categoria já existe.':'Esta categoria está inativa. Reative-a na lista.')
-    topics.unshift({name,active:true});field.value='';field.setCustomValidity('');draw();field.focus()
+    const nome=field.value.trim().replace(/\s+/g,' ')
+    if(!nome)return invalid(field,'Digite o nome da categoria.')
+    const existing=topics.find(t=>key(t.nome)===key(nome))
+    if(existing)return invalid(field,existing.ativa?'Esta categoria já existe.':'Esta categoria está inativa. Reative-a na lista.')
+    topics.unshift({nome,ativa:true});field.value='';field.setCustomValidity('');draw();field.focus()
     return true
    }
    panel.querySelector('.addTopic').onclick=addTopic
    field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addTopic()}}
    draw()
   }
-  formEvents(panel.querySelector('form'),f=>{
-   let next
+  if(!edita){desabilitar(form);return}
+  panel.querySelector('.reset').onclick=()=>settings(i)
+  formEvents(form,async f=>{
+   const v=n=>f[n].value.trim()
+   let depois
    if(i===1){
-    const days=f.reminders.value.split(',').map(x=>x.trim())
-    if(days.some(d=>!/^\d{1,3}$/.test(d)||+d<1||+d>365))return invalid(f.reminders,'Separe os dias de 1 a 365 por vírgula.')
-    next={days:+f.days.value,reminders:[...new Set(days.map(Number))].sort((a,b)=>b-a).join(', '),suspend:f.suspend.checked,dispute:f.dispute.checked}
+    const dias=G.listaDias(v('financeiro.avisos_dias'))
+    if(!dias)return invalid(f['financeiro.avisos_dias'],'Separe por vírgula até 10 números de 1 a 365.')
+    depois={financeiro:{carencia_dias:+v('financeiro.carencia_dias'),avisos_dias:dias,suspender_atraso:f['financeiro.suspender_atraso'].checked,suspender_contestacao:f['financeiro.suspender_contestacao'].checked}}
+    if(f['financeiro.migracao_dias_antes'])depois.financeiro.migracao_dias_antes=+v('financeiro.migracao_dias_antes')
+    if(f['cadastro.validade_sem_cobranca_meses'])depois.cadastro={validade_sem_cobranca_meses:+v('cadastro.validade_sem_cobranca_meses')}
    }
-   if(i===2)next={mail:mails.map((_,j)=>f['mail'+j].checked)}
+   if(i===2)depois={emails:Object.fromEntries(Object.keys(c.emails||{}).map(k=>[k,f['emails.'+k].checked]))}
    if(i===3){
+    if(!c.aulas?.categorias)return
     if(f.newTopic.value.trim()&&!addTopic())return
-    next={topics:topics.filter(t=>t.active).map(t=>t.name),inactiveTopics:topics.filter(t=>!t.active).map(t=>t.name)}
+    depois={aulas:{categorias:topics}}
    }
    if(i===4){
-    const phone=f.phone.value.replace(/\D/g,''),instagram=f.instagram.value.trim().replace(/^@/,'')
-    if(!/^\d{10,11}$/.test(phone))return invalid(f.phone,'Informe o DDD e o telefone.')
-    if(!/^[\w.]{1,30}$/.test(instagram)||instagram.includes('..')||instagram.endsWith('.'))return invalid(f.instagram,'Confira o usuário do Instagram.')
-    next={phone,instagram,target:+f.target.value}
+    const whatsapp=v('contato.whatsapp').replace(/\D/g,''),instagram=v('contato.instagram').replace(/^@/,'')
+    if(!/^\d{10,11}$/.test(whatsapp))return invalid(f['contato.whatsapp'],'Informe o DDD e o telefone.')
+    if(!/^[\w.]{1,30}$/.test(instagram))return invalid(f['contato.instagram'],'Use letras, números, _ e ponto, até 30 caracteres.')
+    depois={contato:{whatsapp,instagram,email:v('contato.email')},lgpd:{meta_dias:+v('lgpd.meta_dias')}}
    }
-   const describe=v=>[
-    '',
-    'Carência de '+v.days+' dias · Avisos em '+v.reminders+' dias · Suspensão por atraso '+(v.suspend?'ativa':'inativa')+' · Por contestação '+(v.dispute?'ativa':'inativa'),
-    mails.filter((_,j)=>v.mail[j]).join(', ')||'Todos desativados',
-    v.topics.join(', ')+(v.inactiveTopics?.length?' · Inativas — '+v.inactiveTopics.join(', '):''),
-    'WhatsApp •••• '+v.phone.slice(-4)+' · @'+v.instagram+' · Meta de '+v.target+' dias'
-   ][i]
-   commit(next,tabs[i],describe(c),describe({...c,...next}))
+   const mudou=G.mudancas(c,depois)
+   if(!Object.keys(mudou).length)return notice('Nenhuma alteração para salvar.')
+   await api.patch('/api/diretoria/configuracoes',mudou)
+   notice('Alterações salvas.')
+   if(abaAtual===i&&location.hash==='#administracao')await settings(i)
   })
  }
- const modules=['Associados','Solicitações','Dados sensíveis','Novidades','Calendário','Aulas','Benefícios','Galeria','Revista','Páginas','Financeiro','Contatos','Administração']
- const levels=['Sem acesso','Ver','Editar']
- const preset=['Presidente','Vice-Presidente','Diretora de Eventos','Diretora de Marketing e RP','Diretora de Educação','Diretora de Unidades','Diretora de Associados','Secretária','Diretora de Benefícios e RP'].map((name,i)=>{
-  const edits=[[],[],[4,7],[3,8,9],[5],[0],[0,1],[1,11],[6]][i]
-  return {name,permissions:modules.map((_,j)=>!i||edits.includes(j)?2:i===1&&![2,12].includes(j)||[0,4,5].includes(j)?1:0),invites:[]}
- })
- function roles(i=0){
-  const list=A.read('roles',preset),role=list[i],panel=split(list.map(x=>x.name),i,roles)
-  const save=(next,index,action,detail,before='',after='')=>{
-   if(!A.write('roles',next))return false
-   A.log('Cargos',action,detail,before,after);roles(index);notice('Cargo atualizado.');return true
-  }
-  function rename(create){
-   promptForm(create?'Novo cargo':'Renomear cargo',input('Nome do cargo','job',create?'':role.name,'required maxlength="54"'),create?'Criar cargo':'Salvar',f=>{
-    const name=f.job.value.trim()
-    if(!name||list.some((x,j)=>(create||i!==j)&&x.name.toLowerCase()===name.toLowerCase()))return invalid(f.job,'Informe um nome único.')
-    const next=structuredClone(list)
-    if(create)next.push({name,permissions:modules.map(()=>0),invites:[]});else next[i].name=name
-    return save(next,create?next.length-1:i,create?'Criou cargo':'Renomeou cargo',name,create?'':role.name,name)
+ async function modalidades(panel){
+  const r=await carregar(panel,()=>api.get('/api/diretoria/modalidades'),()=>settings(0))
+  if(!r)return
+  const lista=r.data
+  const prices='<div class="adprices"><div class="adprice adhead"><span>Modalidade</span><span>Anual</span><span>Recorrente</span><span>Documento</span><span></span></div>'+lista.map(m=>
+   `<div class="adprice"><b>${esc(m.nome)}${m.ativo?'':' <span class="adtag">Inativa</span>'}</b><span>${m.cobra?G.reais(m.precoAnual):'Sem cobrança'}</span><span>${m.cobra?'12 × '+G.reais(m.precoMensal):'—'}</span><span>${m.exigeDocumento?esc(m.documentos.map(d=>d.nome).join(', ')):'Sem anexo'}</span>${edita?button('Editar','edit'):'<span></span>'}</div>`).join('')+'</div>'
+  panel.innerHTML='<section><div class="adtop"><h2>'+tabs[0]+'</h2>'+(edita?button('＋ Nova modalidade','dark novaModalidade'):'')+'</div><div class="adform">'+prices
+   +hint('O preço novo vale para as próximas cobranças; o que já foi cobrado não muda. Cobrança e documentos não mudam enquanto houver solicitação em andamento na modalidade.')+(edita?'':soLeitura)+'</div></section>'
+  if(!edita)return
+  panel.querySelectorAll('.adprice .edit').forEach((b,j)=>{b.onclick=()=>modalidadeForm(lista[j]);b.setAttribute('aria-label','Editar '+lista[j].nome)})
+  panel.querySelector('.novaModalidade').onclick=()=>modalidadeForm(null)
+ }
+ async function modalidadeForm(m){
+  try{tipos??=(await api.get('/api/diretoria/tipos-documento')).data}catch(erro){notice(erro.message);return}
+  const docs=new Set((m?.documentos||[]).map(d=>d.slug))
+  const form=promptForm(m?'Editar '+m.nome:'Nova modalidade',
+   input('Nome','nome',m?.nome,'required maxlength="60"')
+   +toggle('Cobra anuidade','cobra',m?m.cobra:true)
+   +'<div class="adpair">'+input('Anuidade (R$)','precoAnual',G.valorCampo(m?.precoAnual),'inputmode="decimal"')+input('Parcela mensal (R$)','precoMensal',G.valorCampo(m?.precoMensal),'inputmode="decimal"')+'</div>'
+   +toggle('Exige documento','exigeDocumento',m?m.exigeDocumento:false)
+   +'<fieldset data-campo="documentos"><legend>Documentos aceitos</legend>'+tipos.map(t=>`<label class="adrow">${esc(t.nome)}<input type="checkbox" name="doc" value="${esc(t.slug)}" ${docs.has(t.slug)?'checked':''}></label>`).join('')+'</fieldset>'
+   +'<label>Itens que a diretoria confere (um por linha, até 10)<textarea name="checklist" rows="4" maxlength="1300">'+esc((m?.checklist||[]).join('\n'))+'</textarea></label>'
+   +toggle('Ativa (aparece no cadastro)','ativo',m?m.ativo:true)
+   +(m&&!m.emUso?button('Apagar modalidade','edit apagar'):''),
+   m?'Salvar modalidade':'Criar modalidade',async f=>{
+    const cobra=f.cobra.checked,exige=f.exigeDocumento.checked
+    const anual=G.centavos(f.precoAnual.value),mensal=G.centavos(f.precoMensal.value)
+    if(cobra&&!(anual>0))return invalid(f.precoAnual,'Informe um valor positivo, como 499,90.')
+    if(cobra&&!(mensal>0))return invalid(f.precoMensal,'Informe um valor positivo, como 49,90.')
+    const documentos=[...form.querySelectorAll('[name=doc]:checked')].map(x=>x.value)
+    if(exige&&!documentos.length){form.querySelector('[role=alert]').textContent='Escolha ao menos um documento.';form.querySelector('[name=doc]')?.focus();return false}
+    const checklist=G.linhas(f.checklist.value)
+    if(checklist.length>10||checklist.some(x=>x.length>120))return invalid(f.checklist,'Até 10 itens de até 120 caracteres.')
+    const dados={nome:f.nome.value.trim(),cobra,precoAnual:cobra?anual:0,precoMensal:cobra?mensal:0,exigeDocumento:exige,documentos:exige?documentos:[],checklist,ativo:f.ativo.checked}
+    if(m){
+     const antes={nome:m.nome,cobra:m.cobra,precoAnual:m.precoAnual,precoMensal:m.precoMensal,exigeDocumento:m.exigeDocumento,documentos:m.documentos.map(d=>d.slug),checklist:m.checklist,ativo:m.ativo}
+     const mudou=G.mudancas(antes,dados)
+     if(!Object.keys(mudou).length){notice('Nenhuma alteração para salvar.');return true}
+     await api.patch('/api/diretoria/modalidades/'+m.id,mudou)
+    }else await api.post('/api/diretoria/modalidades',dados)
+    settings(0);notice(m?'Modalidade atualizada.':'Modalidade criada.');return true
    })
+  const apagar=form.querySelector('.apagar')
+  if(apagar)apagar.onclick=async()=>{
+   if(!confirm('Apagar a modalidade '+m.nome+'? Ela não está em uso.'))return
+   try{await api.delete('/api/diretoria/modalidades/'+m.id);modal.close();settings(0);notice('Modalidade apagada.')}
+   catch(erro){form.querySelector('[role=alert]').textContent=erro.message}
   }
-  $('#adextra').innerHTML=button('＋ Novo cargo','dark')
-  $('#adextra button').onclick=()=>rename(true)
-  panel.innerHTML=`<section><div class="adtop"><h2>${esc(role.name)}</h2>${i?button('Renomear','edit'):'<span class="adtag">Acesso integral</span>'}</div>
-  <form class="adform"><div class="admatrix"><div class="adperm adhead"><span>Módulo</span>${levels.map(s=>'<span>'+s+'</span>').join('')}</div>
-  ${modules.map((m,j)=>'<div class="adperm"><span>'+m+'</span>'+levels.map((s,k)=>`<label><input type="radio" name="m${j}" value="${k}" aria-label="${m} · ${s}" ${role.permissions[j]===k?'checked':''} ${i?'':'disabled'}></label>`).join('')+'</div>').join('')}</div>
-  ${hint(i?'O perfil fica salvo para a futura integração com as contas da diretoria.':'O acesso da Presidência é protegido para evitar bloqueios do painel.')}${i?footer():''}</form></section>
-  <section><div class="adtop"><h2>Quem tem este cargo</h2>${button('＋ Preparar convite','invite')}</div>
-  ${i?'':'<div class="adrow">Pablo Inisio <span class="adtag">Conta atual</span></div>'}
-  ${role.invites.map(email=>'<div class="adrow"><span>'+esc(email)+' · Pendente</span>'+button('Remover','remove')+'</div>').join('')}
-  ${i&&!role.invites.length?'<p>Nenhuma pessoa vinculada.</p>':''}</section>`
-  if(i){
-   panel.querySelector('.edit').onclick=()=>rename(false)
+ }
+
+ // ---------- Cargos e convites ----------
+ const modules=Object.keys(G.MODULOS),levels=Object.keys(G.NIVEIS)
+ async function roles(i=0){
+  const r=await carregar($('#adbody'),()=>Promise.all([api.get('/api/diretoria/cargos'),api.get('/api/diretoria/convites')]),()=>roles(i))
+  if(!r)return
+  const list=r[0].data,convites=r[1].data,role=list[i]||list[0],panel=split(list.map(x=>x.nome),i,roles)
+  // O próprio cargo só a Presidência altera (a API recusa com 403).
+  const proprio=role.pessoas.some(p=>p.id===pessoa?.id),pode=edita&&!role.protegido&&!proprio
+  const pendentes=convites.filter(c=>c.cargo?.id===role.id)
+  panel.innerHTML=`<section><div class="adtop"><h2>${esc(role.nome)}</h2>${role.protegido?'<span class="adtag">Acesso integral</span>':pode?button('Renomear','edit'):''}</div>
+  <form class="adform"><div class="admatrix" role="group" aria-label="Permissões de ${esc(role.nome)}"><div class="adperm adhead"><span>Módulo</span>${levels.map(s=>'<span>'+G.NIVEIS[s]+'</span>').join('')}</div>
+  ${modules.map(m=>'<div class="adperm"><span>'+G.MODULOS[m]+'</span>'+levels.map(s=>`<label><input type="radio" name="${m}" value="${s}" aria-label="${G.MODULOS[m]} · ${G.NIVEIS[s]}" ${role.permissoes[m]===s?'checked':''} ${pode?'':'disabled'}></label>`).join('')+'</div>').join('')}</div>
+  ${hint(role.protegido?'O acesso da Presidência é protegido para evitar bloqueios do painel.':proprio&&edita?'Este é o seu cargo: só a Presidência altera as permissões e o nome dele.':'Quem tem este cargo passa a ver o painel com estas permissões no próximo carregamento da página.')}${pode?footer():edita?'':soLeitura}</form></section>
+  <section><div class="adtop"><h2>Quem tem este cargo</h2>${edita?button('＋ Convidar pessoa','invite'):''}</div>
+  ${role.pessoas.map(p=>'<div class="adrow"><span>'+esc(p.nome)+' · '+esc(p.email)+'</span>'+(p.id===pessoa?.id?'<span class="adtag">Conta atual</span>':'')+'</div>').join('')}
+  ${pendentes.map(c=>'<div class="adrow"><span>'+esc(c.email)+' · Convite pendente até '+fmt(c.expiraEm)+'</span>'+(edita?button('Cancelar convite','remove'):'')+'</div>').join('')}
+  ${!role.pessoas.length&&!pendentes.length?'<p>Nenhuma pessoa vinculada.</p>':''}</section>`
+  if(pode){
+   panel.querySelector('.edit').onclick=()=>promptForm('Renomear cargo',input('Nome do cargo','nome',role.nome,'required maxlength="54"'),'Salvar',async f=>{
+    const nome=f.nome.value.trim()
+    if(!nome)return invalid(f.nome,'Informe o nome.')
+    if(nome===role.nome)return true
+    await api.patch('/api/diretoria/cargos/'+role.id,{nome})
+    roles(i);notice('Cargo renomeado.');return true
+   })
    panel.querySelector('.reset').onclick=()=>roles(i)
-   formEvents(panel.querySelector('form'),f=>{
-    const permissions=modules.map((_,j)=>+f['m'+j].value)
-    const changed=modules.map((_,j)=>j).filter(j=>permissions[j]!==role.permissions[j])
-    if(!changed.length)return notice('Nenhuma alteração para salvar.')
-    const next=structuredClone(list);next[i].permissions=permissions
-    const describe=p=>changed.map(j=>modules[j]+': '+levels[p[j]]).join(' · ')
-    save(next,i,'Alterou permissões',role.name,describe(role.permissions),describe(permissions))
+   formEvents(panel.querySelector('form'),async f=>{
+    const permissoes=Object.fromEntries(modules.filter(m=>f[m].value!==role.permissoes[m]).map(m=>[m,f[m].value]))
+    if(!Object.keys(permissoes).length)return notice('Nenhuma alteração para salvar.')
+    await api.patch('/api/diretoria/cargos/'+role.id,{permissoes})
+    await roles(i);notice('Permissões atualizadas.')
    })
   }
-  panel.querySelector('.invite').onclick=()=>promptForm('Preparar convite',input('E-mail','address','','required type="email" maxlength="120"')+hint('O convite ficará pendente neste navegador. Nenhum e-mail será enviado ou acesso concedido.'),'Salvar convite',f=>{
-   const address=f.address.value.trim().toLowerCase()
-   if(list.some(x=>x.invites.includes(address)))return invalid(f.address,'Já existe um convite pendente.')
-   const next=structuredClone(list);next[i].invites.push(address)
-   return save(next,i,'Preparou convite',role.name)
+  if(!edita)return
+  panel.querySelector('.invite').onclick=()=>promptForm('Convidar para '+role.nome,input('E-mail','email','','required type="email" maxlength="120"')+hint('A pessoa recebe um link de uso único, válido por 72 horas, para criar a senha ou ligar o cargo à conta que já tem.'),'Enviar convite',async f=>{
+   await api.post('/api/diretoria/convites',{email:f.email.value.trim(),cargoId:role.id})
+   roles(i);notice('Convite enviado.');return true
   })
-  panel.querySelectorAll('.remove').forEach((b,j)=>b.onclick=()=>{
-   if(!confirm('Remover este convite pendente?'))return
-   const next=structuredClone(list);next[i].invites.splice(j,1);save(next,i,'Removeu convite',role.name)
+  panel.querySelectorAll('.remove').forEach((b,j)=>{
+   b.setAttribute('aria-label','Cancelar convite de '+pendentes[j].email)
+   b.onclick=async()=>{
+    if(!confirm('Cancelar o convite de '+pendentes[j].email+'?'))return
+    try{await api.delete('/api/diretoria/convites/'+pendentes[j].id);roles(i);notice('Convite cancelado.')}
+    catch(erro){notice(erro.message)}
+   }
   })
  }
+
+ // ---------- Registro de ações ----------
+ // Opções do filtro "Ação": as já registradas, sem repetir e em ordem (GET /api/diretoria/registro/acoes).
+ let acoes=[]
  function historyView(){
-  const events=A.read('events',[])
-  const select=(label,values)=>'<select aria-label="'+label+'"><option value="">'+label+'</option>'+[...new Set(values)].map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>'
+  const select=(label,options)=>'<select aria-label="'+label+'"><option value="">'+label+'</option>'+options.map(([v,s])=>'<option value="'+esc(v)+'">'+esc(s)+'</option>').join('')+'</select>'
   $('#adextra').innerHTML=button('↓ Exportar CSV')
   $('#adbody').innerHTML=`<div class="adfilters"><input type="search" placeholder="Buscar pessoa ou detalhe" aria-label="Buscar pessoa ou detalhe">
-   ${select('Módulo',events.map(x=>x.module))}${select('Ação',events.map(x=>x.action))}${select('Origem',['Diretoria','Associados','Sistema'])}${select('Todo o período',['Últimos 7 dias','Últimos 30 dias','Últimos 90 dias'])}${button('Limpar','edit')}</div>
-   <section id="adlines"></section><div id="adcompare"></div>`
+   ${select('Módulo',Object.entries(G.MODULOS))}<select aria-label="Ação"></select>${select('Origem',Object.entries(G.ORIGENS))}${select('Todo o período',[['7','Últimos 7 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']])}${button('Limpar','edit')}</div>
+   <p role="status" id="adstatus"></p><section id="adlines"></section><div class="adfoot" id="adpages"></div><div id="adcompare"></div>`
   const [q,m,a,s,d]=root.querySelectorAll('.adfilters input,.adfilters select')
+  function opcoesAcao(){
+   const atual=a.value
+   a.innerHTML='<option value="">Ação</option>'+acoes.map(x=>'<option>'+esc(x)+'</option>').join('')
+   a.value=atual
+  }
+  opcoesAcao()
+  api.get('/api/diretoria/registro/acoes').then(r=>{acoes=r.data;if(a.isConnected)opcoesAcao()},()=>{})
   const heads=['Quando','Quem','Módulo','Ação','Detalhe']
-  const row=x=>[fmt(x.time),x.who,x.module,x.action,x.detail]
   const cells=arr=>arr.map(v=>'<span>'+esc(v)+'</span>').join('')
-  function draw(){
-   const rows=events.filter(x=>(!m.value||m.value===x.module)&&(!a.value||a.value===x.action)&&(!s.value||s.value===x.source)&&(!d.value||Date.now()-x.time<86400000*[0,7,30,90][d.selectedIndex])&&row(x).join(' ').toLowerCase().includes(q.value.trim().toLowerCase()))
-   $('#adlines').innerHTML=rows.length?'<div class="adline adhead">'+cells(heads)+'</div>'+rows.map(x=>'<button class="adline">'+cells(row(x))+'</button>').join(''):'<h2>'+ (events.length?'Nenhum resultado':'Nenhuma ação registrada')+'</h2><p>O histórico local mostra as ações registradas a partir desta versão.</p>'
+  let page=1,pedido=0
+  const filtros=()=>({busca:q.value.trim(),modulo:m.value,acao:a.value,origem:s.value,de:G.inicioPeriodo(+d.value)})
+  async function draw(){
+   const meu=++pedido,lines=$('#adlines'),status=$('#adstatus')
+   lines.setAttribute('aria-busy','true');status.textContent='Carregando registro…'
+   let r
+   try{r=await api.get('/api/diretoria/registro'+G.consulta({...filtros(),page,per_page:50}))}
+   catch(erro){if(meu!==pedido)return;lines.removeAttribute('aria-busy');lines.innerHTML='';status.textContent=erro.message;return}
+   if(meu!==pedido||!lines.isConnected)return
+   lines.removeAttribute('aria-busy')
+   const rows=r.data
+   const filtrado=Object.values(filtros()).some(Boolean)
+   status.textContent=rows.length?G.faixa(r.meta):''
+   lines.innerHTML=rows.length?'<div class="adline adhead">'+cells(heads)+'</div>'+rows.map(x=>'<button class="adline">'+cells([fmt(x.quando),x.quem||G.ORIGENS[x.origem]||'',x.moduloNome||x.modulo,x.acao,x.detalhe||''])+'</button>').join(''):'<h2>'+(filtrado?'Nenhum resultado':'Nenhuma ação registrada')+'</h2><p>'+(filtrado?'Ajuste os filtros para continuar.':'As ações da diretoria, das associadas e do sistema aparecem aqui.')+'</p>'
    $('#adcompare').innerHTML=''
    root.querySelectorAll('button.adline').forEach((b,j)=>b.onclick=()=>{
     const x=rows[j]
     root.querySelectorAll('button.adline').forEach(v=>v.setAttribute('aria-pressed',b===v))
-    $('#adcompare').innerHTML='<section><div class="label">'+esc(x.module)+' · '+fmt(x.time)+'</div><h2>'+esc(x.action)+'</h2><p>'+esc(x.who)+' · '+esc(x.detail)+'</p>'+(x.before||x.after?'<div class="adpair">'+hint('Antes · '+esc(x.before||'—'))+hint('Depois · '+esc(x.after||'—'))+'</div>':'')+'</section>'
+    $('#adcompare').innerHTML='<section><div class="label">'+esc(x.moduloNome||x.modulo)+' · '+fmt(x.quando)+' · '+esc(G.ORIGENS[x.origem]||x.origem)+'</div><h2>'+esc(x.acao)+'</h2><p>'+esc(x.quem||'')+(x.detalhe?' · '+esc(x.detalhe):'')+'</p>'+(x.antes||x.depois?'<div class="adpair">'+hint('Antes · '+esc(G.descrever(x.antes)))+hint('Depois · '+esc(G.descrever(x.depois)))+'</div>':'')+'</section>'
     $('#adcompare').scrollIntoView({block:'nearest'})
    })
-   const exportBtn=$('#adextra button');exportBtn.disabled=!rows.length
-   exportBtn.onclick=()=>{
-    const csv=[[...heads,'Antes','Depois'],...rows.map(x=>[...row(x),x.before,x.after])].map(line=>line.map(v=>'"'+(/^\s*[=+@-]/.test(v)?"'":'')+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')
-    const link=document.createElement('a');link.download='registro-aspie.csv';link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500)
+   const pages=r.meta?.last_page||1
+   $('#adpages').innerHTML=pages>1?button('‹ Anteriores','prev')+'<span>'+page+' / '+pages+'</span>'+button('Próximas ›','next'):''
+   if(pages>1){
+    const [prev,next]=$('#adpages').querySelectorAll('button')
+    prev.disabled=page<=1;next.disabled=page>=pages
+    prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()}
    }
+   $('#adextra button').disabled=!rows.length
   }
-  for(const el of [q,m,a,s,d])el.oninput=draw
-  $('.adfilters button').onclick=()=>{for(const el of [q,m,a,s,d])el.value='';draw()}
+  const exportBtn=$('#adextra button')
+  exportBtn.onclick=async()=>{
+   exportBtn.disabled=true
+   try{await G.baixar('/api/diretoria/registro/exportar'+G.consulta(filtros()),'registro-aspie.csv');notice('Arquivo baixado.')}
+   catch(erro){notice(erro.message)}
+   finally{exportBtn.disabled=false}
+  }
+  let espera
+  q.oninput=()=>{clearTimeout(espera);espera=setTimeout(()=>{page=1;draw()},350)}
+  for(const el of [m,a,s,d])el.onchange=()=>{page=1;draw()}
+  $('.adfilters button').onclick=()=>{for(const el of [q,m,a,s,d])el.value='';page=1;draw()}
   draw()
  }
- function privacy(index=0){
-  const all=A.requests(),rows=all.filter(x=>[!x.result,!!x.result,x.type==='Cópia de dados',false][index])
-  $('#adbody').innerHTML='<div class="adfilters">'+['Abertos · '+A.open().length,'Concluídos','Cópias de dados','Consentimentos'].map((s,i)=>button(s,i===index?'dark':'')).join('')+'</div><div id="adrequests"></div>'
-  root.querySelectorAll('.adfilters button').forEach((b,i)=>b.onclick=()=>privacy(i))
-  $('#adrequests').innerHTML=rows.map(x=>`<section><div class="adtop"><div><div class="label">${esc(x.type)}</div><h2>${esc(x.name)}</h2></div><span class="adtag">${x.result?esc(x.result):'Meta interna · '+A.deadline(x)}</span></div><p>Solicitado em ${fmt(x.time)}</p>
-  ${x.result?hint(esc(x.reason||'Decisão registrada localmente em '+fmt(x.closed))):hint(x.type==='Exclusão de conta'?'Revise o cadastro, os documentos e as obrigações de retenção antes de decidir. Esta análise não apaga dados.':'Confirme a identidade do solicitante. Esta análise não gera nem envia arquivos.')+'<div class="adfoot">'+button('Recusar com justificativa','deny')+button('Aprovar pedido','dark approve')+'</div>'}</section>`).join('')||'<section><h2>'+(index===3?'Consentimentos':'Nenhum pedido nesta aba')+'</h2><p>'+(index===3?'Ainda não há aceites de termos registrados com versão e data.':'Os pedidos do associado aparecem aqui quando registrados neste navegador.')+'</p></section>'
-  root.querySelectorAll('#adrequests section').forEach((section,j)=>{
-   const x=rows[j];if(!x||x.result)return
-   function decide(yes){
-    promptForm(yes?'Aprovar pedido':'Recusar pedido',yes?input('Digite o nome completo de '+x.name,'confirmName','','required autocomplete="off"')+hint('Apenas a decisão ficará registrada. Nenhuma conta será removida.'):'<label>Justificativa<textarea name="reason" required maxlength="500"></textarea></label>',yes?'Confirmar aprovação':'Confirmar recusa',f=>{
-     if(yes&&f.confirmName.value.trim()!==x.name)return invalid(f.confirmName,'O nome precisa coincidir com o cadastro.')
-     if(!yes&&!f.reason.value.trim())return invalid(f.reason,'Escreva a justificativa.')
-     const next=A.requests(),r=next.find(v=>v.id===x.id)
-     if(!r||r.result){privacy();return true}
-     r.result=yes?'Aprovado':'Recusado';r.closed=Date.now();r.reason=yes?'':f.reason.value.trim()
-     if(!A.write('requests',next))return false
-     A.log('LGPD',yes?'Aprovou pedido':'Recusou pedido',r.type,'Em análise',r.result);count();render();privacy(index);notice('Decisão salva no histórico.');return true
-    })
-   }
-   section.querySelector('.deny').onclick=()=>decide(false)
-   section.querySelector('.approve').onclick=()=>decide(true)
+
+ // ---------- Pedidos LGPD ----------
+ const tiposLgpd={copia:'Cópia de dados',exclusao:'Exclusão de conta'}
+ const abasLgpd=[['aberto','Abertos'],['concluido','Concluídos'],['recusado','Recusados'],['aceites','Consentimentos']]
+ async function privacy(index=0){
+  const [situacao]=abasLgpd[index]
+  $('#adbody').innerHTML='<div class="adfilters">'+abasLgpd.map(([,s],i)=>button(s,i===index?'dark':'')).join('')+'</div><div id="adrequests"></div>'
+  root.querySelectorAll('.adfilters button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);b.onclick=()=>privacy(i)})
+  const alvo=$('#adrequests')
+  if(situacao==='aceites'){
+   const r=await carregar(alvo,()=>api.get('/api/diretoria/lgpd/aceites?per_page=100'),()=>privacy(index))
+   if(!r)return
+   alvo.innerHTML='<section><h2>Consentimentos</h2>'+(r.data.length?r.data.map(x=>'<div class="adrow"><span>'+esc(x.pessoa?.nome||'Conta anonimizada')+'</span><span>'+esc(x.tipo)+' · versão '+esc(x.versao)+' · '+fmt(x.aceitoEm)+'</span></div>').join('')+(r.meta?.total>r.data.length?'<p>Mostrando os '+r.data.length+' aceites mais recentes de '+r.meta.total+'.</p>':''):'<p>Ainda não há aceites de termos registrados.</p>')+'</section>'
+   return
+  }
+  const r=await carregar(alvo,()=>api.get('/api/diretoria/lgpd'+G.consulta({situacao,per_page:100})),()=>privacy(index))
+  if(!r)return
+  const rows=r.data
+  alvo.innerHTML=rows.map(x=>`<section><div class="adtop"><div><div class="label">${esc(tiposLgpd[x.tipo]||x.tipo)}</div><h2>${esc(x.pessoa?.nome)}${x.pessoa?.numero?' · ASPIE '+esc(aspieSessao.numeroFormatado(x.pessoa.numero)):''}</h2></div><span class="adtag">${x.situacao==='aberto'?'Prazo · '+G.dataBr(x.prazoEm)+(x.atrasado?' · atrasado':''):(x.situacao==='concluido'?'Concluído':'Recusado')+' em '+fmt(x.concluidoEm)}</span></div><p>Solicitado em ${fmt(x.criadoEm)}${x.decididoPor?' · decidido por '+esc(x.decididoPor):''}</p>
+  ${x.situacao!=='aberto'?(x.motivo?hint('Motivo · '+esc(x.motivo)):''):hint(x.tipo==='exclusao'?'Revise o cadastro e as obrigações de retenção antes de decidir. Concluir anonimiza nome, e-mail, CPF, contatos, documentos e arquivos da pessoa e bloqueia a conta; ficam o número, a modalidade, os aceites e os registros financeiros.':'Confirme a identidade do solicitante. Concluir gera a cópia dos dados agora, caso a geração automática tenha falhado.')+(edita?'<div class="adfoot">'+button('Recusar com justificativa','deny')+button(x.tipo==='exclusao'?'Anonimizar conta':'Gerar cópia agora','dark approve')+'</div>':'')}</section>`).join('')||'<section><h2>Nenhum pedido nesta aba</h2><p>Os pedidos das associadas aparecem aqui assim que forem feitos na área do associado.</p></section>'
+  if(!edita)return
+  alvo.querySelectorAll('section').forEach((section,j)=>{
+   const x=rows[j];if(!x||x.situacao!=='aberto')return
+   const depois=msg=>{privacy(index);count();atualizarPainel();notice(msg)}
+   section.querySelector('.deny').onclick=()=>promptForm('Recusar pedido','<label>Justificativa (a pessoa recebe este texto)<textarea name="motivo" required maxlength="1000"></textarea></label>','Confirmar recusa',async f=>{
+    if(!f.motivo.value.trim())return invalid(f.motivo,'Escreva a justificativa.')
+    await api.post('/api/diretoria/lgpd/'+x.id+'/recusar',{motivo:f.motivo.value.trim()})
+    depois('Pedido recusado.');return true
+   })
+   section.querySelector('.approve').onclick=()=>x.tipo==='exclusao'
+    ?promptForm('Anonimizar conta',input('Digite o nome completo de '+esc(x.pessoa?.nome),'nome','','required autocomplete="off"')+hint('Esta ação não pode ser desfeita.'),'Confirmar anonimização',async f=>{
+      if(f.nome.value.trim()!==x.pessoa?.nome)return invalid(f.nome,'O nome precisa ser igual ao do cadastro.')
+      await api.post('/api/diretoria/lgpd/'+x.id+'/concluir',{nome:f.nome.value.trim()})
+      depois('Conta anonimizada.');return true
+     })
+    :promptForm('Gerar cópia dos dados',hint('A cópia é gerada agora e a pessoa recebe o aviso para baixar.'),'Gerar cópia',async()=>{
+      await api.post('/api/diretoria/lgpd/'+x.id+'/concluir')
+      depois('Cópia gerada.');return true
+     })
   })
  }
  addEventListener('hashchange',route)
- addEventListener('storage',e=>{if(e.key==='aspie:admin:requests'){count();render();if(location.hash==='#lgpd')privacy()}})
+ count()
  route()
 }

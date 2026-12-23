@@ -1,12 +1,15 @@
+// Edições publicadas (/api/revista/edicoes) e favoritos e leitura da associada (/api/revista/preferencias).
 function setupMagazine({q,t}){
  const root=q('#magazine'),link=q('#magLink')
  link.onclick=()=>{if(mobile.matches)sidebar(false)}
- let issues=[]
- const catalog=aspiePress
+ let issues=[],carregando=true,falha=''
  const reader=document.createElement('dialog')
  reader.className='mag-reader'
  root.append(reader)
- const {add,btn,image,cover,read}=magazineReader(reader,(i,n)=>{prefs.last[i.id]=i.articles[n-1].id||n;save()},favorite)
+ // Onde parou: junta as viradas de página num só salvamento.
+ let leitura
+ const lembrar=(i,n)=>{prefs={...prefs,last:{...prefs.last,[i.id]:i.articles[n-1].id||n}};clearTimeout(leitura);leitura=setTimeout(save,2000)}
+ const {add,btn,image,cover,read}=magazineReader(reader,lembrar,favorite)
  const fold=q('#magFold'),menu=q('#magMenu')
  const paths=['#revista','#revista/edicoes','#revista/artigos','#revista/favoritos']
  const items=paths.map(path=>{
@@ -15,33 +18,54 @@ function setupMagazine({q,t}){
   return a
  })
  fold.onclick=()=>{menu.inert=!menu.inert;fold.setAttribute('aria-expanded',String(!menu.inert))}
- const key='aspie:000:revista:'+(magazineIssues.length?'real':'demo')
- const prefs=JSON.parse(localStorage.getItem(key)||'null')||{saved:[],last:{}}
- const save=()=>localStorage.setItem(key,JSON.stringify(prefs))
+ let prefs={saved:[],last:{}},salvo=prefs
+ const aviso=add(root,'p','mag-empty')
+ aviso.setAttribute('role','alert')
  const page=add(root,'div','mag-content')
+ const salvar=aspieConteudo.salvarEmFila(dados=>aspieApi.put('/api/revista/preferencias',dados).then(r=>r.data))
+ // Um PUT por vez com o estado mais novo; se falhar, volta ao último estado salvo e redesenha os corações.
+ async function save(){
+  clearTimeout(leitura);leitura=0
+  const r=await salvar(()=>prefs)
+  if(r.ok){
+   salvo=r.valor
+   if(r.ultimo){prefs=r.valor;aviso.textContent=''}
+   return
+  }
+  prefs=salvo;hearts()
+  const msg=t('Não foi possível salvar: ','Could not save: ','No se pudo guardar: ')+r.erro.message
+  aviso.textContent=msg
+  if(reader.open){const p=add(reader,'p','mag-empty',msg);p.setAttribute('role','alert')}
+ }
+ function hearts(){
+  root.querySelectorAll('.mag-heart[data-fav]').forEach(b=>{
+   const on=prefs.saved.includes(b.dataset.fav)
+   b.setAttribute('aria-pressed',on)
+   b.title=on?'Remover dos favoritos':'Adicionar aos favoritos'
+   b.setAttribute('aria-label',b.title)
+  })
+ }
  const storyKey=(i,n)=>i.id+':'+(i.articles[n-1].id||n)
  const href=i=>'#revista/'+encodeURIComponent(i.id)
  const stories=i=>i.articles||[]
  const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z"/></svg>'
- function favorite(el,id){
+ // A API guarda os ids em texto ("12"); a edição vem com id numérico.
+ function favorite(el,valor){
+  const id=String(valor)
   const b=btn(el,'mag-heart','',()=>{
-   prefs.saved=prefs.saved.includes(id)?prefs.saved.filter(x=>x!==id):[...prefs.saved,id]
-   save();sync()
+   prefs={...prefs,saved:prefs.saved.includes(id)?prefs.saved.filter(x=>x!==id):[...prefs.saved,id]}
+   save();hearts()
    if(location.hash===paths[3]&&!reader.open)render()
   })
   b.innerHTML=heart
-  function sync(){
-   const on=prefs.saved.includes(id)
-   b.setAttribute('aria-pressed',on)
-   b.title=on?'Remover dos favoritos':'Adicionar aos favoritos'
-   b.setAttribute('aria-label',b.title)
-  }
-  sync()
+  b.dataset.fav=id
+  hearts()
  }
  function openControl(el,i,n,cls,label){
   return btn(el,cls,label,()=>read(i,n))
  }
  reader.onclose=()=>{
+  if(leitura){clearTimeout(leitura);leitura=0;save()}
   reader.replaceChildren()
   if(!root.hidden)render()
  }
@@ -58,7 +82,7 @@ function setupMagazine({q,t}){
   add(copy,'p',null,i.description)
   add(copy,'small',null,[stories(i).length&&stories(i).length+' artigos',i.pages&&i.pages+' páginas'].filter(Boolean).join('  ·  '))
   const actions=add(copy,'div','mag-actions')
-  const resume=i.demo?stories(i).findIndex((a,j)=>String(a.id||j+1)===String(prefs.last[i.id]))+1:0
+  const resume=stories(i).findIndex((a,j)=>String(a.id||j+1)===String(prefs.last[i.id]))+1
   openControl(actions,i,resume,'mag-open',resume?'Continuar leitura →':t('Ler revista →','Read issue →','Leer revista →'))
   favorite(actions,i.id)
   if(resume)openControl(copy,i,0,'mag-reset','Ler desde o início')
@@ -127,6 +151,12 @@ function setupMagazine({q,t}){
    const a=add(nav,'a',null,label)
    a.href=paths[k];a.setAttribute('aria-current',view===k?'page':'false')
   }
+  if(carregando||falha){
+   const p=add(page,'p','mag-empty',carregando?'Carregando as edições…':falha)
+   p.setAttribute('role',carregando?'status':'alert')
+   if(falha)btn(page,'mag-open','Tentar de novo',()=>{sync();render()})
+   return
+  }
   if(!selected){add(page,'p','mag-empty','A próxima edição estará disponível em breve.');return}
   const all=issues.flatMap(i=>stories(i).map((a,j)=>({i,a,n:j+1})))
   if(!view){
@@ -136,27 +166,28 @@ function setupMagazine({q,t}){
   }else if(view===1)archive(issues,labels[1])
   else if(view===2)articles(all,labels[2])
   else{
-   const saved=issues.filter(i=>prefs.saved.includes(i.id))
+   const saved=issues.filter(i=>prefs.saved.includes(String(i.id)))
    const marked=all.filter(({i,n})=>prefs.saved.includes(storyKey(i,n)))
    archive(saved,'Revistas favoritas')
    articles(marked,'Artigos favoritos')
    if(!saved.length&&!marked.length)add(page,'p','mag-empty','Use o coração para guardar revistas e artigos aqui.')
   }
  }
- let revision=-1
  async function sync(){
-  const db=await catalog.load()
-  if(db.revision<=revision)return
-  revision=db.revision;issues=catalog.visible(db)
+  carregando=true;falha=''
+  try{
+   const [edicoes,preferencias]=await Promise.all([aspieApi.get('/api/revista/edicoes'),aspieApi.get('/api/revista/preferencias')])
+   issues=edicoes.data||[];prefs=salvo=preferencias.data||prefs
+  }catch(erro){falha=erro.message}
+  carregando=false
   if(!root.hidden&&!reader.open)render()
  }
  sync()
- catalog.listen(sync)
- addEventListener('pageshow',sync)
+ addEventListener('pageshow',e=>{if(e.persisted)sync()})
  q('#bell').addEventListener('click',()=>queueMicrotask(()=>{
   const notices=q('#notifications>p')
   notices.querySelectorAll('[data-issue]').forEach(a=>a.remove())
-  if(localStorage.getItem('aspie-demo-alert-10')!=='0'){
+  if(alertsControl.tipoAtivo('revistas')){
    for(const i of issues.filter(i=>i.announced).slice(0,3).reverse()){
     if(!notices.querySelector('a'))notices.replaceChildren()
     const a=document.createElement('a');a.href=href(i);a.dataset.issue=i.id

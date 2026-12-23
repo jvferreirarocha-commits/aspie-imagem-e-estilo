@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ASPIE | Associação dos Profissionais de Imagem e Estilo</title>
 <link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="publico.css?v=2">
 </head>
 <body>
 <header>
@@ -205,6 +206,13 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
     <span><small>Instagram</small>@aspie.br</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>
    </a>
+   <form class="pub-newsletter" id="form-newsletter" novalidate aria-labelledby="newsletter-titulo">
+    <h3 id="newsletter-titulo" data-t="newsletterTitulo">Receba a newsletter</h3>
+    <label for="newsletter-email" data-t="newsletterRotulo">Seu e-mail</label>
+    <div><input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="120" required><button type="submit" data-t="newsletterBotao">Inscrever</button></div>
+    <div class="pub-isca" aria-hidden="true"><label for="newsletter-site">Site</label><input id="newsletter-site" name="site" tabindex="-1" autocomplete="off"></div>
+    <p class="pub-retorno" role="status" aria-live="polite"></p>
+   </form>
   </div>
  </div>
  <div class="foot-end"><span>© ASPIE. Todos os direitos reservados.</span><span>Desenvolvido por Elevare</span></div>
@@ -215,13 +223,23 @@ Foi muito bom compartilhar e também aprender com todos! ✨✨✨</span></block
   <path fill="currentColor" stroke="none" d="M10 9.2c.5-.5 1-.5 1.8-.5.5 0 .7.2.9.7l1.5 3.5c.2.5 0 .8-.3 1.2l-1.2 1.4c-.2.2-.2.5 0 .8a12.2 12.2 0 0 0 5.5 4.8c.4.2.7.2 1-.2l1.6-2c.3-.4.6-.4 1-.2l3.2 1.5c.5.2.6.4.5 1-.2 2.4-2.5 3.8-4.8 3.5-3.2-.5-6.5-2.5-9-5.3-1.8-2-3.4-4.4-3.3-6.7.1-1.5.8-2.7 1.6-3.5Z"/>
  </svg>
 </a>
-<script src="./conteudo.js?v=99"></script>
-<script src="faq.js?v=78"></script>
-<script src="feedbacks.js?v=35"></script>
-<script src="./language.js?v=35"></script>
-<script src="script.js?v=99"></script>
-<script src="benefits.js?v=78"></script>
-<script src="events.js?v=99"></script>
-<script src="team.js?v=78"></script>
-<script src="trajectory.js?v=78"></script>
-<script src="./associacao.js?v=77"></script><script>siteContent.finish()</script></body></html>
+<dialog id="novidade-leitor" class="pub-leitor" aria-labelledby="novidade-leitor-titulo"></dialog>
+<dialog id="aviso-newsletter" class="pub-leitor" aria-labelledby="aviso-newsletter-titulo"></dialog>
+<script src="./conteudo.js?v=103"></script>
+<script>
+// As seções da home leem o conteúdo publicado (API) ao começar: os scripts só rodam depois dele, na ordem.
+// Se o conteúdo falhar, os scripts rodam do mesmo jeito, com o texto original.
+const iniciarHome=()=>{
+ const lista=['faq.js?v=78','feedbacks.js?v=35','./language.js?v=35','script.js?v=99','benefits.js?v=78','events.js?v=99','team.js?v=78','trajectory.js?v=78']
+ lista.forEach((src,i)=>{
+  const s=document.createElement('script');s.src=src;s.async=false
+  if(i===lista.length-1)s.onload=s.onerror=()=>siteContent.finish()
+  document.body.append(s)
+ })
+}
+siteContent.carregar().then(iniciarHome,iniciarHome)
+</script>
+<script src="./api.js?v=3"></script>
+<script src="./publico.js?v=4"></script>
+<script src="./site-publico.js?v=7"></script>
+<script src="./cookies.js?v=1"></script></body></html>

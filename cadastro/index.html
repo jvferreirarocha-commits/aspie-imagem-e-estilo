@@ -3,51 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src https://viacep.com.br; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'self' https://viacep.com.br; base-uri 'none'">
 <title>Cadastro | ASPIE</title>
-<link rel="stylesheet" href="../login/login.css?v=97">
-<!-- A validação de cupom é carregada após o formulário. -->
-<script defer src="../login/forms.js"></script>
-<script defer src="../cupons.js?v=76"></script>
-<link rel="stylesheet" href="../endereco.css?v=54">
-<script defer src="../endereco.js?v=54"></script>
+<link rel="stylesheet" href="../login/login.css?v=98">
+<link rel="stylesheet" href="../endereco.css?v=55">
+<link rel="stylesheet" href="cadastro.css?v=2">
+<script defer src="../api.js?v=3"></script>
+<script defer src="../cpf.js?v=1"></script>
+<script defer src="../sessao.js?v=6"></script>
+<script defer src="../login/forms.js?v=3"></script>
+<script defer src="../cookies.js?v=1"></script>
+<script defer src="../cupons.js?v=79"></script>
+<script defer src="../endereco.js?v=56"></script>
+<script defer src="solicitacao.js?v=5"></script>
 </head>
 <body class="form-page cadastro">
 <main>
 <section aria-labelledby="title">
 <a class="back" href="../login/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Voltar ao login</span></a>
 <div class="access">
-<h1 id="title">Cadastro</h1>
+<h1 id="title" tabindex="-1">Cadastro</h1>
 <p class="lead">Preencha seus dados para solicitar sua associação.</p>
-<form autocomplete="off" method="post">
+<p id="carregando" role="status" aria-live="polite" lang="pt-BR">Carregando…</p>
+<form autocomplete="off" method="post" hidden>
 <div class="pair">
-<div><label for="first">Nome</label><input id="first" required placeholder="Seu nome" pattern=".*\S.*"></div>
-<div><label for="last">Sobrenome</label><input id="last" required placeholder="Seu sobrenome" pattern=".*\S.*"></div>
+<div><label for="first">Nome</label><input id="first" name="nome" required maxlength="60" placeholder="Seu nome" pattern=".*\S.*" autocomplete="given-name"></div>
+<div><label for="last">Sobrenome</label><input id="last" name="sobrenome" required maxlength="80" placeholder="Seu sobrenome" pattern=".*\S.*" autocomplete="family-name"></div>
 </div>
 <div class="pair">
-<div><label for="cpf">CPF</label><input id="cpf" inputmode="numeric" required placeholder="000.000.000-00" maxlength="14" pattern="[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}"></div>
-<div><label for="phone">Telefone</label><input type="tel" id="phone" required placeholder="(00) 00000-0000" maxlength="15"></div>
+<div><label for="cpf">CPF</label><input id="cpf" name="cpf" inputmode="numeric" required placeholder="000.000.000-00" maxlength="14" pattern="[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}"></div>
+<div><label for="phone">Telefone</label><input type="tel" id="phone" name="telefone" required placeholder="(00) 00000-0000" maxlength="15" autocomplete="tel-national"></div>
 </div>
-<div><label for="email">E-mail</label><input id="email" type="email" required placeholder="seu@email.com"></div>
+<div><label for="email">E-mail</label><input id="email" name="email" type="email" required maxlength="120" placeholder="seu@email.com" autocomplete="email"></div>
 <div id="joinAddress"></div>
 <div><label for="member">Modalidade de associação</label>
-<select id="member" required aria-controls="attachment">
+<select id="member" name="modalidade" required aria-describedby="attachment">
 <option value="" disabled selected>Selecione uma modalidade</option>
-<option value="full">Membro Efetivo</option><option value="student">Membro Estudante</option>
-<option value="affiliate">Membro Afiliado</option><option value="honorary">Membro Honorário</option>
-</select></div>
-<div id="attachment" hidden>
-<label for="file" id="proof"></label>
-<div class="upload"><input id="file" type="file" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span id="filename"></span></div>
-</div>
+</select>
+<p class="hint" id="attachment" lang="pt-BR" hidden></p></div>
+<div id="planField"><label for="plan">Forma de pagamento</label>
+<select id="plan" name="plano" required aria-describedby="planPrice"></select>
+<p class="hint" id="planPrice" aria-live="polite" lang="pt-BR"></p></div>
+<div id="couponField"><label for="coupon">Cupom de desconto (opcional)</label><input id="coupon" name="cupom" maxlength="30" autocomplete="off" placeholder="Digite o código" aria-describedby="couponHint"><small id="couponHint" role="status" lang="pt-BR"></small></div>
 <div><label for="password">Criar senha</label><div class="password">
-<input id="password" type="password" placeholder="Crie sua senha" required aria-describedby="error">
+<input id="password" name="senha" type="password" placeholder="Crie sua senha" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="passwordHint error">
 <button type="button" id="show" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m4 4 16 16"/></svg></button>
 </div>
+<p class="hint" id="passwordHint">Mínimo de 8 caracteres, com letra e número.</p>
 </div>
-<div id="error" role="status"></div>
+<div class="terms">
+<details id="termsText"><summary>Ler os termos de uso e a política de privacidade</summary><div lang="pt-BR"></div></details>
+<label class="remember" for="terms"><input type="checkbox" id="terms" name="aceiteTermos" required><span>Li e aceito os termos de uso e a política de privacidade.</span></label>
+</div>
+<div id="error" role="status" lang="pt-BR"></div>
 <button class="submit" type="submit">Cadastrar-se</button>
 </form>
+<div id="request" hidden></div>
+<p id="requestStatus" class="hint" role="status" lang="pt-BR"></p>
 </div>
 </section>
 <aside>

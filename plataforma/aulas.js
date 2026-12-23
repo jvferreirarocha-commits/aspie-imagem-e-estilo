@@ -1,19 +1,58 @@
+// Catálogo, progresso, favoritas, presença, dúvidas e materiais vêm da API (/api/aulas, docs/api/aulas.md).
 function setupSchool({q,t,key,calendar}){
  const root=q('#school'),link=q('#classLink')
-
- const prefix='aspie:000:aulas:1'
- const read=()=>JSON.parse(localStorage.getItem(prefix)||'null')||{}
- let data=read(),filter=0,query='',criteria={},timer,active,tab=0
- const state=c=>data[c.id]||={}
- function save(){localStorage.setItem(prefix,JSON.stringify(data))}
+ const lessonTime=c=>c.start.slice(11,16).replace(':','h')
+ const lessonEnd=c=>Date.parse(c.start)+(Number(c.minutes)||60)*60000
+ let filter=0,query='',criteria={},timer,active,tab=0
+ let courses=[],carregando=true,falha=''
+ const state=c=>c.meuEstado
  const escape=s=>String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
- const courses=catalogoAulas.map(c=>({...c,date:new Date(c.start),recording:c.video?'local':c.recording}))
+ const safeUrl=s=>{try{const u=new URL(s,location.href);return (u.protocol==='https:'||u.origin===location.origin)&&!u.username&&!u.password?u.href:''}catch{return ''}}
+ // Fora da tela de aulas (ex.: "Confirmar presença" no calendário) o #ls-msg não existe: usa um aviso fixo na página.
+ const avisoGeral=document.createElement('div')
+ avisoGeral.setAttribute('role','status')
+ document.body.append(avisoGeral)
+ function avisar(texto){
+  const msg=q('#ls-msg')||avisoGeral
+  if(msg===avisoGeral)avisoGeral.style.cssText=texto?'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;max-width:min(90vw,480px);padding:12px 18px;border-radius:12px;background:#071e41;color:#fff':''
+  msg.textContent=texto
+  clearTimeout(avisar.timer);avisar.timer=setTimeout(()=>{msg.textContent='';if(msg===avisoGeral)avisoGeral.style.cssText=''},4000)
+ }
+ // As capas são links assinados de 60 min: a lista é renovada em segundo plano antes disso.
+ let carregadaEm=0
+ async function carregar(renovar=false){
+  if(!renovar){carregando=true;falha=''}
+  try{
+   const novas=(await aspieConteudo.lista('/api/aulas?per_page=100')).map(aspieConteudo.aula)
+   // A aula aberta continua o mesmo objeto, para não perder o estado da tela nem o player.
+   courses=novas.map(n=>active&&String(n.id)===String(active.id)?active:n)
+   carregadaEm=Date.now();falha=''
+  }catch(erro){
+   if(renovar)return // a lista antiga continua na tela; tenta de novo no próximo ciclo
+   falha=erro.message||'Não foi possível carregar as aulas.'
+  }
+  carregando=false
+  calendar()
+  if(!/^#aulas(\/|$)/.test(location.hash))return
+  if(!renovar)route()
+  else if(!active&&q('#ls-list'))list()
+ }
+ const renovarSeVelha=()=>{if(!document.hidden&&!carregando&&Date.now()-carregadaEm>45*60000)carregar(true)}
+ setInterval(renovarSeVelha,60000)
+ document.addEventListener('visibilitychange',renovarSeVelha)
+ // Troca a aula da lista pela versão nova da API (estado e links temporários).
+ function atualizar(c,dados){
+  const nova=aspieConteudo.aula(dados)
+  courses=courses.map(x=>x.id===c.id?nova:x)
+  if(active?.id===c.id)active=nova
+  return nova
+ }
  const days=d=>courses.filter(c=>key(c.date)===key(d)).sort((a,b)=>a.date-b.date)
  const notices=q('#notifications>p')
  const emptyNotice=notices.textContent
  function lessonNotices(){
-  const alerts=courses.filter(c=>c.announced&&c.alerts?.[0]).sort((a,b)=>b.announced-a.announced)
-  if(!alerts.length||localStorage.getItem('aspie-demo-alert-00')==='0'){notices.textContent=emptyNotice;return}
+  const alerts=courses.filter(c=>c.announced).sort((a,b)=>b.announced-a.announced)
+  if(!alerts.length||!alertsControl.tipoAtivo('aulas')){notices.textContent=emptyNotice;return}
   notices.replaceChildren()
   for(const c of alerts.slice(0,4)){
    const a=document.createElement('a')
@@ -34,12 +73,32 @@ function setupSchool({q,t,key,calendar}){
  const heart=icon('M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z'),check=icon('M4 12l5 5L20 6')
  const fav=c=>`<button class="ls-heart" data-love="${c.id}" aria-label="Favoritar ${escape(c.title)}" aria-pressed="${!!state(c).love}">${heart}</button>`
  const rsvp=c=>`<button class="ls-rsvp" data-presence="${c.id}" aria-pressed="${!!state(c).yes}">${state(c).yes?check+'Presença confirmada':'Confirmar presença'}</button>`
- function confirmClass(c){
-  if(state(c).yes&&!confirm('Cancelar sua confirmação de presença?'))return
-  state(c).yes=!state(c).yes;save();calendar()
-  root.querySelectorAll(`[data-presence="${c.id}"]`).forEach(b=>{b.outerHTML=rsvp(c)})
-  const msg=q('#ls-msg')
-  if(msg){msg.textContent=state(c).yes?'Presença confirmada na demonstração.':'Confirmação cancelada.';setTimeout(()=>msg.textContent='',3000)}
+ async function confirmClass(c){
+  const ativo=!state(c).yes
+  if(!ativo&&!confirm('Cancelar sua confirmação de presença?'))return
+  try{
+   const r=await aspieApi.put('/api/aulas/'+c.id+'/presenca',{ativo})
+   c.meuEstado={...c.meuEstado,...r.data}
+  }catch(erro){avisar(erro.message);return}
+  // Atualiza os botões no lugar, sem trocar o elemento focado; o calendário é redesenhado e o foco volta ao botão dele.
+  const foco=document.activeElement?.closest?.('[data-presence]'),noCalendario=foco&&!root.contains(foco)
+  calendar()
+  root.querySelectorAll(`[data-presence="${c.id}"]`).forEach(b=>{b.setAttribute('aria-pressed',!!state(c).yes);b.innerHTML=state(c).yes?check+'Presença confirmada':'Confirmar presença'})
+  if(noCalendario)[...document.querySelectorAll(`[data-presence="${c.id}"]`)].find(b=>!root.contains(b))?.focus()
+  avisar(state(c).yes?'Presença confirmada.':'Confirmação cancelada.')
+ }
+ async function favoritar(c){
+  const ativo=!state(c).love
+  try{
+   const r=await aspieApi.put('/api/aulas/'+c.id+'/favorita',{ativo})
+   c.meuEstado={...c.meuEstado,...r.data}
+  }catch(erro){avisar(erro.message);return}
+  if(!active&&filter===3){
+   list()
+   // Na aba Favoritas o cartão some: o foco vai para o coração que ficou ou para a própria aba.
+   ;(root.querySelector(`[data-love="${c.id}"]`)||root.querySelector('[data-tab="3"]'))?.focus()
+  }else root.querySelectorAll(`[data-love="${c.id}"]`).forEach(x=>x.setAttribute('aria-pressed',state(c).love))
+  avisar(state(c).love?'Aula adicionada às favoritas.':'Aula removida das favoritas.')
  }
  function calendarRow(c,parent){
   const row=document.createElement('div')
@@ -81,10 +140,12 @@ function setupSchool({q,t,key,calendar}){
   if(item.hash===location.hash){e.preventDefault();route();q('main').scrollTop=0}
  }
  const pills=(items,n)=>`<div class="ls-tabs">${items.map((s,i)=>`<button data-tab="${i}" aria-pressed="${i===n}">${s}</button>`).join('')}</div>`
+ const bloqueio=c=>`<div class="ls-recording"><div><span class="eyebrow">Conteúdo exclusivo</span><h2>${escape(c.title)}</h2><p>Esta aula está disponível para associadas com a anuidade em dia. Regularize seu pagamento para assistir e baixar os materiais.</p></div><img alt="" src="${escape(c.img)}"></div>`
  function recording(c){
-  if(c.video)return '<video controls playsinline controlslist="nodownload" style="width:100%;max-height:65vh;background:#071e41;border-radius:20px"></video>'
+  if(!c.liberada||c.recording==='bloqueada')return bloqueio(c)
+  if(c.video)return '<div class="ls-player"><video controls playsinline controlslist="nodownload" preload="metadata" aria-label="Vídeo da aula '+escape(c.title)+'" style="width:100%;max-height:65vh;background:#071e41;border-radius:20px"></video><p role="status" aria-live="polite">Carregando o vídeo…</p></div>'
   return `<div class="ls-recording"><div><span class="eyebrow">Aula gravada · ${escape(c.duration)}</span><h2>${escape(c.title)}</h2><p>${escape(c.desc)}</p>
-  <a href="${escape(c.recording)}" target="_blank" rel="noopener noreferrer">${icon('M7 4v16l13-8z')} Assistir no Zoom ↗</a>
+  <a href="${escape(safeUrl(c.recording))}" target="_blank" rel="noopener noreferrer">${icon('M7 4v16l13-8z')} Assistir no Zoom ↗</a>
   <small>Se o Zoom solicitar um código, use o enviado pela ASPIE.</small></div><img alt="ASPIE" src="${escape(c.img)}"></div>`
  }
  function card(c){
@@ -99,7 +160,7 @@ function setupSchool({q,t,key,calendar}){
  }
  function hero(c){
   const live=Date.now()>=c.date
-  return `<div class="ls-hero"><img src="${escape(c.img)}" alt=""><div class="ls-copy"><div class="eyebrow"><i></i>${live?'Ao vivo':'Próxima aula ao vivo'}</div><h2><a href="#aulas/${c.id}">${escape(c.title)}</a></h2><p>Com ${escape(c.name)}</p><p>${escape(c.desc)}</p><div class="ls-date">${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18')}${date(c)} &nbsp; · &nbsp; ${lessonTime(c)} (Brasília)</div><div class="ls-actions">${live?c.url?`<a target="_blank" rel="noopener noreferrer" href="${escape(c.url)}">Entrar na aula</a>`:'Link de transmissão indisponível':rsvp(c)}${active?'':`<a href="#aulas/${c.id}">Ver aula →</a>`}</div></div>${live?'':'<div class="ls-clock"></div>'}</div>`
+  return `<div class="ls-hero"><img src="${escape(c.img)}" alt=""><div class="ls-copy"><div class="eyebrow"><i></i>${live?'Ao vivo':'Próxima aula ao vivo'}</div><h2><a href="#aulas/${c.id}">${escape(c.title)}</a></h2><p>Com ${escape(c.name)}</p><p>${escape(c.desc)}</p><div class="ls-date">${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18')}${date(c)} &nbsp; · &nbsp; ${lessonTime(c)} (Brasília)</div><div class="ls-actions">${live?safeUrl(c.url)?`<a target="_blank" rel="noopener noreferrer" href="${escape(safeUrl(c.url))}">Entrar na aula</a>`:c.liberada?'Link de transmissão indisponível':'Aula exclusiva para associadas em dia':rsvp(c)}${active?'':`<a href="#aulas/${c.id}">Ver aula →</a>`}</div></div>${live?'':'<div class="ls-clock"></div>'}</div>`
  }
  function tick(){
   const c=active||next()[0],el=root.querySelector('.ls-clock')
@@ -110,12 +171,13 @@ function setupSchool({q,t,key,calendar}){
   if(m<=0){route();return}
   el.innerHTML=[Math.floor(m/1440),Math.floor(m/60)%24,m%60].map((v,i)=>`<span>${String(v).padStart(2,'0')}<small>${['dias','horas','min'][i]}</small></span>`).join('')
  }
- const attachments=c=>[...(c.pdf?[c.pdf]:[]),...(c.files||[])]
+ const attachments=c=>c.files||[]
  const fileCount=c=>Number(!!c.material)+attachments(c).length
  const hasFile=c=>fileCount(c)>0
  function resources(c){
   if(!hasFile(c))return '<span class="ls-pending">Sem material publicado</span>'
-  const pdf=attachments(c).map((file,i)=>`<button class="ls-asset" data-pdf="${c.id}" data-index="${i}">↓ Baixar ${escape(file.name)}</button>`).join('')
+  if(!c.liberada)return '<span class="ls-pending">Materiais exclusivos para associadas em dia</span>'
+  const pdf=attachments(c).map(file=>`<button class="ls-asset" data-lesson="${c.id}" data-file="${file.id}">↓ Baixar ${escape(file.name)}</button>`).join('')
   if(!c.material)return pdf
   const file=[c.title,c.desc,...c.steps.map((s,i)=>`${i+1}. ${s}`),'Minhas anotações'].join('\n\n')
   return pdf+`<details class="ls-file"><summary>${icon('M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h5')}Ver notas ${icon('M6 9l6 6 6-6')}</summary>
@@ -146,6 +208,86 @@ function setupSchool({q,t,key,calendar}){
   q('#ls-list').innerHTML=(compact?'':(upcoming.length?hero(upcoming[0]):'')+section('Continue assistindo',past.filter(c=>state(c).pos&&!state(c).done),true)+section('Próximas aulas',upcoming,true))+section(compact?query?'Resultados':tabs[filter]:'Biblioteca de aulas',arr,false,controls)
   tick()
  }
+ // O link do material vale 10 minutos: pede a aula de novo na hora de baixar.
+ async function baixar(c,arquivo){
+  try{
+   const r=await aspieApi.get('/api/aulas/'+c.id)
+   const f=atualizar(c,r.data).files.find(f=>String(f.id)===arquivo)
+   if(!f?.url)throw new Error('Este material não está mais disponível.')
+   const a=document.createElement('a');a.href=f.url;a.download=f.name;a.click()
+  }catch(erro){avisar(erro.message)}
+ }
+ // Vídeo do Mux por HLS nativo, com o token assinado da API. Grava o progresso e impede pular o que não foi assistido.
+ let sairDoPlayer=null
+ addEventListener('pagehide',()=>sairDoPlayer?.())
+ async function player(c){
+  const box=q('#ls-watch .ls-player')
+  if(!box)return
+  const video=box.querySelector('video'),status=box.querySelector('[role=status]')
+  let dados
+  try{dados=(await aspieApi.get('/api/aulas/'+c.id+'/player')).data}
+  catch(erro){video.hidden=true;status.textContent=erro.message;return}
+  if(!video.isConnected)return
+  // shortcut: só HLS nativo (Safari, iPhone, iPad e Chrome do Android); hls.js ou <mux-player> exigem dependência nova. Decidir antes do go-live.
+  if(!video.canPlayType('application/vnd.apple.mpegurl')){
+   video.hidden=true
+   status.textContent='Este navegador não reproduz o vídeo da aula. Abra a plataforma no Safari (Mac, iPhone ou iPad) ou no Chrome do celular Android.'
+   return
+  }
+  let estado={...dados},ultimo=Date.now(),enviando=false,tentativas=0
+  function fonte(d){
+   const id=encodeURIComponent(d.playbackId)
+   video.poster='https://image.mux.com/'+id+'/thumbnail.webp?token='+encodeURIComponent(d.tokens.thumbnail)
+   video.src='https://stream.mux.com/'+id+'.m3u8?token='+encodeURIComponent(d.tokens.video)
+  }
+  fonte(dados)
+  status.textContent=''
+  // Token vencido ou rede caída: pede um token novo e volta ao mesmo ponto (até 2 vezes seguidas).
+  video.addEventListener('error',async()=>{
+   if(tentativas++>=2){status.textContent='Não foi possível reproduzir o vídeo. Recarregue a página para tentar de novo.';return}
+   status.textContent='O vídeo parou. Carregando de novo…'
+   const pos=video.currentTime||estado.pos||0
+   try{
+    const d=(await aspieApi.get('/api/aulas/'+c.id+'/player')).data
+    if(!video.isConnected)return
+    video.addEventListener('loadedmetadata',()=>{video.currentTime=pos;status.textContent=''},{once:true})
+    fonte(d)
+   }catch(erro){status.textContent=erro.message}
+  })
+  video.addEventListener('playing',()=>{tentativas=0})
+  video.addEventListener('loadedmetadata',()=>{if(estado.pos&&estado.pos<video.duration-5)video.currentTime=estado.pos},{once:true})
+  async function enviar(){
+   if(enviando||!video.currentTime)return
+   enviando=true;ultimo=Date.now()
+   try{
+    const r=await aspieApi.post('/api/aulas/'+c.id+'/progresso',{posicao:Math.floor(video.currentTime)})
+    estado={...estado,...r.data};c.meuEstado={...c.meuEstado,...r.data}
+   }catch(erro){
+    if(erro.status===422&&Number.isFinite(erro.corpo?.maiorPos)){
+     estado.maiorPos=erro.corpo.maiorPos;video.currentTime=erro.corpo.maiorPos
+    }
+    status.textContent=erro.message
+   }finally{enviando=false}
+  }
+  // Ao fechar ou trocar de aba no meio da aula, o pause não chega a rodar: manda a posição com keepalive.
+  sairDoPlayer=()=>{
+   if(!video.currentTime||video.paused)return
+   const posicao=Math.floor(video.currentTime)
+   c.meuEstado={...c.meuEstado,pos:posicao}
+   fetch('/api/aulas/'+c.id+'/progresso',{method:'POST',keepalive:true,credentials:'same-origin',
+    headers:{Accept:'application/json','Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':aspieApi.lerCookie(document.cookie,'XSRF-TOKEN')||''},
+    body:JSON.stringify({posicao})}).catch(()=>{}) // a página está saindo: não há onde mostrar o erro
+  }
+  video.addEventListener('timeupdate',()=>{if(!video.paused&&Date.now()-ultimo>=10000)enviar()})
+  video.addEventListener('pause',enviar)
+  video.addEventListener('ended',enviar)
+  video.addEventListener('seeking',()=>{
+   const ok=aspieConteudo.posicaoPermitida(video.currentTime,estado)
+   if(ok===video.currentTime)return
+   video.currentTime=ok
+   status.textContent='Você pode avançar só até o trecho já assistido.'
+  })
+ }
  function overview(){
   root.innerHTML=`<div class="ls-row"><div><span class="eyebrow">Área do associado</span><h1>Aulas</h1></div><label class="ls-search">${icon('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6')}<input type="search" aria-label="Pesquisar aulas ou palestrantes" placeholder="Pesquisar aulas ou palestrantes"></label></div>${pills(tabs,filter)}<div id="ls-list"></div>`
   const input=root.querySelector('input')
@@ -156,7 +298,7 @@ function setupSchool({q,t,key,calendar}){
   root.innerHTML=`<a class="ls-back" href="${paths[filter]}">← Voltar para aulas</a><div class="ls-row"><h1>${escape(c.title)}</h1>${fav(c)}</div><p>${escape(c.name)} &nbsp; · &nbsp; ${date(c)} &nbsp; · &nbsp; ${c.recording?escape(c.duration)+(c.video?'':' · Zoom'):lessonTime(c)+' · Brasília'}</p>${pills(['Aula','Sobre a aula','Materiais'+(hasFile(c)?' ('+fileCount(c)+')':''),'Minhas dúvidas'],tab)}
   <div id="ls-watch">${c.recording?recording(c):next().includes(c)?hero(c):'<p>A gravação estará disponível em breve.</p>'}</div>
   <div id="ls-panel"></div>${section('Você também pode gostar',courses.filter(x=>x.cat===c.cat&&x!==c).slice(0,4))}`
-  if(c.video)openLessonFile(c.video,q('#ls-watch video'))
+  if(c.video&&c.liberada)player(c)
   panel(c);tick()
  }
  function panel(c){
@@ -169,30 +311,31 @@ function setupSchool({q,t,key,calendar}){
   if(tab===1)box.innerHTML=`<span class="eyebrow">${escape(c.cat)}</span><h2>${escape(c.name)}</h2><p>${escape(c.desc)}</p>${c.material?steps:""}<p>${escape(c.bio)}</p>`
   if(tab===2)box.innerHTML='<h2>Materiais da aula</h2><div class="ls-material ls-single">'+resources(c)+'</div>'
   if(tab===3){
-   box.innerHTML=`<h2>Minhas dúvidas</h2><p>Converse com a diretoria sobre esta aula.</p><div id="ls-history"></div><form><textarea maxlength="2000" required placeholder="Escreva sua dúvida sobre esta aula…" aria-label="Sua dúvida"></textarea><div class="ls-actions"><button class="ls-rsvp">Enviar mensagem</button><button type="button" id="ls-chat">Ver conversa</button><button type="button" id="ls-draft">Salvar rascunho</button></div><p role="status"></p></form>`
-   const field=box.querySelector('textarea'),topic='aula:'+c.id
-   q('#ls-chat').onclick=()=>aspieChat.open('000:'+topic,c.title)
-   box.querySelector('form').onsubmit=e=>{
+   box.innerHTML=`<h2>Minhas dúvidas</h2><p>Envie sua dúvida sobre esta aula. A resposta da diretoria aparece aqui.</p><div id="ls-history" aria-live="polite"><p>Carregando suas dúvidas…</p></div><form><textarea maxlength="2000" required placeholder="Escreva sua dúvida sobre esta aula…" aria-label="Sua dúvida"></textarea><div class="ls-actions"><button class="ls-rsvp">Enviar dúvida</button></div><p role="status"></p></form>`
+   const field=box.querySelector('textarea'),status=box.querySelector('[role=status]'),history=q('#ls-history')
+   const quando=d=>new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})
+   function mostrar(lista){
+    history.replaceChildren()
+    if(!lista.length){history.innerHTML='<p>Você ainda não enviou dúvidas sobre esta aula.</p>';return}
+    for(const d of lista){
+     const pergunta=document.createElement('p'),resposta=document.createElement('p')
+     pergunta.className='ls-bubble';pergunta.textContent=d.texto
+     const data=document.createElement('small');data.textContent=' · '+quando(d.criadaEm);pergunta.append(data)
+     resposta.textContent=d.resposta?'Diretoria: '+d.resposta:'Aguardando resposta da diretoria.'
+     history.append(pergunta,resposta)
+    }
+   }
+   aspieApi.get('/api/aulas/'+c.id+'/duvidas').then(r=>{if(box.contains(history))mostrar(r.data||[])},erro=>{history.textContent=erro.message})
+   box.querySelector('form').onsubmit=async e=>{
     e.preventDefault()
     if(!field.value.trim())return
+    const botao=box.querySelector('form button');botao.disabled=true
     try{
-     const id=aspieChat.send(topic,c.title,field.value)
-     field.value='';aspieChat.open(id)
-    }catch{box.querySelector('[role=status]').textContent='Não foi possível enviar. Tente novamente.'}
-   }
-   const drafts=state(c).drafts||=[]
-   drafts.forEach((d,i)=>{
-    const row=document.createElement('p'),del=document.createElement('button')
-    row.className='ls-bubble';row.textContent=d.text
-    del.textContent=d.date+' · Excluir';del.onclick=()=>{drafts.splice(i,1);save();panel(c)}
-    const edit=document.createElement('button')
-    edit.textContent='Usar rascunho';edit.onclick=()=>{field.value=d.text;field.focus()}
-    row.append(edit,del);q('#ls-history').append(row)
-   })
-   q('#ls-draft').onclick=e=>{
-    e.preventDefault()
-    const text=box.querySelector('textarea').value.trim()
-    if(text){drafts.push({text,date:new Date().toLocaleString('pt-BR')});save();panel(c)}
+     await aspieApi.post('/api/aulas/'+c.id+'/duvidas',{texto:field.value.trim()})
+     field.value='';status.textContent='Dúvida enviada.'
+     mostrar((await aspieApi.get('/api/aulas/'+c.id+'/duvidas')).data||[])
+    }catch(erro){status.textContent=erro.message;if(erro.errors?.texto)field.setAttribute('aria-invalid','true');field.focus()}
+    finally{botao.disabled=false}
    }
   }
  }
@@ -200,14 +343,11 @@ function setupSchool({q,t,key,calendar}){
  root.onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
-  if(b.dataset.pdf){openLessonFile(attachments(byId(b.dataset.pdf))[b.dataset.index]);return}
+  if(b.dataset.file){baixar(byId(b.dataset.lesson),b.dataset.file);return}
+  if(b.hasAttribute('data-recarregar')){carregar();route();return}
   if(b.hasAttribute('data-clear')){criteria={};query='';root.querySelector('input').value='';list();return}
   const {love,presence,step,tab:n}=b.dataset
-  if(love){
-   const s=state(byId(love));s.love=!s.love;save()
-   if(!active&&filter===3)list()
-   else root.querySelectorAll(`[data-love="${love}"]`).forEach(x=>x.setAttribute('aria-pressed',s.love))
-  }
+  if(love)favoritar(byId(love))
   if(presence)confirmClass(byId(presence))
   if(step){
    const rail=b.closest('section').querySelector('.ls-grid')
@@ -226,6 +366,7 @@ function setupSchool({q,t,key,calendar}){
  }
  function route(){
   clearInterval(timer)
+  sairDoPlayer=null
   const show=/^#aulas(\/|$)/.test(location.hash)
   link.querySelector('span').textContent=t('Aulas','Classes','Clases')
   syncMenu()
@@ -233,6 +374,10 @@ function setupSchool({q,t,key,calendar}){
   root.querySelector('video')?.pause()
   root.replaceChildren()
   if(!show)return false
+  if(carregando||falha){
+   root.innerHTML=carregando?'<p role="status">Carregando aulas…</p>':'<div role="alert"><p>'+escape(falha)+'</p><button type="button" data-recarregar>Tentar de novo</button></div>'
+   return true
+  }
   active=courses.find(c=>String(c.id)===location.hash.split('/')[1]);tab=0
   if(active)details(active)
   else{
@@ -244,5 +389,6 @@ function setupSchool({q,t,key,calendar}){
   timer=setInterval(tick,15000)
   return true
  }
+ carregar()
  return {route,next,day,days,label,calendarRow}
 }

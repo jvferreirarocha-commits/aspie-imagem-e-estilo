@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; connect-src 'self'; base-uri 'none'">
+<title>Diretório de associados | ASPIE</title>
+<meta name="description" content="Encontre profissionais de imagem e estilo associados à ASPIE por cidade, estado e especialidade.">
+<link rel="stylesheet" href="../pagina-publica.css?v=2">
+<script defer src="../api.js?v=3"></script>
+<script defer src="../publico.js?v=4"></script>
+<script defer src="diretorio.js?v=2"></script>
+<script defer src="../cookies.js?v=1"></script>
+</head>
+<body>
+<header class="topo">
+<a href="../" aria-label="ASPIE · Página inicial"><img src="../assets/aspie-black.webp" width="1439" height="1093" alt="ASPIE"></a>
+<nav aria-label="Links do site"><a href="../">Voltar ao site</a><a class="primario" href="../planos/">Associe-se</a></nav>
+</header>
+<main>
+<p class="rotulo">Diretório</p>
+<h1>Encontre um <em>profissional associado</em></h1>
+<p class="intro">Associados em dia com a ASPIE que escolheram aparecer no diretório. Busque por cidade, estado ou especialidade.</p>
+<form class="filtros" role="search" aria-label="Filtrar o diretório" novalidate>
+ <div class="campo"><label for="cidade">Cidade</label><input id="cidade" name="cidade" maxlength="120" autocomplete="address-level2"></div>
+ <div class="campo"><label for="uf">Estado</label>
+  <select id="uf" name="uf" autocomplete="address-level1">
+   <option value="">Todos</option>
+   <option>AC</option><option>AL</option><option>AM</option><option>AP</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MG</option><option>MS</option><option>MT</option><option>PA</option><option>PB</option><option>PE</option><option>PI</option><option>PR</option><option>RJ</option><option>RN</option><option>RO</option><option>RR</option><option>RS</option><option>SC</option><option>SE</option><option>SP</option><option>TO</option>
+  </select></div>
+ <div class="campo"><label for="especialidade">Especialidade</label><input id="especialidade" name="especialidade" maxlength="60" list="especialidades" autocomplete="off"><datalist id="especialidades"></datalist></div>
+ <div class="acoes"><button class="botao primario" type="submit">Buscar</button><button class="botao" type="reset">Limpar</button></div>
+</form>
+<p class="estado" role="status" aria-live="polite">Carregando o diretório…</p>
+<ul class="resultados" aria-label="Profissionais encontrados"></ul>
+<nav class="paginas" aria-label="Páginas do diretório" hidden>
+ <button class="botao" type="button" data-pagina="-1">Anterior</button>
+ <span></span>
+ <button class="botao" type="button" data-pagina="1">Próxima</button>
+</nav>
+</main>
+</body>
+</html>

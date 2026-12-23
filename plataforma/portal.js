@@ -90,28 +90,30 @@ $('#backBoard').onclick=()=>{
  window.close()
  setTimeout(()=>alert('Feche esta aba para voltar ao painel da diretoria.'),250)
 }
-$('#logout').onclick=()=>{
- sessionStorage.removeItem('aspie-member-preview')
- sessionStorage.removeItem('aspie-demo')
- location.replace('../login/')
-}
+$('#logout').onclick=()=>aspieSessao.sair()
 function renderProfile(){
- const nickname=JSON.parse(localStorage.getItem('aspie-demo-nickname')||'null')?.value
- const name=nickname||'Marina Costa'
- $('#account strong').textContent=name
+ const pessoa=aspieSessao.pessoa()
+ const apelido=pessoa?.associada?.apelido
+ $('#account strong').textContent=apelido||pessoa?.nome||''
  const lang=document.documentElement.lang
  const hello=lang==='en'?'Hello':lang==='es'?'¡Hola':'Olá'
- $('#greeting').textContent=hello+', '+(nickname||'Marina')+'!'
- const photo=localStorage.getItem('aspie-demo-photo')
- if(photo?.startsWith('data:image/jpeg;base64,')){
+ $('#greeting').textContent=hello+', '+aspieSessao.primeiroNome(pessoa)+'!'
+}
+// Foto do perfil (link assinado da API). Sem foto, ou diretoria na prévia (403), fica o ícone.
+function photoProfile(){
+ if(isOverdue||!pessoaAssociada())return
+ aspieConta.perfil().then(f=>{
+  if(!f.foto?.url)return
   const img=new Image()
   img.alt=''
-  img.src=photo
+  img.src=f.foto.url
   $('#profile').replaceChildren(img)
- }
+ },()=>{})
 }
+const pessoaAssociada=()=>!!aspieSessao.pessoa()?.associada
 window.addEventListener('pageshow',renderProfile)
-window.addEventListener('storage',renderProfile)
+photoProfile()
+
 $('#settings').onclick=()=>{if(mobile.matches)sidebar(false)}
 
 window.addEventListener('storage',e=>{

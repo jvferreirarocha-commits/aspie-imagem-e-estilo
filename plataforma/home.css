@@ -207,3 +207,8 @@ h1,.member h2,#event strong,#bodyView h2{font:400 clamp(1.85rem,2.9cqw,3rem)/1.1
 .meetingEntry{padding:14px 16px;border-radius:15px;background:#fff5e3;color:#523719;margin-block:10px;overflow-wrap:anywhere}
 .meetingEntry small{display:block;line-height:1.6;margin-top:5px}
 .meetingEntry a,#notifications a[data-meeting]{color:#104faf;display:inline-flex;margin:10px 16px 0 0;overflow-wrap:anywhere}
+#bodyView .qr{margin:18px auto 0;display:grid;justify-items:center;gap:10px;text-align:center}
+#bodyView .qr img{width:min(200px,56vw);aspect-ratio:1;background:#fff;padding:10px;border-radius:14px}
+#bodyView .qr figcaption{max-width:36ch;color:#425065;font-size:.9rem;line-height:1.45}
+#memoErro{color:#963626;margin:0}
+#memoErro:empty{display:none}

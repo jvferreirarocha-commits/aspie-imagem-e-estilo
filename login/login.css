@@ -76,3 +76,14 @@ select option{color:#102441}
 @media(max-width:450px),(min-width:761px) and (max-width:935px){
  .pair{grid-template-columns:minmax(0,1fr)}
 }
+.options{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:13px 0 24px}
+.options .forgot{margin:0 0 0 auto}
+.remember{display:flex;align-items:center;gap:9px;margin:0;font-weight:400;font-size:.91rem;color:#384f6a;cursor:pointer}
+.remember input{width:18px;height:18px;margin:0;accent-color:#104faf;cursor:pointer}
+.remember input:focus-visible{outline:3px solid #4883ce;outline-offset:2px}
+[aria-invalid=true]{border-color:#8b372a}
+#error.ok{color:#1f5f3a}
+.submit:disabled{opacity:.7;cursor:wait}
+.hint{margin:6px 0 0;font-size:.88rem;color:#475970}
+.form-page .register{text-align:center}
+.form-page form[hidden]{display:none}

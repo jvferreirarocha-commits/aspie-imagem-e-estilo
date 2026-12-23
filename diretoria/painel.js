@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s)
 const access=()=>sessionStorage.getItem('aspie-demo')==='board'
 if(!access()){location.replace('../login/');return}
+const pessoa=aspieSessao.pessoa()
 document.body.hidden=false
 const lang=localStorage.getItem('aspie-lang')
 const locale=['en','es'].includes(lang)?lang:'pt-BR'
@@ -28,9 +29,10 @@ for(const option of $('#languages').children){
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#language'))languages(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#languages').hidden){languages(false);$('#language').focus()}})
-addEventListener('pageshow',()=>{
+addEventListener('pageshow',e=>{
  if(lang!==localStorage.getItem('aspie-lang'))location.reload()
  preferences();render()
+ if(e.persisted)carregarPainel()
 })
 addEventListener('storage',e=>{
  if(e.key==='aspie-lang')location.reload()
@@ -42,8 +44,7 @@ addEventListener('pageshow',()=>{if(access())document.body.hidden=false;else loc
 const labels=[
  ['h1','Board dashboard','Panel de la dirección'],
  ['#viewMember span','View as member','Ver como asociado'],
- ['#greeting','Hello, Pablo!','¡Hola, Pablo!'],
- ['#drafts','My drafts','Mis borradores'],['#exit','Sign out','Salir'],
+  ['#drafts','My drafts','Mis borradores'],['#exit','Sign out','Salir'],
  ['.priorities h2','Needs your attention','Requiere tu atención'],
  ['.card h2','Members in good standing','Miembros al día'],
  ['#all','View all','Ver todos'],['#inicio>section:nth-child(3) h2','Stalled registrations','Registros pendientes'],
@@ -54,8 +55,18 @@ for(const [selector,en,es] of labels){
  el.textContent=t(el.textContent,en,es)
 }
 document.title=$('h1').textContent+' | ASPIE'
+$('#greeting').textContent=t('Olá','Hello','¡Hola')+', '+aspieSessao.primeiroNome(pessoa)+'!'
+$('#account strong').textContent=pessoa?.nome||''
+$('#profile').textContent=aspieSessao.iniciais(pessoa?.nome)
+// Menu só com os módulos que o cargo pode ver. A API também recusa (403) o que estiver fora da permissão.
+for(const [seletor,modulos] of [['#msgLink','contatos'],['#newsLink','novidades'],['#agendaLink','calendario'],['#peopleNav','associados solicitacoes'],['#peopleLink','associados'],['#peopleSub,#peopleFold','solicitacoes'],['#lessonsLink','aulas'],['#clubLink','beneficios'],['#photosLink','galeria'],['#pressLink','revista'],['#payNav,#paySub','financeiro'],['#siteNav','paginas'],['#adminNav,#adminSub','administracao']]){
+ if(modulos.split(' ').some(m=>aspieSessao.podeVer(pessoa,m)))continue
+ for(const el of document.querySelectorAll(seletor))el.style.setProperty('display','none','important')
+}
 $('#calendar').firstChild.textContent=t('Abrir calendário ','Open calendar ','Abrir calendario ')
-$('.growth').lastChild.textContent=t('14 novos no mês','14 new this month','14 nuevos este mes')
+$('.card .number').textContent='—'
+for(const b of document.querySelectorAll('.stats b'))b.textContent='—'
+$('.growth').lastChild.textContent=t('— novos no mês','— new this month','— nuevos este mes')
 document.querySelectorAll('.stats span').forEach((el,i)=>{
  el.lastChild.textContent=t(el.lastChild.textContent,[' in grace period',' overdue',' suspended'][i],[' en período de gracia',' vencidos',' suspendidos'][i])
 })
@@ -80,6 +91,8 @@ $('#profile').onclick=()=>account($('#account').hidden)
 document.addEventListener('click',e=>{if(!e.target.closest('#profile'))account(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){account(false);if(mobile.matches)sidebar(false)}})
 const viewMember=$('#viewMember')
+// A prévia usa a sessão real: sem registro de associada, a API da área dela responde 403.
+viewMember.hidden=!pessoa?.associada
 viewMember.title=t(viewMember.title,'Open member area in a new tab','Abrir el área del asociado en otra pestaña')
 viewMember.onclick=()=>{
  if(!access())return
@@ -87,10 +100,11 @@ viewMember.onclick=()=>{
  if(!tab){alert(t('Permita a abertura de uma nova aba para visualizar a área do associado.','Allow pop-ups to preview the member area.','Permite abrir una pestaña para ver el área del asociado.'));return}
  tab.sessionStorage.setItem('aspie-demo','1')
  tab.sessionStorage.setItem('aspie-member-preview','1')
+ tab.sessionStorage.setItem('aspie-sessao',JSON.stringify(pessoa))
  tab.opener=null
  tab.location.replace(new URL('../plataforma/#home',location.href).href)
 }
-$('#exit').onclick=()=>{sessionStorage.removeItem('aspie-demo');location.replace('../login/')}
+$('#exit').onclick=()=>aspieSessao.sair()
 for(let n=0;n<22;n++){
  const line=document.createElementNS('http://www.w3.org/2000/svg','use')
  line.setAttribute('href','#sweep')
@@ -99,7 +113,8 @@ for(let n=0;n<22;n++){
 }
 const key='aspie:002:board:1'
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}}
-const state={done:[],reminders:{},drafts:[],...read(key)}
+// Rascunhos antigos da demonstração. A chave some no logout e na troca de conta (aspieSessao.chavePessoal).
+const state={drafts:read(key).drafts||[]}
 function save(){localStorage.setItem(key,JSON.stringify(state));render()}
 function add(parent,tag,value,cls){
  const el=document.createElement(tag)
@@ -222,14 +237,42 @@ document.fonts.ready.then(()=>{
  if(Number.isFinite(offset))dayNumber.style.setProperty('--date-offset',offset+'em')
 })
 add($('#date'),'span',cap(month)+t(' de ',' ',' de ')+now.getFullYear())
-const names=['Nara Pinto','Bia Lima','Leo Matos','Luiza Reis','Clara Rocha','Rita Dias','Iara Alves','Paula Leal','Dora Martins','Alice Souza','Raquel Castro','Lara Dias','Julia Luz','Maria Porto']
+// Números do painel, vindos da API. null = carregando ou sem permissão para ver.
+const G=aspieGestao,ver=m=>aspieSessao.podeVer(pessoa,m)
+// eventos: publicados de hoje em diante que a pessoa logada vê (GET /api/eventos filtra o público no backend).
+const painel={carregando:true,resumo:null,erroResumo:'',fila:[null,null,null],erroFila:false,prazoLgpd:null,parados:null,erroParados:'',eventos:[],erroEventos:''}
+if(!ver('associados'))$('.card').hidden=true
+if(!ver('solicitacoes'))$('#tabs').parentElement.hidden=true
+$('#stalled').setAttribute('aria-live','polite')
+async function carregarPainel(){
+ const pedir=(pode,url)=>pode?aspieApi.get(url).then(r=>({r}),erro=>({erro})):Promise.resolve({})
+ const [resumo,analise,corrigidos,lgpd,parados,eventos]=await Promise.all([
+  pedir(ver('associados'),'/api/diretoria/associadas/resumo'),
+  pedir(ver('solicitacoes'),'/api/diretoria/solicitacoes?etapa=analise&per_page=1'),
+  pedir(ver('solicitacoes'),'/api/diretoria/solicitacoes?corrigidos=1&per_page=1'),
+  pedir(ver('administracao'),'/api/diretoria/lgpd?per_page=100'),
+  pedir(ver('solicitacoes'),'/api/diretoria/cadastros-parados'),
+  pedir(true,'/api/eventos?per_page=100&de='+aspieAgenda.iso(new Date()))
+ ])
+ painel.carregando=false
+ painel.resumo=resumo.r?.data||null
+ painel.erroResumo=resumo.erro?t('Não foi possível carregar os indicadores. ','Could not load the indicators. ','No se pudieron cargar los indicadores. ')+resumo.erro.message:''
+ painel.erroFila=[analise,corrigidos,lgpd].some(x=>x.erro)
+ painel.fila=[analise.r?.meta?.total??null,corrigidos.r?.meta?.total??null,lgpd.r?(lgpd.r.meta?.total??lgpd.r.data.length):null]
+ painel.prazoLgpd=G.proximoPrazo(lgpd.r?.data)
+ painel.parados=parados.r?.data||null
+ painel.erroParados=parados.erro?.message||''
+ painel.eventos=eventos.r?.data||[]
+ painel.erroEventos=eventos.erro?t('Não foi possível carregar a agenda. ','Could not load the calendar. ','No se pudo cargar la agenda. ')+eventos.erro.message:''
+ render()
+}
 const queues=[
- [t('Solicitações para analisar','Applications to review','Solicitudes por revisar'),names.slice(7,13),t('Solicitação de associação','Membership application','Solicitud de membresía')],
- [t('Documentos corrigidos','Corrected documents','Documentos corregidos'),names.slice(3,5),t('Novo comprovante para revisão','New document for review','Nuevo documento para revisión')],
- [t('Pedido LGPD · prazo ','LGPD request · due ','Solicitud LGPD · plazo ')+day(shift(15)),[names[6]],t('Solicitação de acesso aos dados pessoais','Personal data access request','Solicitud de acceso a datos personales')],
- [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta'),names.slice(4,9),t('Dúvida sobre aulas e benefícios','Question about classes and benefits','Consulta sobre clases y beneficios')]
+ [t('Solicitações para analisar','Applications to review','Solicitudes por revisar')],
+ [t('Documentos corrigidos','Corrected documents','Documentos corregidos')],
+ [t('Pedidos LGPD abertos','Open LGPD requests','Solicitudes LGPD abiertas')],
+ [t('Mensagens sem resposta','Unanswered messages','Mensajes sin respuesta')]
 ]
-const pending=i=>i<2?directory.pending(i):i===2?aspieAdmin.open():aspieChat.pending()
+const pending=i=>i<3?painel.fila[i]||0:aspieChat.pending().length
 function queue(i){
  modal.close()
  if(i===3)location.hash='mensagens'
@@ -239,52 +282,79 @@ function queue(i){
 function drawQueue(target){
  target.replaceChildren()
  queues.forEach(([label],i)=>{
-  const count=pending(i).length
-  if(i===2&&count)label='Pedidos LGPD · meta '+aspieAdmin.deadline(pending(i).at(-1))
+  const count=pending(i)
+  if(i===2&&count&&painel.prazoLgpd)label=t('Pedidos LGPD · prazo ','LGPD requests · due ','Solicitudes LGPD · plazo ')+G.dataBr(painel.prazoLgpd).slice(0,5)
   if(!count)return
   const b=button(target,'',()=>queue(i),'')
   add(b,'b',count);add(b,'span',label)
  })
- if(!target.children.length)add(target,'p',t('Tudo em dia.','All caught up.','Todo al día.'))
+ // Falha na carga não pode parecer "Tudo em dia".
+ if(painel.erroFila){
+  add(target,'p',t('Não foi possível carregar as pendências.','Could not load pending tasks.','No se pudieron cargar los pendientes.'),'error').setAttribute('role','status')
+  button(target,t('Tentar de novo','Try again','Intentar de nuevo'),carregarPainel,'link')
+ }
+ if(!target.children.length)add(target,'p',painel.carregando?t('Carregando pendências…','Loading pending tasks…','Cargando pendientes…'):t('Tudo em dia.','All caught up.','Todo al día.'))
 }
 $('#bell').onclick=()=>{show(t('Pendências do dia','Today’s tasks','Pendientes de hoy'));drawQueue(add(content,'div',null,'pending'))}
-const statuses=[t('Em dia','Current','Al día'),t('Em carência','Grace period','En período de gracia'),t('Vencido','Overdue','Vencido'),t('Suspenso','Suspended','Suspendido')]
-const directory=setupDirectory({$,t,add,button,show,content,modal,row,read,statuses,render,now,shift,brl:amount=>(amount/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})})
+const directory=setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel:carregarPainel})
 const members=directory.members
 $('#all').onclick=directory.list
-const missing=[t('comprovante de matrícula','proof of enrollment','certificado de matrícula'),t('foto','photo','foto'),t('endereço','address','dirección'),t('certificado de formação','training certificate','certificado de formación')]
+function indicadores(){
+ const r=painel.resumo,p=r?.porSituacao||{}
+ $('.card .number').textContent=r?p.em_dia??0:'—'
+ document.querySelectorAll('.stats b').forEach((b,i)=>b.textContent=r?p[['carencia','vencida','suspensa'][i]]??0:'—')
+ $('.growth').lastChild.textContent=(r?r.novosNoMes:'—')+t(' novos no mês',' new this month',' nuevos este mes')
+ $('#peopleSub b').textContent=painel.fila[0]||''
+ $('#peopleSub b').hidden=!painel.fila[0]
+ let aviso=$('.card .erroResumo')
+ if(painel.erroResumo&&!aviso){aviso=add($('.card'),'p',null,'error erroResumo');aviso.setAttribute('role','status')}
+ if(aviso)aviso.textContent=painel.erroResumo
+}
 let tab=0
 function registrations(){
- $('#tabs').replaceChildren();$('#stalled').replaceChildren()
- ;[t('Pagou, cadastro incompleto · 4','Paid, incomplete · 4','Pagó, registro incompleto · 4'),t('Aprovado, não pagou · 3','Approved, unpaid · 3','Aprobado, sin pago · 3')].forEach((v,i)=>{
-  button($('#tabs'),v,()=>{tab=i;registrations()},'').setAttribute('aria-pressed',i===tab)
- })
- names.slice(tab?4:0,tab?7:4).forEach((name,i)=>{
-  const date=day(shift(-10-i*2))
-  const info=tab?t('Aprovação em ','Approved on ','Aprobación el ')+date+t(' · Pagamento pendente',' · Awaiting payment',' · Pago pendiente'):t('Pagou em ','Paid on ','Pagó el ')+date+t(' · Falta ',' · Missing ',' · Falta ')+missing[i]
-  const line=row($('#stalled'),name,info,name.split(' ').map(n=>n[0]).join(''))
+ const tabsEl=$('#tabs'),list=$('#stalled'),d=painel.parados
+ tabsEl.replaceChildren();list.replaceChildren()
+ if(!d){add(list,'p',painel.erroParados||t('Carregando cadastros parados…','Loading stalled registrations…','Cargando registros pendientes…'),painel.erroParados?'error':'');return}
+ const grupos=[['pagouIncompleto',t('Pagou, cadastro incompleto','Paid, incomplete','Pagó, registro incompleto')],['aprovadoSemPagamento',t('Aguardando pagamento','Awaiting payment','Esperando pago')]]
+ grupos.forEach(([k,v],i)=>button(tabsEl,v+' · '+d[k].length,()=>{tab=i;registrations()},'').setAttribute('aria-pressed',i===tab))
+ const itens=d[grupos[tab][0]]
+ if(!itens.length)add(list,'p',t('Nenhum cadastro parado.','No stalled registrations.','No hay registros pendientes.'))
+ for(const item of itens){
+  const dias=item.diasParado===1?t(' dia',' day',' día'):t(' dias',' days',' días')
+  const info=tab?t('Na etapa de pagamento desde ','At the payment step since ','En la etapa de pago desde ')+day(item.desde):t('Parado há ','Stalled for ','Pendiente hace ')+item.diasParado+dias+(item.pendencia?' · '+item.pendencia:'')
+  const line=row(list,item.nome,item.modalidade+' · '+info,aspieSessao.iniciais(item.nome))
   line.firstChild.classList.add('avatar')
-  if(state.reminders[name])add(line.children[1],'small',t('Último lembrete em ','Last reminder on ','Último recordatorio el ')+state.reminders[name])
-  button(line,t('Lembrar','Remind','Recordar'),()=>{
+  if(item.ultimoLembrete)add(line.children[1],'small',t('Último lembrete em ','Last reminder on ','Último recordatorio el ')+G.dataHora(item.ultimoLembrete)+' · '+item.lembretes+t(' no total',' in total',' en total'))
+  if(!aspieSessao.podeEditar(pessoa,'solicitacoes'))continue
+  const lembrar=button(line,t('Lembrar','Remind','Recordar'),()=>{
    show(t('Lembrete de cadastro','Registration reminder','Recordatorio de registro'))
-   add(content,'p',name+' · '+info)
-   add(content,'p',t('Olá, ','Hello, ','Hola, ')+name.split(' ')[0]+'! '+(tab?t('Seu cadastro foi aprovado. Para ativar a associação, conclua o pagamento.','Your application was approved. Complete payment to activate your membership.','Tu registro fue aprobado. Completa el pago para activar tu membresía.'):t('Para concluir seu cadastro na ASPIE, precisamos do seguinte item — ','To complete your ASPIE registration, please provide your ','Para completar tu registro en ASPIE, necesitamos el siguiente documento — ')+missing[i]+'.'))
-   add(content,'small',t('O registro fica neste navegador e não envia e-mail.','Saved in this browser. No email will be sent.','Se guarda en este navegador. No se enviará ningún correo.'))
-   button(content,t('Registrar lembrete','Record reminder','Registrar recordatorio'),()=>{state.reminders[name]=new Date().toLocaleString(locale,{dateStyle:'short',timeStyle:'short'});save();modal.close()},'primary')
+   add(content,'p',item.nome+' · '+info)
+   add(content,'p',t('A ASPIE envia por e-mail um lembrete para ','ASPIE will email a reminder to ','ASPIE enviará un recordatorio a ')+item.email+(tab?t(' concluir o pagamento.',' to complete payment.',' para completar el pago.'):t(' concluir o cadastro.',' to complete the registration.',' para completar el registro.')))
+   const erro=add(content,'p','','error');erro.setAttribute('role','alert')
+   const enviar=button(content,t('Enviar lembrete','Send reminder','Enviar recordatorio'),async()=>{
+    enviar.disabled=true;erro.textContent=''
+    try{
+     const r=await aspieApi.post('/api/diretoria/cadastros-parados/'+item.id+'/lembrete')
+     painel.parados={...d,[grupos[tab][0]]:itens.map(x=>x.id===item.id?{...x,...r.data}:x)}
+     modal.close();registrations()
+    }catch(e){erro.textContent=e.message;enviar.disabled=false}
+   },'primary')
   })
- })
+  lembrar.setAttribute('aria-label',t('Lembrar ','Remind ','Recordar a ')+item.nome)
+ }
 }
 function schedule(){
- const presence=read('aspie:000:aulas:1')
- const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c)+' · '+(({1:38,2:12,3:7}[c.id]||0)+Number(!!presence[c.id]?.yes))+t(' presenças',' confirmed',' asistencias'),detail:c.name+' · '+c.desc}))
+ // Sem número de presenças até a tela de aulas ler da API: o catálogo local tem contagens de exemplo.
+ const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c),detail:c.name+' · '+c.desc}))
  const A=aspieAgenda
- const meetings=A.visible(A.board).map(e=>({event:e.id,title:A.title(e),date:A.stamp(e),desc:[e.city||e.format,e.time].join(' · '),detail:e.about||e.place||e.format}))
+ const meetings=painel.eventos.map(e=>({event:e.id,title:A.title(e),date:A.stamp(e),desc:[e.city||e.format,e.time].join(' · '),detail:e.about||e.place||e.format}))
  return [...lessons,...meetings].filter(c=>c.date>=new Date()).sort((a,b)=>a.date-b.date)
 }
 function events(target,all=false){
  target.replaceChildren()
  const list=schedule()
- if(!list.length)add(target,'p',t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
+ if(painel.erroEventos)add(target,'p',painel.erroEventos,'error').setAttribute('role','status')
+ else if(!list.length)add(target,'p',painel.carregando?t('Carregando a agenda…','Loading the calendar…','Cargando la agenda…'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
  list.slice(0,all?list.length:3).forEach(c=>{
   const line=row(target,c.title,c.desc,day(c.date))
   const edit=button(line,c.id?t('Editar aula','Edit class','Editar clase'):t('Editar evento','Edit event','Editar evento'),()=>{
@@ -297,17 +367,19 @@ function events(target,all=false){
 }
 function calendar(id){modal.close();location.hash='calendario'+(id?'/'+id:'')}
 $('#calendar').onclick=()=>calendar()
-addEventListener('storage',()=>events($('#events')))
 const brl=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const ledger=setupFinance({$,members,brl,shift,now,t})
 function finance(){
  const box=$('#money');box.replaceChildren()
- const {sums,upcoming}=ledger.summary()
- ;[...sums.map(brl),upcoming].forEach((v,i)=>{
+ // Sem o resumo da API (carregando, erro ou cargo sem acesso) o card não mostra números.
+ const {status,sums,upcoming}=ledger.summary()
+ box.hidden=status==='sem-acesso'
+ ;(status==='ok'?[...sums.map(brl),upcoming]:Array(4).fill('—')).forEach((v,i)=>{
   const cell=add(box,'div');add(cell,'div',v,'amount')
   add(cell,'small',[t('Recebido em ','Received in ','Recibido en ')+month,t('Em aberto no mês','Open this month','Pendiente del mes'),t('Em atraso no mês','Overdue this month','En mora del mes'),t('Vencem em 30 dias','Due within 30 days','Vencen en 30 días')][i])
  })
  button(box,t('Ver pagamentos','View payments','Ver pagos'),()=>location.hash='pagamentos','pill')
+ if(status==='erro')add(box,'small',t('Não foi possível carregar o resumo financeiro.','Could not load the financial summary.','No fue posible cargar el resumen financiero.')).style.gridColumn='1/-1'
 }
 addEventListener('financechange',finance)
 const actions=[
@@ -343,21 +415,35 @@ function drafts(){
  show(t('Meus rascunhos','My drafts','Mis borradores'))
  if(!state.drafts.length)add(content,'p',t('Nenhum rascunho salvo.','No saved drafts.','No hay borradores guardados.'))
  state.drafts.forEach((d,i)=>row(content,d.first,actions[d.i][0],null,()=>{if(d.i===0){modal.close();location.hash='novidades/antiga-'+i}else draft(d.i,d)}))
- aspieNews.load().then(data=>{
-  if(!modal.open||!data.rows.some(r=>r.draft)||!content.querySelector('[data-news-drafts]'))return
+ // Rascunhos de novidades vêm da API (só para quem vê o módulo).
+ if(aspieSessao.podeVer(pessoa,'novidades'))aspieConteudoPainel.todas(aspieApi.get,'/api/diretoria/novidades').then(lista=>{
+  const rows=lista.map(aspieConteudoPainel.registro)
+  if(!modal.open||!rows.some(r=>r.draft)||!content.querySelector('[data-news-drafts]'))return
   const target=content.querySelector('[data-news-drafts]')
   if(!state.drafts.length)content.querySelector('p')?.remove()
-  for(const r of data.rows.filter(r=>r.draft))row(target,r.draft.pt.title||'Sem título','Novidade',null,()=>{modal.close();location.hash='novidades/'+r.id})
- }).catch(()=>{})
+  for(const r of rows.filter(r=>r.draft))row(target,r.draft.pt.title||'Sem título','Novidade',null,()=>{modal.close();location.hash='novidades/'+r.id})
+ }).catch(err=>{
+  // Sem a lista da API, "Nenhum rascunho salvo" seria falso: avisa a falha no lugar.
+  const target=modal.open&&content.querySelector('[data-news-drafts]')
+  if(!target)return
+  if(!state.drafts.length)content.querySelector('p')?.remove()
+  add(target,'p',t('Não foi possível carregar os rascunhos de novidades. ','Could not load news drafts. ','No se pudieron cargar los borradores de novedades. ')+err.message).setAttribute('role','alert')
+ })
  add(content,'div').dataset.newsDrafts='1'
 }
 $('#drafts').onclick=drafts
-const permissions={board:[0,1,2,3,4]}
-permissions[sessionStorage.getItem('aspie-demo')].forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":location.hash="novidades/nova",''))
-function render(){directory.stats();drawQueue($('#queue'));$('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&queues.some((q,i)=>pending(i).length));registrations();events($('#events'));finance()}
+// Atalhos de criação só para quem edita o módulo: novidade, aula, evento, cobrança, associado.
+;['novidades','aulas','calendario','financeiro','associados'].flatMap((m,i)=>aspieSessao.podeEditar(pessoa,m)?[i]:[]).forEach(i=>button($('#actions'),actions[i][0],()=>i===3?location.hash="cobrancas":i===4?directory.create():i===1?location.hash="aulas/nova":i===2?location.hash="calendario/novo":location.hash="novidades/nova",''))
+const bellLabel=$('#bell').getAttribute('aria-label')
+function bell(){
+ const total=queues.reduce((n,q,i)=>n+pending(i),0)
+ $('#bell').classList.toggle('alert',localStorage.getItem('aspie-board-notifications')!=='0'&&(total>0||painel.erroFila))
+ $('#bell').setAttribute('aria-label',bellLabel+(total?' · '+total:'')+(painel.erroFila?' · '+t('erro ao carregar','failed to load','error al cargar'):''))
+}
+function render(){indicadores();drawQueue($('#queue'));bell();registrations();events($('#events'));finance()}
 setupLessons({$,add,button,modal,show,content,render,read,t,members})
 ledger.start()
-setupAdmin({$,render,show,modal,content,brl})
+setupAdmin({$,show,modal,content,atualizarPainel:carregarPainel})
 setupSiteEditor({$,show,modal,content})
 setupClub({$})
 setupPhotos({$})
@@ -365,7 +451,9 @@ setupPress({$})
 setupBoardCalendar({$,members,render})
 setupNewsBoard({$,state,save})
 aspieChat.start(render)
+carregarPainel()
 const quick=$('#quickBtn')
+if(!$('#actions').children.length)$('#quick').style.display='none'
 function shortcuts(open){
  $('#actions').hidden=!open
  quick.setAttribute('aria-expanded',open)

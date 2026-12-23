@@ -1,0 +1,20 @@
+/* Página pública da cobrança avulsa (inscrição em evento). Base visual em login/login.css. */
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#resumo{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 22px;padding:14px 18px;text-align:left;border:1px solid #10244122;border-radius:14px;background:#ffffff8c;font-size:.95rem}
+#resumo dt{color:#475970}
+#resumo dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#aviso:not(:empty){margin:0 0 16px;font-size:.98rem;color:#8b372a}
+#aviso.ok{color:#1f5f3a}
+#aviso:focus,#lead:focus{outline:none}
+#tentar{margin-bottom:16px}
+#pagamento{display:grid;gap:14px;text-align:left}
+#pagamento h2{font:400 1.7rem/1.2 Playfair,Georgia,serif;margin:0}
+#pagamento h2:focus{outline:none}
+.button-link{display:grid;place-items:center;text-decoration:none}
+.button-link:hover{text-decoration:none;color:white}
+#qr{display:block;margin:0 auto 4px;border-radius:10px;background:white}
+#pix label{margin:0 0 6px}
+.pix-linha{display:flex;gap:10px;align-items:center}
+.pix-linha input{height:47px;font-size:.85rem}
+.link{color:#104faf;font-weight:600;text-decoration:underline;padding:4px 0}
