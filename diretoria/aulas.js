@@ -89,6 +89,9 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   lessons=lessons.some(c=>c.id===r.id)?lessons.map(c=>c.id===r.id?r:c):[r,...lessons]
   sync();return r
  }
+ function clearCover(c){
+  if(c?.pendingCover){URL.revokeObjectURL(c.pendingCover.url);delete c.pendingCover}
+ }
  function route(){
   if(dirty&&previous!==location.hash&&!confirm('Sair sem salvar as alterações da aula?')){
    history.replaceState(null,'',previous)
@@ -96,6 +99,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    $('#peopleLink').removeAttribute('aria-current');$('#peopleSub').removeAttribute('aria-current');$('#home').removeAttribute('aria-current')
    document.title=title+' | ASPIE';return
   }
+  clearCover(draft)
   previous=location.hash;dirty=false;clearTimeout(poll)
   const active=/^#aulas(\/|$)/.test(location.hash)
   root.hidden=!active;root.replaceChildren()
@@ -208,6 +212,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   const name=add(heading,'h2',c.title||'Nova aula','headline')
   btn(heading,'Pré-visualizar',()=>{show('Pré-visualização');preview(content);add(content,'p',c.desc)})
   function switchTab(i){
+   if(busy)return
    tab=i;editor();root.scrollIntoView({block:'start'})
   }
   tabs(['Aula','Sobre a aula','Materiais','Gravação','Presenças · '+count(c),'Dúvidas · '+(c.duvidasPendentes||0)],tab,switchTab)
@@ -217,7 +222,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   // Capa, materiais e vídeo entram na hora e exigem a aula salva.
   function needsSave(p){
    if(c.id)return false
-   add(p,'small','Salve o rascunho para enviar capa, materiais e vídeo.');return true
+   add(p,'small','Salve o rascunho para enviar materiais e vídeo.');return true
   }
   async function busyRun(label,fn){
    if(busy)return
@@ -234,7 +239,12 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    picker.onchange=()=>{
     const file=picker.files[0];picker.value=''
     if(!file)return
-    if(!picker.accept.split(',').includes(file.type)||file.size>5*1024*1024)return alert('Use uma imagem JPG, PNG ou WebP de até 5 MB.')
+    if(!file.size||!picker.accept.split(',').includes(file.type)||file.size>5*1024*1024)return alert('Use uma imagem JPG, PNG ou WebP de até 5 MB.')
+    if(!c.id||c.pendingCover){
+     clearCover(c)
+     c.pendingCover={file,url:URL.createObjectURL(file)}
+     dirty=true;editor();return
+    }
     const data=new FormData();data.append('arquivo',file)
     busyRun('Enviando capa…',async()=>{media(await send('capa',data));editor();notice.textContent='Capa enviada.'})
    }
@@ -242,7 +252,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   }
   function preview(p){
    const card=box(p,'coursePreview')
-   const photo=add(card,'img');photo.src=cover(c);photo.alt=''
+   const photo=add(card,'img');photo.src=c.pendingCover?.url||cover(c);photo.alt=''
    const top=box(card,'coverTop')
    add(top,'div',A.gravada(c)?'Aula gravada':c.start&&A.fim(c)<=Date.now()?'Aula realizada':Date.parse(c.start)<=Date.now()?'Ao vivo':'Próxima aula ao vivo','label')
    if(p===scene)add(top,'span','Ideal 16:9','coverRatio').title='1600 × 900 px'
@@ -252,7 +262,9 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    add(card,'strong',date(c))
    if(p!==scene||!canEdit)return
    const controls=box(card,'bar')
-   if(c.id){const picker=coverPicker(card);btn(controls,'Trocar capa',()=>picker.click())}
+   const picker=coverPicker(card)
+   btn(controls,'Trocar capa',()=>picker.click())
+   if(c.pendingCover)add(card,'small','A capa será enviada ao salvar ou publicar.')
    btn(controls,'Editar textos',()=>{switchTab(0);root.querySelector('.lessonStack input').focus()},'editCopy')
   }
   function refresh(){dirty=true;name.textContent=c.title||'Nova aula';scene.replaceChildren();preview(scene)}
@@ -456,22 +468,24 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    const header=box(about,'coverHeading')
    add(header,'h3','Capa da aula')
    const uploaded=!/^\.\.\/assets\//.test(c.img||'')&&!!c.img
-   if(c.id&&canEdit){
+   if(canEdit){
     const upload=coverPicker(header)
     btn(header,'＋ Enviar imagem',()=>upload.click())
     if(uploaded)btn(header,'Remover capa enviada',()=>busyRun('Removendo capa…',async()=>{media(keep((await api.delete(BASE+'/'+c.id+'/capa')).data));editor()}),'link')
-   }else needsSave(about)
-   add(about,'small','Ideal 16:9 · 1600 × 900 px · JPG, PNG ou WebP até 5 MB. A imagem enviada vale na hora; as opções abaixo valem ao salvar.')
+    if(c.pendingCover)btn(header,'Cancelar seleção',()=>{clearCover(c);editor()},'link')
+   }
+   add(about,'small','Ideal 16:9 · 1600 × 900 px · JPG, PNG ou WebP até 5 MB. '+(c.id&&!c.pendingCover?'A imagem enviada vale na hora. As opções abaixo valem ao salvar.':'A capa será enviada ao salvar ou publicar.'))
    const list=box(about,'covers')
-   for(const src of new Set([...(uploaded?[c.img]:[]),...covers,...lessons.map(x=>x.img).filter(s=>/^\.\.\/assets\//.test(s||''))])){
+   for(const src of new Set([...(c.pendingCover?[c.pendingCover.url]:[]),...(uploaded?[c.img]:[]),...covers,...lessons.map(x=>x.img).filter(s=>/^\.\.\/assets\//.test(s||''))])){
     const item=btn(list,'',()=>{
-     if(c.img===src||!canEdit)return
+     if((c.pendingCover?.url||c.img)===src||!canEdit)return
+     if(c.pendingCover){clearCover(c);c.img=src;dirty=true;editor();return}
      const choose=()=>{c.img=src;refresh();for(const other of list.children)other.setAttribute('aria-pressed',other===item);notice.textContent='Capa selecionada. Salve a aula para aplicar.'}
      if(uploaded&&confirm('Remover a capa enviada e usar esta imagem?'))busyRun('Removendo capa…',async()=>{media(keep((await api.delete(BASE+'/'+c.id+'/capa')).data));choose();editor()})
      else if(!uploaded)choose()
     },'coverChoice')
     const img=add(item,'img');img.loading='lazy';img.src=src;img.alt='Capa '+list.children.length
-    item.setAttribute('aria-pressed',c.img===src)
+    item.setAttribute('aria-pressed',(c.pendingCover?.url||c.img)===src)
    }
   }else if(tab===2)materials()
   else if(!c.id)add(block(tab===4?'Presenças confirmadas':'Dúvidas'),'p','Salve a aula para acompanhar.')
@@ -500,9 +514,35 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    busy=true;locked.forEach(z=>z.inert=true);root.setAttribute('aria-busy','true');error.textContent='';notice.textContent='Salvando…'
    try{
     const isNew=!c.id
-    const r=keep((await(isNew?api.post(BASE,item):api.put(BASE+'/'+c.id,item))).data)
+    // Cria um único rascunho e só publica depois de receber a capa.
+    let r
+    if(c.pendingCover){
+     const body=A.paraApi(c)
+     r=keep((await(isNew?api.post(BASE,body):api.put(BASE+'/'+c.id,body))).data)
+     if(c!==draft||location.hash!==previous)return
+     if(isNew){
+      c.id=r.id
+      previous='#'+path(c.id);history.replaceState(null,'',previous)
+     }
+     const data=new FormData();data.append('arquivo',c.pendingCover.file)
+     notice.textContent='Enviando capa…'
+     try{r=await send('capa',data)}
+     catch(e){return fail('Rascunho salvo. A capa não foi enviada. Tente salvar novamente. '+why(e))}
+     if(c!==draft||location.hash!==previous)return
+     media(r);clearCover(c)
+     if(publicar){
+      try{r=keep((await api.put(BASE+'/'+c.id,A.paraApi(c,true))).data)}
+      catch(e){editor();root.querySelector('.lessonDock .error').textContent='Capa salva no rascunho. Falha ao publicar. '+why(e);return}
+     }
+    }else r=keep((await(isNew?api.post(BASE,item):api.put(BASE+'/'+c.id,item))).data)
+    if(c!==draft||location.hash!==previous)return
     dirty=false
-    if(isNew&&!publicar){previous='#'+path(r.id);location.hash=path(r.id);return}
+    if(isNew&&!publicar){
+     previous='#'+path(r.id)
+     if(location.hash===previous)editor()
+     else location.hash=path(r.id)
+     return
+    }
     filter=r.published?0:4;criteria={};query='';location.hash=path()
    }catch(e){fail(e.message)}
    finally{busy=false;locked.forEach(z=>z.inert=false);root.removeAttribute('aria-busy')}
