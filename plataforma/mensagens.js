@@ -218,7 +218,18 @@ window.aspieChat=(()=>{
   link.onclick=e=>{e.preventDefault();open(read().length?'':geral())}
   q('.imTitle button').onclick=()=>root.close()
   q('#imNew').onclick=()=>open(geral())
-  carregar()
+  // Link do aviso (sino ou e-mail): /plataforma/#mensagens abre a caixa por cima da tela em que a associada está.
+  // A barra volta ao endereço anterior (o próximo clique abre de novo) e as outras rotas não veem o #mensagens:
+  // senão a tela de trás voltava para a home e a aula aberta recarregava.
+  const pelaUrl=e=>{
+   if(location.hash!=='#mensagens')return
+   e?.stopImmediatePropagation()
+   history.replaceState(history.state,'',e?.oldURL||location.pathname+location.search)
+   open('')
+   search.focus()
+  }
+  addEventListener('hashchange',pelaUrl,true)
+  if(location.hash==='#mensagens')pelaUrl();else carregar()
   setInterval(()=>{if(!document.hidden)carregar()},60000)
  }
  function start(fn){

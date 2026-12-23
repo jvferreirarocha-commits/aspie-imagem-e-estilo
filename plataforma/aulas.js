@@ -247,7 +247,7 @@ function setupSchool({q,t,key,calendar}){
   try{[dados]=await Promise.all([aspieApi.get('/api/aulas/'+c.id+'/player').then(r=>r.data),carregarMuxPlayer()])}
   catch(erro){video.hidden=true;status.textContent=erro.message;return}
   if(!video.isConnected)return
-  let estado={...dados},ultimo=Date.now(),enviando=false,tentativas=0,renovando=false,retomar=estado.pos||0
+  let estado={...dados},ultimo=Date.now(),enviando=false,pendente=false,tentativas=0,renovando=false,retomar=estado.pos||0
   // Tokens antes do playback-id; tirar o id antes força o player a carregar de novo com o token novo.
   function fonte(d){
    video.removeAttribute('playback-id')
@@ -278,23 +278,30 @@ function setupSchool({q,t,key,calendar}){
    status.textContent=''
    retomar=0
   })
+  // No fim o pause e o ended chegam juntos: o segundo espera o primeiro, em vez de se perder.
   async function enviar(){
-   if(enviando||!video.currentTime)return
+   if(!video.currentTime)return
+   if(enviando){pendente=true;return}
    enviando=true;ultimo=Date.now()
    try{
-    const r=await aspieApi.post('/api/aulas/'+c.id+'/progresso',{posicao:Math.floor(video.currentTime)})
+    const r=await aspieApi.post('/api/aulas/'+c.id+'/progresso',{posicao:aspieConteudo.posicaoParaGravar(video.currentTime,video.duration,video.ended)})
     estado={...estado,...r.data};c.meuEstado={...c.meuEstado,...r.data}
    }catch(erro){
     if(erro.status===422&&Number.isFinite(erro.corpo?.maiorPos)){
      estado.maiorPos=erro.corpo.maiorPos;video.currentTime=erro.corpo.maiorPos
     }
     status.textContent=erro.message
-   }finally{enviando=false}
+   }finally{
+    enviando=false
+    // Player trocado durante o envio (outra aula, outra tela): não grava posição dele.
+    if(pendente&&video.isConnected)enviar()
+    pendente=false
+   }
   }
   // Ao fechar ou trocar de aba no meio da aula, o pause não chega a rodar: manda a posição com keepalive.
   sairDoPlayer=()=>{
    if(!video.currentTime||video.paused)return
-   const posicao=Math.floor(video.currentTime)
+   const posicao=aspieConteudo.posicaoParaGravar(video.currentTime,video.duration,video.ended)
    c.meuEstado={...c.meuEstado,pos:posicao}
    fetch('/api/aulas/'+c.id+'/progresso',{method:'POST',keepalive:true,credentials:'same-origin',
     headers:{Accept:'application/json','Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':aspieApi.lerCookie(document.cookie,'XSRF-TOKEN')||''},

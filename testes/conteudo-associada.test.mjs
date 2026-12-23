@@ -36,6 +36,16 @@ test('bloqueio de avanço: até o maior ponto assistido mais a tolerância', ()=
  assert.equal(c.posicaoPermitida(31,{}),0)
 })
 
+test('posição a gravar: no fim vai a duração inteira, para a aula curta concluir', ()=>{
+ // Vídeo de 16,57 s: o servidor guarda 17 e conclui com 95% (17). O segundo cheio (16) nunca chegaria lá.
+ assert.equal(c.posicaoParaGravar(16.57,16.57,true),17)
+ assert.equal(c.posicaoParaGravar(16.2,16.57,false),17)
+ assert.equal(c.posicaoParaGravar(15.4,16.57,false),15)
+ assert.equal(c.posicaoParaGravar(1799.4,3600,false),1799)
+ assert.equal(c.posicaoParaGravar(12.7,NaN,false),12)
+ assert.equal(c.posicaoParaGravar(12.7,Infinity,true),12)
+})
+
 test('aula da API no formato da tela', ()=>{
  const base={id:7,start:'2026-12-22T19:30:00-03:00',minutes:60,img:null,steps:null,files:null,temGravacao:false,video:false,recording:null,duration:null,duracaoVideo:null,liberada:true,announced:null,meuEstado:{yes:true}}
  const futura=c.aula(base)

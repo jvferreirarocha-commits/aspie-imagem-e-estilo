@@ -30,7 +30,17 @@ const aspieCadastro=(()=>{
    endereco:campos.endereco,modalidade:t('modalidade'),plano:t('plano'),cupom:cupom||null,senha:String(campos.senha??''),aceiteTermos:campos.aceiteTermos===true,maiorDeIdade:campos.maiorDeIdade===true}
  }
  const senhaFraca=s=>s.length<8||!/\p{L}/u.test(s)||!/\d/.test(s)
- const publico={escolhaInicial,precoPlano,avisoDocumentos,montar,senhaFraca}
+ // Telefone como a pessoa digitou, guardando até 15 dígitos mesmo antes de ela escolher o país (senão o número
+ // internacional perdia dígitos). Máscara de DDD só no Brasil, com até 11 dígitos e sem "+". erro: 'ddd', 'pais' ou ''.
+ function telefone(valor,exterior){
+  const digits=String(valor??'').replace(/\D/g,'').slice(0,15)
+  if(exterior)return {valor:digits?'+'+digits:'',erro:digits.length<8?'pais':''}
+  const comMais=/^\s*\+/.test(String(valor??''))
+  // Mais de 11 dígitos no Brasil: mostra sem máscara e pede o DDD; nada some se depois ela escolher outro país.
+  if(comMais||digits.length>11)return {valor:(comMais?'+':'')+digits,erro:'ddd'}
+  return {valor:digits.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4,5})(\d{4})$/,'$1-$2'),erro:digits.length<10?'ddd':''}
+ }
+ const publico={escolhaInicial,precoPlano,avisoDocumentos,montar,senhaFraca,telefone}
  if(typeof document!=='object')return publico
 
  const $=s=>document.querySelector(s)
@@ -71,15 +81,9 @@ const aspieCadastro=(()=>{
  const paisSelect=()=>$('#joinAddress #pais'),foreign=$('#foreign')
  const fora=()=>aspieEndereco.exterior(paisSelect()?.value)
  phone.oninput=()=>{
-  if(fora()){
-   const digits=phone.value.replace(/\D/g,'').slice(0,15)
-   phone.value=digits?'+'+digits:''
-   phone.setCustomValidity(digits.length<8?t[45]:'')
-   return
-  }
-  const digits=phone.value.replace(/\D/g,'').slice(0,11)
-  phone.value=digits.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4,5})(\d{4})$/,'$1-$2')
-  phone.setCustomValidity(digits.length<10?t[24]:'')
+  const r=telefone(phone.value,fora())
+  phone.value=r.valor
+  phone.setCustomValidity(r.erro==='pais'?t[45]:r.erro==='ddd'?t[24]:'')
  }
  // Estrangeira: some o CPF e o país precisa ser fora do Brasil (a API recusa o contrário).
  const ajustarEstrangeira=()=>{
@@ -91,7 +95,6 @@ const aspieCadastro=(()=>{
   hint.textContent=erro||t[43]
   if(sem)foreign.setAttribute('aria-describedby','foreignHint');else foreign.removeAttribute('aria-describedby')
   paisSelect()?.setCustomValidity(erro)
-  phone.maxLength=fora()?16:15
   phone.placeholder=fora()?'+1 202 555 0123':'(00) 00000-0000'
   phone.autocomplete=fora()?'tel':'tel-national'
   if(phone.value)phone.oninput()

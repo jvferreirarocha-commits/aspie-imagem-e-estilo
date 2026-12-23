@@ -47,6 +47,13 @@ const aspieConteudo=(()=>{
   return maiorPos
  }
 
+ // Posição a gravar, em segundos. No fim (ou a menos de 1 s dele) vai a duração arredondada para cima, como o
+ // servidor guarda: com o segundo cheio, vídeo curto (16,57 s → 17) nunca chegaria aos 95% e não concluiria.
+ function posicaoParaGravar(atual,duracao,terminou){
+  if(!Number.isFinite(duracao)||duracao<=0)return Math.floor(atual)
+  return terminou||duracao-atual<1?Math.ceil(duracao):Math.floor(atual)
+ }
+
  // Tópico do front ("aula:3") para o da API ("aula-3").
  const topico=t=>String(t||'geral').replace(':','-')
 
@@ -130,7 +137,7 @@ const aspieConteudo=(()=>{
   await Promise.all([worker(),worker(),worker()])
   return {rows,falhou}
  }
- const publico={conversaAula,listarDuvidas,todas,duracao,aula,posicaoPermitida,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao,salvarEmFila,tamanho,anexoLink}
+ const publico={conversaAula,listarDuvidas,todas,duracao,aula,posicaoPermitida,posicaoParaGravar,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao,salvarEmFila,tamanho,anexoLink}
  if(typeof window!=='object')return publico
  const get=url=>aspieApi.get(url)
  return {...publico,lista:url=>todas(get,url)}
