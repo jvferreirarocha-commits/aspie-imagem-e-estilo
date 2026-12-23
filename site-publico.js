@@ -6,7 +6,7 @@
  const T={
   'pt-BR':{agendaRotulo:'Agenda e novidades',agendaTitulo:'Acompanhe a ASPIE.',agendaDestaque:'Encontros, notícias e parcerias.',eventosTitulo:'Próximos eventos',novidadesTitulo:'Novidades',parceirosTitulo:'Clube de Benefícios',parceirosNota:'Descontos em marcas parceiras, exclusivos para associados.',diretorioLink:'Encontre um profissional associado no diretório',
    contatoRotulo:'Contato',contatoTitulo:'Fale com',contatoDestaque:'a ASPIE',contatoNota:'Envie sua mensagem. A diretoria responde no e-mail informado.',campoNome:'Nome',campoEmail:'E-mail',campoAssunto:'Assunto',campoMensagem:'Mensagem',enviarMensagem:'Enviar mensagem',
-   newsletterTitulo:'Receba a newsletter',newsletterRotulo:'Seu e-mail',newsletterBotao:'Inscrever',
+   newsletterTitulo:'Receba a newsletter',newsletterRotulo:'Seu e-mail',newsletterBotao:'Inscrever',politica:'Política de privacidade',termosUso:'Termos de uso',encarregado:'Encarregado de dados',lgpdContato:'Usamos estes dados para responder sua mensagem e guardamos a conversa como histórico de atendimento, até você pedir a exclusão.',lgpdNewsletter:'Usamos seu e-mail só para enviar a newsletter, depois que você confirmar pelo link que enviamos. Para sair, use o link no fim de cada e-mail.',saibaPolitica:'Saiba mais na Política de privacidade.',
    eventos:['Carregando a agenda…','Nenhum evento aberto ao público na agenda agora.','Não foi possível carregar a agenda agora.'],
    novidades:['Carregando as novidades…','Nenhuma novidade publicada ainda.','Não foi possível carregar as novidades agora.'],
    parceiros:['Carregando as parcerias…','Novas parcerias em breve.','Não foi possível carregar as parcerias agora.'],
@@ -15,7 +15,7 @@
    formato:{Presencial:'Presencial',Online:'Online','Híbrido':'Híbrido'}},
   es:{agendaRotulo:'Agenda y novedades',agendaTitulo:'Sigue a ASPIE.',agendaDestaque:'Encuentros, noticias y alianzas.',eventosTitulo:'Próximos eventos',novidadesTitulo:'Novedades',parceirosTitulo:'Club de Beneficios',parceirosNota:'Descuentos en marcas asociadas, exclusivos para socios.',diretorioLink:'Encuentra a un profesional asociado en el directorio',
    contatoRotulo:'Contacto',contatoTitulo:'Habla con',contatoDestaque:'ASPIE',contatoNota:'Envía tu mensaje. La junta responde al correo informado.',campoNome:'Nombre',campoEmail:'Correo electrónico',campoAssunto:'Asunto',campoMensagem:'Mensaje',enviarMensagem:'Enviar mensaje',
-   newsletterTitulo:'Recibe el boletín',newsletterRotulo:'Tu correo electrónico',newsletterBotao:'Suscribirme',
+   newsletterTitulo:'Recibe el boletín',newsletterRotulo:'Tu correo electrónico',newsletterBotao:'Suscribirme',politica:'Política de privacidad',termosUso:'Términos de uso',encarregado:'Encargado de datos',lgpdContato:'Usamos estos datos para responder tu mensaje y guardamos la conversación como historial de atención, hasta que pidas su eliminación.',lgpdNewsletter:'Usamos tu correo solo para enviar el boletín, después de que lo confirmes con el enlace que te enviamos. Para darte de baja, usa el enlace al final de cada correo.',saibaPolitica:'Más información en la Política de privacidad.',
    eventos:['Cargando la agenda…','No hay eventos abiertos al público en la agenda.','No fue posible cargar la agenda.'],
    novidades:['Cargando las novedades…','Aún no hay novedades publicadas.','No fue posible cargar las novedades.'],
    parceiros:['Cargando las alianzas…','Nuevas alianzas pronto.','No fue posible cargar las alianzas.'],
@@ -24,7 +24,7 @@
    formato:{Presencial:'Presencial',Online:'En línea','Híbrido':'Híbrido'}},
   en:{agendaRotulo:'Calendar and news',agendaTitulo:'Follow ASPIE.',agendaDestaque:'Events, news and partnerships.',eventosTitulo:'Upcoming events',novidadesTitulo:'News',parceirosTitulo:'Benefits Club',parceirosNota:'Discounts from partner brands, exclusive to members.',diretorioLink:'Find a member professional in the directory',
    contatoRotulo:'Contact',contatoTitulo:'Talk to',contatoDestaque:'ASPIE',contatoNota:'Send your message. The board replies to the e-mail you provide.',campoNome:'Name',campoEmail:'E-mail',campoAssunto:'Subject',campoMensagem:'Message',enviarMensagem:'Send message',
-   newsletterTitulo:'Get the newsletter',newsletterRotulo:'Your e-mail',newsletterBotao:'Subscribe',
+   newsletterTitulo:'Get the newsletter',newsletterRotulo:'Your e-mail',newsletterBotao:'Subscribe',politica:'Privacy policy',termosUso:'Terms of use',encarregado:'Data protection officer',lgpdContato:'We use this data to reply to your message and keep the conversation as a service record until you ask us to delete it.',lgpdNewsletter:'We use your e-mail only to send the newsletter, after you confirm through the link we send you. To unsubscribe, use the link at the end of each e-mail.',saibaPolitica:'Learn more in our Privacy policy.',
    eventos:['Loading the calendar…','No public events on the calendar right now.','Could not load the calendar right now.'],
    novidades:['Loading the news…','No news published yet.','Could not load the news right now.'],
    parceiros:['Loading partnerships…','New partnerships coming soon.','Could not load partnerships right now.'],
@@ -204,9 +204,11 @@
   ;(dlg.querySelector('.pub-enviar')||dlg.querySelector('.pub-fechar')).focus()
  }
 
- // WhatsApp e Instagram das configurações públicas (o HTML traz os atuais como reserva).
+ // WhatsApp, Instagram e encarregado (LGPD) das configurações públicas (o HTML traz os atuais como reserva).
  function contatos(){
-  api.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>P.aplicarContatos(r?.data?.contato),()=>{})
+  api.get('/api/publico/configuracoes',{redirecionar:false}).then(r=>{
+   try{P.aplicarContatos(r?.data?.contato)}finally{P.aplicarEncarregado(r?.data?.encarregado)}
+  }).catch(()=>{})
  }
 
  function traduzir(){

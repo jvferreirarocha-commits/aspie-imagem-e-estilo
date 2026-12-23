@@ -8,7 +8,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
  const fmt=G.dataHora
  const button=(title,cls='',type='button')=>`<button type="${type}" class="adbtn ${cls}">${title}</button>`
- const hint=text=>'<p class="adhint">'+text+'</p>'
+ const hint=(text,id)=>'<p class="adhint"'+(id?' id="'+id+'"':'')+'>'+text+'</p>'
  const input=(label,id,v='',attrs='')=>`<label>${label}<input name="${id}" value="${esc(v)}" ${attrs}></label>`
  const toggle=(text,id,v)=>`<label class="adrow">${text}<input type="checkbox" name="${id}" role="switch" ${v?'checked':''}></label>`
  const footer=()=>edita?'<div class="adfoot">'+button('Descartar','reset')+button('Salvar alterações','dark','submit')+'</div>':''
@@ -120,7 +120,8 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
    '<div class="adpair">'+input('WhatsApp de suporte com DDD','contato.whatsapp',c.contato?.whatsapp,'required maxlength="18" inputmode="tel"')+input('Instagram','contato.instagram','@'+(c.contato?.instagram||''),'required maxlength="31"')+'</div>'
     +input('E-mail de contato','contato.email',c.contato?.email,'required type="email" maxlength="120"')
     +input('Prazo para responder pedidos LGPD (dias)','lgpd.meta_dias',c.lgpd?.meta_dias,'required type="number" min="1" max="365"')
-    +hint('O contato aparece no site e na área do associado. O prazo LGPD conta a partir da data do pedido.')]
+    +(c.lgpd&&'encarregado_nome' in c.lgpd?'<div class="adpair">'+input('Encarregado de dados (nome)','lgpd.encarregado_nome',c.lgpd.encarregado_nome,'maxlength="120" autocomplete="off" aria-describedby="encarregado-hint"')+input('E-mail do encarregado','lgpd.encarregado_email',c.lgpd.encarregado_email,'type="email" maxlength="120" autocomplete="off" aria-describedby="encarregado-hint"')+'</div>':'')
+    +hint('O contato aparece no site e na área do associado. O prazo LGPD conta a partir da data do pedido. O encarregado aparece no rodapé do site e na política de privacidade; em branco, o rodapé não mostra.','encarregado-hint')]
   panel.innerHTML='<section><h2>'+tabs[i]+'</h2><form class="adform">'+forms[i]+(edita?'':soLeitura)+footer()+'</form></section>'
   const form=panel.querySelector('form')
   const topics=(c.aulas?.categorias||[]).map(x=>({nome:x.nome,ativa:!!x.ativa}))
@@ -182,6 +183,11 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
     if(!/^\d{10,11}$/.test(whatsapp))return invalid(f['contato.whatsapp'],'Informe o DDD e o telefone.')
     if(!/^[\w.]{1,30}$/.test(instagram))return invalid(f['contato.instagram'],'Use letras, números, _ e ponto, até 30 caracteres.')
     depois={contato:{whatsapp,instagram,email:v('contato.email')},lgpd:{meta_dias:+v('lgpd.meta_dias')}}
+    if(f['lgpd.encarregado_nome']){
+     const nome=v('lgpd.encarregado_nome'),email=v('lgpd.encarregado_email')
+     if(!nome!==!email)return invalid(f[nome?'lgpd.encarregado_email':'lgpd.encarregado_nome'],'Preencha o nome e o e-mail do encarregado, ou deixe os dois em branco.')
+     depois={...depois,lgpd:{...depois.lgpd,encarregado_nome:nome||null,encarregado_email:email||null}}
+    }
    }
    const mudou=G.mudancas(c,depois)
    if(!Object.keys(mudou).length)return notice('Nenhuma alteração para salvar.')
@@ -353,12 +359,13 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
 
  // ---------- Pedidos LGPD ----------
  const tiposLgpd={copia:'Cópia de dados',exclusao:'Exclusão de conta'}
- const abasLgpd=[['aberto','Abertos'],['concluido','Concluídos'],['recusado','Recusados'],['aceites','Consentimentos']]
+ const abasLgpd=[['aberto','Abertos'],['concluido','Concluídos'],['recusado','Recusados'],['aceites','Consentimentos'],['externo','Titular sem conta']]
  async function privacy(index=0){
   const [situacao]=abasLgpd[index]
   $('#adbody').innerHTML='<div class="adfilters">'+abasLgpd.map(([,s],i)=>button(s,i===index?'dark':'')).join('')+'</div><div id="adrequests"></div>'
   root.querySelectorAll('.adfilters button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);b.onclick=()=>privacy(i)})
   const alvo=$('#adrequests')
+  if(situacao==='externo')return titularExterno(alvo)
   if(situacao==='aceites'){
    const r=await carregar(alvo,()=>api.get('/api/diretoria/lgpd/aceites?per_page=100'),()=>privacy(index))
    if(!r)return
@@ -390,6 +397,52 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
       depois('Cópia gerada.');return true
      })
   })
+ }
+ // Titular sem conta (contato, newsletter, pagador de inscrição): localizar mostra só contagens; anonimizar pede confirmação.
+ function titularExterno(alvo){
+  alvo.innerHTML='<section><h2>Titular sem conta</h2>'+hint('Para pedidos de quem não tem conta: quem escreveu pelo formulário de contato, assinou a newsletter ou pagou uma inscrição. Informe o e-mail, o CPF/CNPJ ou os dois. Localizar mostra só quantos registros existem, sem os dados.','externo-hint')
+   +(edita?'<form class="adform" novalidate><div class="adpair">'
+    +'<label>E-mail<input name="email" type="email" maxlength="254" autocomplete="off" aria-describedby="externo-hint externo-erro"></label>'
+    +'<label>CPF ou CNPJ<input name="documento" inputmode="numeric" maxlength="18" autocomplete="off" aria-describedby="externo-hint externo-erro"></label>'
+    +'</div><div class="adfoot">'+button('Localizar','dark','submit')+'</div></form><div id="externo-resultado" role="status"></div>'
+    :hint('Localizar e anonimizar dados de quem não tem conta exige permissão de edição em Administração.'))+'</section>'
+  if(!edita)return
+  const form=alvo.querySelector('form'),resultado=$('#externo-resultado')
+  const ler=()=>{
+   const r=G.titularExterno(form.email.value,form.documento.value)
+   if(r.campo)throw Object.assign(new Error(r.mensagem),{errors:{[r.campo]:r.mensagem}})
+   return r.dados
+  }
+  // Mudou o e-mail ou o documento: o resultado anterior (e o botão de anonimizar) não vale mais,
+  // nem a resposta de um "localizar" ainda em voo (o contador descarta).
+  let consulta=0
+  form.addEventListener('input',()=>{consulta++;resultado.replaceChildren()})
+  async function localizar(){
+   const dados=ler(),minha=++consulta
+   let r
+   try{r=await api.post('/api/diretoria/lgpd/titular-externo',{...dados,acao:'localizar'})}
+   catch(erro){if(minha!==consulta)return;throw erro}
+   if(minha!==consulta)return
+   const {linhas,total,temConta}=G.contagensTitular(r?.data)
+   const quem=[dados.email&&'E-mail: <strong>'+esc(dados.email)+'</strong>',dados.documento&&'CPF/CNPJ: <strong>'+esc(dados.documento)+'</strong>'].filter(Boolean).join(' · ')
+   resultado.innerHTML='<div class="adform"><dl class="adcontagens">'+linhas.map(([rotulo,n])=>'<div class="adrow"><dt>'+rotulo+'</dt><dd>'+n+'</dd></div>').join('')+'</dl>'
+    +(temConta?'<p>Este e-mail ou CPF pertence a uma conta da plataforma. Para apagar os dados dessa pessoa, use o pedido de exclusão da conta.</p>'
+     :total?button('Anonimizar estes dados','deny anonimizar'):'<p>Nada encontrado com estes dados.</p>')+'</div>'
+   resultado.querySelector('.anonimizar')?.addEventListener('click',()=>promptForm('Anonimizar dados do titular',
+    '<p>'+quem+'</p>'+hint('Apaga as mensagens de contato e a inscrição na newsletter deste e-mail e tira nome, e-mail e documento das cobranças em que a pessoa foi pagadora. Valores e datas das cobranças ficam, como a lei exige. Esta ação não pode ser desfeita.')
+    +'<label class="adrow">Conferi a identidade de quem pediu<input type="checkbox" name="confirmo" required></label>','Confirmar anonimização',async f=>{
+     if(!f.confirmo.checked)return invalid(f.confirmo,'Confirme que conferiu a identidade do titular.')
+     const feito=await api.post('/api/diretoria/lgpd/titular-externo',{...dados,acao:'anonimizar'})
+     form.reset()
+     resultado.replaceChildren()
+     notice(feito?.message||'Dados anonimizados.')
+     // O botão que abriu o modal sumiu: ao fechar, o foco volta ao começo do formulário.
+     modal.addEventListener('close',()=>form.email.focus(),{once:true})
+     return true
+    }))
+  }
+  formEvents(form,localizar)
+  form.querySelector('[role=alert]').id='externo-erro'
  }
  addEventListener('hashchange',route)
  count()

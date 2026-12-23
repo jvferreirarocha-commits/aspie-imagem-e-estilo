@@ -50,8 +50,8 @@ function translate(lang){
  $('.foot-invite h2 span').textContent=foot[0];
  $('.foot-photo .join-link').textContent=foot[1];
  $('.foot-photo img').alt=foot[2];
- $('.foot-end span').textContent='© ASPIE. '+foot[3]+'.';
- $('.foot-end span:last-child').textContent=foot[4];
+ $('.foot-end>span').textContent='© ASPIE. '+foot[3]+'.';
+ $('.foot-end>span:last-child').textContent=foot[4];
  $('#switcher').setAttribute('aria-label',copy.label);
  $('#switcher use').setAttribute('href','#'+copy.flag);
  $('h1').firstChild.nodeValue=copy.first;

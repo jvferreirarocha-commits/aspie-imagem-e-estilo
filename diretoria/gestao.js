@@ -99,7 +99,24 @@ const aspieGestao=(()=>{
  // Pedido LGPD aberto com o prazo mais próximo (a lista da API já vem ordenada pelo prazo).
  const proximoPrazo=pedidos=>(pedidos||[]).map(p=>p.prazoEm).filter(Boolean).sort()[0]||null
 
- const publico={SITUACOES,SELO,ETAPAS,PASSOS,DOCUMENTO,NIVEIS,MODULOS,ORIGENS,UFS,ORDEM,iso,consulta,centavos,reais,valorCampo,dataBr,dataHora,listaDias,listaTexto,linhas,mudancas,descrever,inicioPeriodo,linkSeguro,faixa,errosImportacao,rotuloAprovar,proximoPrazo}
+ // Titular sem conta (POST /api/diretoria/lgpd/titular-externo): e-mail e/ou CPF/CNPJ só com dígitos.
+ // Devolve {dados} para o corpo ou {campo, mensagem} do primeiro problema.
+ function titularExterno(email,documento){
+  const e=String(email??'').trim().toLowerCase(),bruto=String(documento??'').trim(),d=bruto.replace(/\D/g,'')
+  if(!e&&!bruto)return {campo:'email',mensagem:'Informe o e-mail, o CPF/CNPJ ou os dois.'}
+  if(e&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return {campo:'email',mensagem:'Confira o e-mail.'}
+  if(bruto&&d.length!==11&&d.length!==14)return {campo:'documento',mensagem:'Informe o CPF (11 dígitos) ou o CNPJ (14 dígitos).'}
+  return {dados:{...(e?{email:e}:{}),...(d?{documento:d}:{})}}
+ }
+ // Contagens do "localizar" em linhas para a tela; total 0 = nada encontrado.
+ function contagensTitular(c){
+  const n=v=>Number.isInteger(v)&&v>0?v:0
+  const linhas=[['Mensagens pelo formulário de contato',n(c?.contatos)],['Inscrição na newsletter',n(c?.newsletter)],['Cobranças como pagador externo',n(c?.cobrancas)]]
+  // temConta: o e-mail ou o CPF é de uma conta; aí vale o pedido de exclusão da conta, não a anonimização avulsa.
+  return {linhas,total:linhas.reduce((t,[,v])=>t+v,0),temConta:c?.temConta===true}
+ }
+
+ const publico={titularExterno,contagensTitular,SITUACOES,SELO,ETAPAS,PASSOS,DOCUMENTO,NIVEIS,MODULOS,ORIGENS,UFS,ORDEM,iso,consulta,centavos,reais,valorCampo,dataBr,dataHora,listaDias,listaTexto,linhas,mudancas,descrever,inicioPeriodo,linkSeguro,faixa,errosImportacao,rotuloAprovar,proximoPrazo}
  if(typeof window!=='object')return publico
 
  // Baixa um CSV da API (cookie da sessão) sem sair da página. Erro: lança ApiErro com a mensagem amigável.

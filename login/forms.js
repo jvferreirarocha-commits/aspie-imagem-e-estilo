@@ -20,11 +20,12 @@ const aspieCadastro=(()=>{
   return modalidade?.exigeDocumento&&docs.length?'Depois de confirmar o e-mail, você vai enviar: '+docs.join('; ')+'.':''
  }
  // Corpo do POST /api/publico/cadastro. Preço nunca vai do cliente; cupom só em modalidade com cobrança.
+ // maiorDeIdade: declaração da caixa "Tenho 18 anos ou mais" (só maiores se associam).
  function montar(campos,modalidade){
   const t=k=>String(campos[k]??'').trim()
   const cupom=modalidade?.cobra?t('cupom').toUpperCase():''
   return {nome:t('nome'),sobrenome:t('sobrenome'),email:t('email').toLowerCase(),cpf:t('cpf').replace(/\D/g,''),telefone:t('telefone').replace(/\D/g,''),
-   endereco:campos.endereco,modalidade:t('modalidade'),plano:t('plano'),cupom:cupom||null,senha:String(campos.senha??''),aceiteTermos:campos.aceiteTermos===true}
+   endereco:campos.endereco,modalidade:t('modalidade'),plano:t('plano'),cupom:cupom||null,senha:String(campos.senha??''),aceiteTermos:campos.aceiteTermos===true,maiorDeIdade:campos.maiorDeIdade===true}
  }
  const senhaFraca=s=>s.length<8||!/\p{L}/u.test(s)||!/\d/.test(s)
  const publico={escolhaInicial,precoPlano,avisoDocumentos,montar,senhaFraca}
@@ -32,15 +33,15 @@ const aspieCadastro=(()=>{
 
  const $=s=>document.querySelector(s)
  const labels={
-  'pt-BR':['Voltar ao login','Cadastro','Preencha seus dados para solicitar sua associação.','Nome','Sobrenome','CPF','Telefone','E-mail','Modalidade de associação','Selecione uma modalidade','Membro Efetivo','Membro Estudante','Membro Afiliado','Membro Honorário','Criar senha','Cadastrar-se','Seu nome','Seu sobrenome','Crie sua senha','Mostrar senha','Ocultar senha','Confira o CPF: os dígitos não conferem.','A senha precisa ter pelo menos 8 caracteres, com uma letra e um número.','Enviando…','Informe o telefone com DDD.','Tentar de novo','','','','','','A imagem nos une.','O futuro, construímos juntos.','Forma de pagamento','Cupom de desconto (opcional)','Digite o código','Mínimo de 8 caracteres, com letra e número.','Ler os termos de uso e a política de privacidade','Li e aceito os termos de uso e a política de privacidade.','Anual','Recorrente (12 parcelas)'],
-  en:['Back to login','Register','Enter your details to apply for membership.','First name','Last name','CPF','Phone','Email','Membership category','Choose a category','Full member','Student member','Affiliate member','Honorary member','Create a password','Register','First name','Last name','Create your password','Show password','Hide password','Check your CPF: the digits do not match.','Your password needs at least 8 characters, with a letter and a number.','Sending…','Enter a phone number with area code.','Try again','','','','','','Image brings us together.','Together, we shape the future.','Payment schedule','Discount coupon (optional)','Enter the code','At least 8 characters, with a letter and a number.','Read the terms of use and the privacy policy','I have read and accept the terms of use and the privacy policy.','Annual','Recurring (12 installments)'],
-  es:['Volver al inicio de sesión','Registro','Completa tus datos para solicitar la afiliación.','Nombre','Apellido','CPF','Teléfono','Correo electrónico','Modalidad de afiliación','Selecciona una modalidad','Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario','Crear contraseña','Registrarse','Tu nombre','Tu apellido','Crea tu contraseña','Mostrar contraseña','Ocultar contraseña','Revisa tu CPF: los dígitos no coinciden.','La contraseña necesita al menos 8 caracteres, con una letra y un número.','Enviando…','Ingresa el teléfono con código de área.','Intentar de nuevo','','','','','','La imagen nos une.','El futuro lo construimos juntos.','Forma de pago','Cupón de descuento (opcional)','Escribe el código','Mínimo 8 caracteres, con una letra y un número.','Leer los términos de uso y la política de privacidad','He leído y acepto los términos de uso y la política de privacidad.','Anual','Recurrente (12 cuotas)']
+  'pt-BR':['Voltar ao login','Cadastro','Preencha seus dados para solicitar sua associação.','Nome','Sobrenome','CPF','Telefone','E-mail','Modalidade de associação','Selecione uma modalidade','Membro Efetivo','Membro Estudante','Membro Afiliado','Membro Honorário','Criar senha','Cadastrar-se','Seu nome','Seu sobrenome','Crie sua senha','Mostrar senha','Ocultar senha','Confira o CPF: os dígitos não conferem.','A senha precisa ter pelo menos 8 caracteres, com uma letra e um número.','Enviando…','Informe o telefone com DDD.','Tentar de novo','','','','','','A imagem nos une.','O futuro, construímos juntos.','Forma de pagamento','Cupom de desconto (opcional)','Digite o código','Mínimo de 8 caracteres, com letra e número.','Ler os termos de uso e a política de privacidade','Li e aceito os termos de uso e li a política de privacidade.','Anual','Recorrente (12 parcelas)','Tenho 18 anos ou mais.'],
+  en:['Back to login','Register','Enter your details to apply for membership.','First name','Last name','CPF','Phone','Email','Membership category','Choose a category','Full member','Student member','Affiliate member','Honorary member','Create a password','Register','First name','Last name','Create your password','Show password','Hide password','Check your CPF: the digits do not match.','Your password needs at least 8 characters, with a letter and a number.','Sending…','Enter a phone number with area code.','Try again','','','','','','Image brings us together.','Together, we shape the future.','Payment schedule','Discount coupon (optional)','Enter the code','At least 8 characters, with a letter and a number.','Read the terms of use and the privacy policy','I have read and accept the terms of use, and I have read the privacy policy.','Annual','Recurring (12 installments)','I am 18 or older.'],
+  es:['Volver al inicio de sesión','Registro','Completa tus datos para solicitar la afiliación.','Nombre','Apellido','CPF','Teléfono','Correo electrónico','Modalidad de afiliación','Selecciona una modalidad','Miembro efectivo','Miembro estudiante','Miembro afiliado','Miembro honorario','Crear contraseña','Registrarse','Tu nombre','Tu apellido','Crea tu contraseña','Mostrar contraseña','Ocultar contraseña','Revisa tu CPF: los dígitos no coinciden.','La contraseña necesita al menos 8 caracteres, con una letra y un número.','Enviando…','Ingresa el teléfono con código de área.','Intentar de nuevo','','','','','','La imagen nos une.','El futuro lo construimos juntos.','Forma de pago','Cupón de descuento (opcional)','Escribe el código','Mínimo 8 caracteres, con una letra y un número.','Leer los términos de uso y la política de privacidad','He leído y acepto los términos de uso, y he leído la política de privacidad.','Anual','Recurrente (12 cuotas)','Tengo 18 años o más.']
  }
  let lang='pt-BR'
  try{const saved=localStorage.getItem('aspie-lang');if(Object.hasOwn(labels,saved))lang=saved}catch{}
  document.documentElement.lang=lang
  const t=labels[lang]
- const textos=[['.back span',0],['h1',1],['.lead',2],['label[for=first]',3],['label[for=last]',4],['label[for=cpf]',5],['label[for=phone]',6],['label[for=email]',7],['label[for=member]',8],['#member option[value=""]',9],['label[for=password]',14],['.submit',15],['aside span',31],['aside em',32],['label[for=plan]',33],['label[for=coupon]',34],['#passwordHint',36],['#termsText summary',37],['label[for=terms] span',38]]
+ const textos=[['.back span',0],['h1',1],['.lead',2],['label[for=first]',3],['label[for=last]',4],['label[for=cpf]',5],['label[for=phone]',6],['label[for=email]',7],['label[for=member]',8],['#member option[value=""]',9],['label[for=password]',14],['.submit',15],['aside span',31],['aside em',32],['label[for=plan]',33],['label[for=coupon]',34],['#passwordHint',36],['#termsText summary',37],['label[for=terms] span',38],['label[for=adult] span',41]]
  for(const [sel,i] of textos){const el=$(sel);if(el)el.textContent=t[i]}
  document.title=t[1]+' | ASPIE'
  const nomesModalidade={efetivo:10,estudante:11,afiliado:12,honorario:13}
@@ -88,9 +89,10 @@ const aspieCadastro=(()=>{
  function termos(lista){
   const caixa=$('#termsText div')
   caixa.replaceChildren(...lista.flatMap(x=>{
-   const titulo=document.createElement('h2'),texto=document.createElement('p')
+   const titulo=document.createElement('h2'),texto=document.createElement('div')
    titulo.textContent=({termos:'Termos de uso',privacidade:'Política de privacidade'}[x.tipo]||x.tipo)+' (versão '+x.versao+')'
-   texto.textContent=x.texto
+   // O texto é o Markdown simples dos termos: markdown.js devolve HTML já escapado.
+   texto.innerHTML=aspieMarkdown.html(x.texto)
    return [titulo,texto]
   }))
  }
@@ -152,7 +154,7 @@ const aspieCadastro=(()=>{
   const botao=form.querySelector('.submit')
   const endereco=aspieEndereco.paraApi(Object.fromEntries([...form.querySelectorAll('#joinAddress input,#joinAddress select')].map(el=>[el.id,el.value])))
   const dados=montar({nome:$('#first').value,sobrenome:$('#last').value,cpf:cpf.value,telefone:phone.value,email:$('#email').value,endereco,
-   modalidade:member.value,plano:plan.value||'anual',cupom:coupon.value,senha:pwd.value,aceiteTermos:$('#terms').checked},atual())
+   modalidade:member.value,plano:plan.value||'anual',cupom:coupon.value,senha:pwd.value,aceiteTermos:$('#terms').checked,maiorDeIdade:$('#adult').checked},atual())
   botao.disabled=true
   botao.textContent=t[23]
   try{

@@ -60,22 +60,34 @@ const aspieSolicitacao=(()=>{
  const proximaConsulta=(etapa,tentativas)=>etapa!=='validando'?'parar':tentativas<MAX_TENTATIVAS?'agendar':'esgotou'
  // O que a tela mostra, sem as URLs assinadas (mudam a cada consulta): igual = nada a redesenhar.
  const assinatura=s=>JSON.stringify([s?.etapa,s?.pago,s?.motivo,s?.pagamentoUrl,(s?.documentosExigidos||[]).map(i=>[i.slug,i.documento?.situacao,i.documento?.arquivo?.nome,i.documento?.motivos])])
- const publico={etapaInfo,situacaoDoc,podeEnviar,urlSegura,valorTexto,passos,arquivoAceito,proximaConsulta,assinatura}
+ // Autorização do validador automático (envio ao exterior): só com o validador ligado, texto da API e algum documento para enviar.
+ const textoAutorizacao=s=>{
+  const v=s?.validacaoAutomatica
+  const texto=v?.disponivel===true&&typeof v.texto==='string'?v.texto.trim():''
+  return texto&&(s.documentosExigidos||[]).some(i=>podeEnviar(s.etapa,i))?texto:''
+ }
+ // Revisão humana (art. 20): a API decide (podePedirRevisao), pelas mesmas regras que recusam o pedido com 409.
+ const podePedirRevisao=s=>s?.podePedirRevisao===true
+ const publico={etapaInfo,situacaoDoc,podeEnviar,urlSegura,valorTexto,passos,arquivoAceito,proximaConsulta,assinatura,textoAutorizacao,podePedirRevisao}
  if(typeof document!=='object')return publico
 
  const $=s=>document.querySelector(s)
  const caixa=$('#request'),carregando=$('#carregando'),h1=$('h1')
  const URL_MINHA='/api/cadastro/minha-solicitacao'
  let espera=null,tentativas=0,ultima=''
+ // Caixa da autorização: começa desmarcada e guarda a escolha entre um envio e outro (a tela é redesenhada).
+ let autoriza=false,autorizacaoNaTela=false
  const el=(tag,props={},...filhos)=>{const e=Object.assign(document.createElement(tag),props);e.append(...filhos);return e}
  // Região live fixa no HTML (fora de #request, que é redesenhado), para o leitor de tela anunciar as mudanças.
  const status=$('#requestStatus')
  function dizer(texto,ok=false){status.textContent=texto;status.classList.toggle('ok',ok)}
  function botao(texto,acao,classe='link'){
   const b=el('button',{type:'button',className:classe,textContent:texto})
+  // aria-disabled em vez de disabled: durante o envio o foco fica no botão, em vez de cair no body.
   b.onclick=async()=>{
-   b.disabled=true
-   try{await acao()}catch(erro){dizer(erro.message)}finally{b.disabled=false}
+   if(b.getAttribute('aria-disabled')==='true')return
+   b.setAttribute('aria-disabled','true')
+   try{await acao()}catch(erro){dizer(erro.message)}finally{b.removeAttribute('aria-disabled')}
   }
   return b
  }
@@ -111,6 +123,7 @@ const aspieSolicitacao=(()=>{
   const dados=new FormData()
   dados.append('tipo',item.slug)
   dados.append('arquivo',arquivo)
+  dados.append('autorizaValidacaoAutomatica',autorizacaoNaTela&&autoriza?'1':'0')
   input.disabled=true
   dizer('Enviando '+item.nome+'…')
   try{
@@ -125,6 +138,28 @@ const aspieSolicitacao=(()=>{
    // 409: a etapa mudou (ex.: a diretoria decidiu). Recarrega para mostrar a situação real.
    if(erro.status===409)carregar()
   }
+ }
+
+ function caixaAutorizacao(texto){
+  // Rótulo curto; o texto legal da API fica num parágrafo ligado à caixa. A escolha vai junto no envio do arquivo.
+  const caixa=el('input',{type:'checkbox',id:'autoriza-validacao',checked:autoriza})
+  caixa.setAttribute('aria-describedby','autoriza-texto autoriza-ajuda')
+  caixa.onchange=()=>{autoriza=caixa.checked}
+  return el('div',{className:'autoriza'},
+   el('p',{id:'autoriza-texto',textContent:texto}),
+   el('label',{className:'remember',htmlFor:'autoriza-validacao'},caixa,el('span',{textContent:'Autorizo a leitura automática deste documento'})),
+   el('p',{className:'hint',id:'autoriza-ajuda',textContent:'Opcional. Marque antes de escolher o arquivo. Sem marcar, a diretoria confere seus documentos manualmente.'}))
+ }
+
+ // Reprovação do validador: a diretoria analisa os mesmos documentos (a solicitação vai para "analise").
+ async function pedirRevisao(){
+  let r
+  try{r=await aspieApi.post(URL_MINHA+'/revisao')}
+  catch(erro){if(erro.status===409||erro.status===422)await carregar();throw erro}
+  await carregar()
+  dizer(r?.message||'Pedido enviado. A diretoria vai analisar seus documentos.',true)
+  // O botão sumiu no redesenho: o foco vai para o título da caixa nova.
+  caixa.querySelector('h2')?.focus()
  }
 
  async function pagar(){
@@ -162,12 +197,21 @@ const aspieSolicitacao=(()=>{
   })))
   partes.push(titulo,el('p',{textContent:info.texto}))
   if(s.motivo)partes.push(el('p',{className:'motivo'},el('strong',{textContent:'Motivo: '}),s.motivo))
+  const autorizacao=textoAutorizacao(s)
+  autorizacaoNaTela=!!autorizacao
+  if(autorizacao)partes.push(caixaAutorizacao(autorizacao))
   if(s.documentosExigidos?.length&&!['email_pendente','aprovada','recusada'].includes(s.etapa))
    partes.push(el('ul',{className:'docs'},...s.documentosExigidos.map(item=>documento(s,item))))
+  if(podePedirRevisao(s))partes.push(el('p',{className:'hint',id:'revisao-ajuda',textContent:'Acha que o documento recusado está correto? Peça que a diretoria analise o mesmo arquivo, sem reenviar.'}))
   const valor=valorTexto(s)
   if(valor&&['pagamento','analise','validando','documentos','correcao'].includes(s.etapa)&&!s.pago)partes.push(el('p',{className:'hint',textContent:valor}))
   const acoes=el('div',{className:'acoes'})
   if(s.etapa==='email_pendente')acoes.append(botao('Reenviar e-mail de confirmação',async()=>dizer((await aspieApi.post('/api/auth/verificar-email/reenviar')).message,true),'submit'))
+  if(podePedirRevisao(s)){
+   const b=botao('Pedir análise da diretoria',pedirRevisao,'submit')
+   b.setAttribute('aria-describedby','revisao-ajuda')
+   acoes.append(b)
+  }
   if(s.etapa==='pagamento'){
    const url=urlSegura(s.pagamentoUrl,location.origin)
    acoes.append(url?el('a',{className:'submit button-link',href:url,rel:'noopener',textContent:'Pagar agora'}):botao('Ir para o pagamento',pagar,'submit'))

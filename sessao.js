@@ -100,9 +100,11 @@ const aspieSessao=(()=>{
    if(estado)sessionStorage.setItem('aspie-demo',estado)
    else sessionStorage.removeItem('aspie-demo')
    api.get('/api/auth/eu').then(r=>{
-    if(JSON.stringify(r.data)===JSON.stringify(cache))return
-    guardar(r.data)
-    location.reload()
+    if(JSON.stringify(r.data)!==JSON.stringify(cache)){guardar(r.data);location.reload();return}
+    // Versão nova dos termos ou da política (aceites.js, quando a página o carrega): modal até a conta registrar.
+    const pendentes=r.data?.aceitesPendentes
+    if(Array.isArray(pendentes)&&pendentes.length&&typeof aspieAceites==='object')
+     aspieAceites.abrir(pendentes).then(()=>guardar({...r.data,aceitesPendentes:[]}))
    },erro=>{
     // 401 já foi para o login. Rede, 429 ou 5xx: fica com a sessão guardada, sem alerta; as próximas chamadas mostram o erro.
     if(erro.status===403)bloqueado()
