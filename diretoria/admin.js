@@ -195,6 +195,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
    const mudou=G.mudancas(c,depois)
    if(!Object.keys(mudou).length)return notice('Nenhuma alteração para salvar.')
    await api.patch('/api/diretoria/configuracoes',mudou)
+   if(i===3)dispatchEvent(new CustomEvent('categorias-aulas',{detail:topics.filter(x=>x.ativa).map(x=>x.nome)}))
    notice('Alterações salvas.')
    if(abaAtual===i&&location.hash==='#administracao')await settings(i)
   })

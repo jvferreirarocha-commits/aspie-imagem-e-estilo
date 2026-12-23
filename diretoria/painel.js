@@ -344,8 +344,12 @@ function registrations(){
  }
 }
 function schedule(){
- // Sem número de presenças até a tela de aulas ler da API: o catálogo local tem contagens de exemplo.
- const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c),detail:c.name+' · '+c.desc}))
+ const attendance=c=>{
+  const n=Array.isArray(c.presencas)?c.presencas.length:c.presencas
+  if(n==null||!Number.isInteger(Number(n)))return ''
+  return ' · '+n+(Number(n)===1?t(' presença',' confirmed',' asistencia'):t(' presenças',' confirmed',' asistencias'))
+ }
+ const lessons=catalogoAulas.map(c=>({id:c.id,title:c.title,date:new Date(c.start),desc:t('Aula · ','Class · ','Clase · ')+lessonTime(c)+attendance(c),detail:c.name+' · '+c.desc}))
  const A=aspieAgenda
  const meetings=painel.eventos.map(e=>({event:e.id,title:A.title(e),date:A.stamp(e),desc:[e.city||e.format,e.time].join(' · '),detail:e.about||e.place||e.format}))
  return [...lessons,...meetings].filter(c=>c.date>=new Date()).sort((a,b)=>a.date-b.date)
@@ -357,7 +361,9 @@ function events(target,all=false){
  else if(!list.length)add(target,'p',painel.carregando?t('Carregando a agenda…','Loading the calendar…','Cargando la agenda…'):t('Nenhum compromisso agendado.','No upcoming events.','No hay eventos programados.'))
  list.slice(0,all?list.length:3).forEach(c=>{
   const line=row(target,c.title,c.desc,day(c.date))
-  const edit=button(line,c.id?t('Editar aula','Edit class','Editar clase'):t('Editar evento','Edit event','Editar evento'),()=>{
+  const modulo=c.id?'aulas':'calendario'
+  if(!ver(modulo))return
+  const edit=button(line,!aspieSessao.podeEditar(pessoa,modulo)?t('Ver detalhes','View details','Ver detalles'):c.id?t('Editar aula','Edit class','Editar clase'):t('Editar evento','Edit event','Editar evento'),()=>{
    if(c.id)location.hash='aulas/'+c.id
    else calendar(c.event)
   })
@@ -415,21 +421,31 @@ function drafts(){
  show(t('Meus rascunhos','My drafts','Mis borradores'))
  if(!state.drafts.length)add(content,'p',t('Nenhum rascunho salvo.','No saved drafts.','No hay borradores guardados.'))
  state.drafts.forEach((d,i)=>row(content,d.first,actions[d.i][0],null,()=>{if(d.i===0){modal.close();location.hash='novidades/antiga-'+i}else draft(d.i,d)}))
- // Rascunhos de novidades vêm da API (só para quem vê o módulo).
- if(aspieSessao.podeVer(pessoa,'novidades'))aspieConteudoPainel.todas(aspieApi.get,'/api/diretoria/novidades').then(lista=>{
-  const rows=lista.map(aspieConteudoPainel.registro)
-  if(!modal.open||!rows.some(r=>r.draft)||!content.querySelector('[data-news-drafts]'))return
-  const target=content.querySelector('[data-news-drafts]')
-  if(!state.drafts.length)content.querySelector('p')?.remove()
-  for(const r of rows.filter(r=>r.draft))row(target,r.draft.pt.title||'Sem título','Novidade',null,()=>{modal.close();location.hash='novidades/'+r.id})
- }).catch(err=>{
-  // Sem a lista da API, "Nenhum rascunho salvo" seria falso: avisa a falha no lugar.
-  const target=modal.open&&content.querySelector('[data-news-drafts]')
-  if(!target)return
-  if(!state.drafts.length)content.querySelector('p')?.remove()
-  add(target,'p',t('Não foi possível carregar os rascunhos de novidades. ','Could not load news drafts. ','No se pudieron cargar los borradores de novedades. ')+err.message).setAttribute('role','alert')
- })
- add(content,'div').dataset.newsDrafts='1'
+ const empty=content.querySelector('p')
+ if(empty)empty.hidden=true
+ const target=add(content,'div')
+ const groups=[
+  ['novidades','novidades','Novidade',r=>aspieConteudoPainel.registro(r).draft?.pt?.title],
+  ['aulas','aulas','Aula',r=>!r.published||r.alteracoesNaoPublicadas?r.title:undefined],
+  ['calendario','eventos','Evento',r=>aspieCalendarioDiretoria.registro(r).draft?.names?.[0]]
+ ]
+ for(const [module,resource,label,title] of groups){
+  if(!ver(module))continue
+  const area=add(target,'div')
+  const loading=add(area,'small','Carregando · '+label+'…')
+  aspieConteudoPainel.todas(aspieApi.get,'/api/diretoria/'+resource).then(rows=>{
+   if(!modal.open||!area.isConnected)return
+   loading.remove()
+   for(const item of rows){
+    const name=title(item)
+    if(name===undefined)continue
+    empty?.remove()
+    row(area,name||'Sem título',label,null,()=>{modal.close();location.hash=module+'/'+item.id})
+   }
+  }).catch(err=>{empty?.remove();loading.textContent='Falha ao carregar · '+label+' · '+err.message;loading.role='alert'})
+    .finally(()=>{if(empty&&!target.querySelector('small'))empty.hidden=false})
+ }
+ if(empty&&!target.children.length)empty.hidden=false
 }
 $('#drafts').onclick=drafts
 // Atalhos de criação só para quem edita o módulo: novidade, aula, evento, cobrança, associado.
@@ -448,9 +464,30 @@ setupSiteEditor({$,show,modal,content})
 setupClub({$})
 setupPhotos({$})
 setupPress({$})
-setupBoardCalendar({$,members,render})
+setupBoardCalendar({$,members,render:carregarPainel})
 setupNewsBoard({$,state,save})
 aspieChat.start(render)
+// Dúvidas de aula usam a API de aulas e exigem a permissão desse módulo.
+if(ver('contatos')&&ver('aulas')){
+ const header=$('#inbox .imTitle')
+ header.style.flexWrap='wrap'
+ header.querySelector('small').textContent='Conversas gerais locais. A caixa geral ainda não recebe mensagens do servidor.'
+ button(header,'Dúvidas das aulas',async()=>{
+  show('Dúvidas das aulas')
+  const target=add(content,'div')
+  const status=add(target,'p','Buscando dúvidas sem resposta…')
+  status.role='status'
+  try{
+   const rows=await aspieConteudoPainel.todas(aspieApi.get,'/api/diretoria/aulas')
+   if(!target.isConnected)return
+   const pending=rows.filter(x=>x.duvidasPendentes>0)
+   status.textContent=pending.length?'Selecione a aula para ler e responder.':'Nenhuma dúvida pendente.'
+   for(const x of pending)row(target,x.title,'Ver dúvidas',x.duvidasPendentes,()=>{
+    modal.close();location.hash='aulas/'+x.id+'/duvidas'
+   })
+  }catch(e){status.textContent=e.message;status.role='alert'}
+ })
+}
 carregarPainel()
 const quick=$('#quickBtn')
 if(!$('#actions').children.length)$('#quick').style.display='none'

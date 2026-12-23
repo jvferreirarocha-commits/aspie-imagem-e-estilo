@@ -67,6 +67,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
  const covers=['../assets/benefit1.webp','../assets/benefit2.webp','../assets/benefit3.webp','../assets/benefit4.webp','../assets/aspie.webp']
  const path=id=>'aulas'+(id?'/'+id:'')
  let lessons=[],categories=[],loaded=null,ready=false
+ addEventListener('categorias-aulas',e=>{categories=e.detail})
  let filter=0,criteria={},query='',draft,tab=0,dirty=false,busy=false,previous=location.hash,poll
  // Lista completa (paginada de 100 em 100) e categorias ativas.
  async function load(){
@@ -89,8 +90,30 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   lessons=lessons.some(c=>c.id===r.id)?lessons.map(c=>c.id===r.id?r:c):[r,...lessons]
   sync();return r
  }
+ // Só a capa escolhida é enviada. As alternativas ficam separadas por conta neste navegador.
+ const owner=aspieSessao.pessoa()?.id
+ function library(files=[],remove=null){
+  return new Promise((resolve,reject)=>{
+   if(!owner)return reject(Error('Conta indisponível'))
+   const req=indexedDB.open('aspie-lesson-covers-'+owner,1)
+   req.onupgradeneeded=()=>req.result.createObjectStore('images',{autoIncrement:true})
+   req.onerror=()=>reject(req.error)
+   req.onsuccess=()=>{
+    const db=req.result,tx=db.transaction('images',files.length||remove!=null?'readwrite':'readonly')
+    const store=tx.objectStore('images')
+    if(remove!=null)store.delete(remove)
+    files.forEach(f=>store.add(f))
+    const keys=store.getAllKeys(),values=store.getAll()
+    tx.oncomplete=()=>resolve(keys.result.map((id,i)=>({id,file:values.result[i]})).reverse())
+    tx.onabort=()=>reject(tx.error)
+    db.close()
+   }
+  })
+ }
+ let thumbs=[]
+ function clearThumbs(){thumbs.forEach(u=>URL.revokeObjectURL(u));thumbs=[]}
  function clearCover(c){
-  if(c?.pendingCover){URL.revokeObjectURL(c.pendingCover.url);delete c.pendingCover}
+  if(c?.pendingCover){if(c.pendingCover.file)URL.revokeObjectURL(c.pendingCover.url);delete c.pendingCover}
  }
  function route(){
   if(dirty&&previous!==location.hash&&!confirm('Sair sem salvar as alterações da aula?')){
@@ -99,12 +122,12 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    $('#peopleLink').removeAttribute('aria-current');$('#peopleSub').removeAttribute('aria-current');$('#home').removeAttribute('aria-current')
    document.title=title+' | ASPIE';return
   }
-  clearCover(draft)
+  clearThumbs();clearCover(draft);draft=null
   previous=location.hash;dirty=false;clearTimeout(poll)
   const active=/^#aulas(\/|$)/.test(location.hash)
   root.hidden=!active;root.replaceChildren()
   nav.removeAttribute('aria-current')
-  if(!active)return
+  if(!active||!canSee)return
   nav.setAttribute('aria-current','page');document.title=title+' | ASPIE'
   if(!ready){
    const wait=add(root,'p','Carregando aulas…','empty');wait.role='status'
@@ -115,7 +138,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    const id=location.hash.split('/')[1],current=lessons.find(c=>String(c.id)===id)
    if(current||(id==='nova'&&canEdit)){
     draft=current?structuredClone(current):{id:null,title:'',name:'',cat:categories[0]||'',start:'',minutes:60,url:'',desc:'',bio:'',steps:[],material:false,download:true,recording:'',duration:'',mode:null,img:'../assets/benefit2.webp',publico:'todos',modalidades:[],alerts:[true,false,false],published:false,files:[],video:{status:'sem_video',emUso:false},presencas:0,duvidasPendentes:0}
-    tab=0;editor()
+    tab=current&&location.hash.split('/')[2]==='duvidas'?5:0;editor()
    }else list()
   }
  }
@@ -205,7 +228,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
  async function send(what,data){return keep((await api.upload(BASE+'/'+draft.id+'/'+what,data)).data)}
  function editor(){
   const c=draft
-  clearTimeout(poll)
+  clearThumbs();clearTimeout(poll)
   root.replaceChildren()
   btn(root,'← '+title,()=>location.hash=path(),'link')
   const heading=box(root,'headbar editHead')
@@ -219,10 +242,10 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   const layout=box(root,'workbench'),left=box(layout,'lessonStack'),right=box(layout,'lessonStack side')
   const scene=box(right,'')
   const notice=add(root,'p','','sr-status');notice.role='status';notice.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)'
-  // Capa, materiais e vídeo entram na hora e exigem a aula salva.
+  // O envio de vídeo precisa de um ID no servidor.
   function needsSave(p){
    if(c.id)return false
-   add(p,'small','Salve o rascunho para enviar materiais e vídeo.');return true
+   add(p,'small','Salve o rascunho para enviar o vídeo.');return true
   }
   async function busyRun(label,fn){
    if(busy)return
@@ -233,6 +256,11 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   }
   // Mídia salva no servidor: atualiza só capa, materiais e vídeo do rascunho aberto.
   function media(r){c.img=r.img;c.files=r.files;c.video=r.video}
+  function stageCover(file){
+   clearCover(c)
+   c.pendingCover={file,url:URL.createObjectURL(file)}
+   dirty=true;editor()
+  }
   function coverPicker(parent){
    const picker=add(parent,'input')
    picker.type='file';picker.hidden=true;picker.accept='image/jpeg,image/png,image/webp'
@@ -240,13 +268,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
     const file=picker.files[0];picker.value=''
     if(!file)return
     if(!file.size||!picker.accept.split(',').includes(file.type)||file.size>5*1024*1024)return alert('Use uma imagem JPG, PNG ou WebP de até 5 MB.')
-    if(!c.id||c.pendingCover){
-     clearCover(c)
-     c.pendingCover={file,url:URL.createObjectURL(file)}
-     dirty=true;editor();return
-    }
-    const data=new FormData();data.append('arquivo',file)
-    busyRun('Enviando capa…',async()=>{media(await send('capa',data));editor();notice.textContent='Capa enviada.'})
+    if(!busy)stageCover(file)
    }
    return picker
   }
@@ -264,7 +286,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    const controls=box(card,'bar')
    const picker=coverPicker(card)
    btn(controls,'Trocar capa',()=>picker.click())
-   if(c.pendingCover)add(card,'small','A capa será enviada ao salvar ou publicar.')
+   if(c.pendingCover)add(card,'small','Salve ou publique para aplicar a capa.')
    btn(controls,'Editar textos',()=>{switchTab(0);root.querySelector('.lessonStack input').focus()},'editCopy')
   }
   function refresh(){dirty=true;name.textContent=c.title||'Nova aula';scene.replaceChildren();preview(scene)}
@@ -287,17 +309,27 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   function materials(){
    const area=block('Materiais')
    add(area,'small','Adicione slides, documentos e imagens antes ou depois da aula. Até 20 MB cada.')
-   if(!needsSave(area)&&canEdit){
+   if(canEdit){
+    add(area,'small',c.id&&!c.pendingFiles?.length?'Os arquivos são enviados ao selecionar.':'Os arquivos serão enviados ao salvar ou publicar.')
     const input=add(area,'input');input.type='file';input.multiple=true;input.hidden=true
     input.accept='.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.webp'
     btn(area,'＋ Adicionar arquivos',()=>input.click(),'solid')
     input.onchange=()=>{
      const files=Array.from(input.files);input.value=''
      if(!files.length)return
-     if(files.length>20||files.some(f=>!f.size||f.size>20*1024*1024||!input.accept.split(',').includes('.'+f.name.split('.').pop().toLowerCase())))return alert('Selecione até 20 PDFs, apresentações, documentos, planilhas ou imagens de até 20 MB.')
+     if(files.length+(c.pendingFiles?.length||0)>20||files.some(f=>!f.size||f.size>20*1024*1024||!input.accept.split(',').includes('.'+f.name.split('.').pop().toLowerCase())))return alert('Selecione até 20 PDFs, apresentações, documentos, planilhas ou imagens de até 20 MB.')
+     if(!c.id||c.pendingFiles?.length){
+      c.pendingFiles=[...(c.pendingFiles||[]),...files]
+      dirty=true;editor();return
+     }
      const data=new FormData();files.forEach(f=>data.append('arquivos[]',f))
      busyRun('Enviando arquivos…',async()=>{media(await send('materiais',data));editor();notice.textContent='Arquivos enviados.'})
     }
+   }
+   for(const [i,file] of (c.pendingFiles||[]).entries()){
+    const row=box(area,'attachment row')
+    add(row,'span',file.name+' · A enviar')
+    btn(row,'Remover',()=>{c.pendingFiles.splice(i,1);editor()},'link').ariaLabel='Remover '+file.name
    }
    for(const file of c.files||[]){
     const row=box(area,'attachment row')
@@ -439,15 +471,8 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    field(general,'Link da aula ao vivo','url','url','https://zoom.us/j/… ou outro link de reunião')
    add(general,'small','Ao publicar, a aula entra no calendário. O link da sala só aparece para associadas em dia.')
    field(general,'Descrição','desc','textarea','O que o associado vai aprender?')
-   const who=add(general,'fieldset');add(who,'legend','Quem vê a aula')
-   const picks=box(who,'')
-   select(add(who,'label','Público'),'Público',Object.entries(A.publicos),c.publico||'todos',v=>{c.publico=v;picks.hidden=v!=='modalidades';refresh()})
-   who.append(picks);picks.hidden=c.publico!=='modalidades'
-   for(const [slug,label] of Object.entries(A.modalidades)){
-    const wrap=add(picks,'label',null,'switchRow');add(wrap,'span',label)
-    const check=add(wrap,'input');check.type='checkbox';check.checked=(c.modalidades||[]).includes(slug)
-    check.onchange=()=>{c.modalidades=check.checked?[...(c.modalidades||[]),slug]:(c.modalidades||[]).filter(m=>m!==slug);refresh()}
-   }
+   // Novas aulas usam o público padrão. Não ampliar o público de uma aula já restrita.
+   if(c.publico&&c.publico!=='todos')add(general,'small','Público preservado nesta aula · '+A.publicos[c.publico])
   }else if(tab===3){
    const rec=block('Gravação')
    const choices=box(rec,'bar')
@@ -471,21 +496,57 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    if(canEdit){
     const upload=coverPicker(header)
     btn(header,'＋ Enviar imagem',()=>upload.click())
-    if(uploaded)btn(header,'Remover capa enviada',()=>busyRun('Removendo capa…',async()=>{media(keep((await api.delete(BASE+'/'+c.id+'/capa')).data));editor()}),'link')
+    if(uploaded&&!c.pendingCover)btn(header,'Remover capa enviada',()=>{
+     c.pendingCover={url:'../assets/aspie.webp'}
+     dirty=true;editor()
+    },'link')
     if(c.pendingCover)btn(header,'Cancelar seleção',()=>{clearCover(c);editor()},'link')
    }
-   add(about,'small','Ideal 16:9 · 1600 × 900 px · JPG, PNG ou WebP até 5 MB. '+(c.id&&!c.pendingCover?'A imagem enviada vale na hora. As opções abaixo valem ao salvar.':'A capa será enviada ao salvar ou publicar.'))
+   add(about,'small','Ideal 16:9 · 1600 × 900 px · JPG, PNG ou WebP até 5 MB. A capa selecionada será enviada ao salvar ou publicar.')
    const list=box(about,'covers')
    for(const src of new Set([...(c.pendingCover?[c.pendingCover.url]:[]),...(uploaded?[c.img]:[]),...covers,...lessons.map(x=>x.img).filter(s=>/^\.\.\/assets\//.test(s||''))])){
     const item=btn(list,'',()=>{
      if((c.pendingCover?.url||c.img)===src||!canEdit)return
-     if(c.pendingCover){clearCover(c);c.img=src;dirty=true;editor();return}
-     const choose=()=>{c.img=src;refresh();for(const other of list.children)other.setAttribute('aria-pressed',other===item);notice.textContent='Capa selecionada. Salve a aula para aplicar.'}
-     if(uploaded&&confirm('Remover a capa enviada e usar esta imagem?'))busyRun('Removendo capa…',async()=>{media(keep((await api.delete(BASE+'/'+c.id+'/capa')).data));choose();editor()})
-     else if(!uploaded)choose()
+     if(c.pendingCover&&src===c.img){clearCover(c);editor();return}
+     clearCover(c)
+     if(uploaded)c.pendingCover={url:src}
+     else c.img=src
+     dirty=true;editor()
     },'coverChoice')
     const img=add(item,'img');img.loading='lazy';img.src=src;img.alt='Capa '+list.children.length
     item.setAttribute('aria-pressed',(c.pendingCover?.url||c.img)===src)
+   }
+   if(canEdit&&owner){
+    const line=box(about,'coverHeading')
+    add(line,'h3','Minhas imagens')
+    const input=add(line,'input')
+    input.type='file';input.hidden=true;input.multiple=true;input.accept='image/jpeg,image/png,image/webp'
+    btn(line,'＋ Adicionar imagens',()=>input.click())
+    const status=add(about,'small','Escolha uma imagem para testar. As opções ficam salvas neste navegador para sua conta.','coverNotice')
+    status.role='status'
+    const grid=box(about,'covers')
+    async function draw(files=[],remove=null){
+     try{
+      const images=await library(files,remove)
+      if(!grid.isConnected)return
+      clearThumbs();grid.replaceChildren()
+      for(const {id,file} of images){
+       const cell=box(grid,'')
+       const pick=btn(cell,'',()=>stageCover(file),'coverChoice')
+       const img=add(pick,'img');img.alt=file.name;img.loading='lazy'
+       img.src=URL.createObjectURL(file);thumbs.push(img.src)
+       btn(cell,'Excluir',()=>{if(confirm('Excluir esta opção da biblioteca deste navegador? A capa da aula será mantida.'))draw([],id)},'link').ariaLabel='Excluir '+file.name
+      }
+      if(files.length)status.textContent='Imagens salvas. Selecione uma para testar a capa.'
+     }catch{status.textContent='Biblioteca local indisponível. Use Trocar capa para selecionar um arquivo.'}
+    }
+    input.onchange=()=>{
+     const files=Array.from(input.files);input.value=''
+     if(!files.length)return
+     if(files.some(f=>!f.size||f.size>5*1024*1024||!input.accept.split(',').includes(f.type)))return alert('Selecione imagens JPG, PNG ou WebP de até 5 MB cada.')
+     draw(files)
+    }
+    draw()
    }
   }else if(tab===2)materials()
   else if(!c.id)add(block(tab===4?'Presenças confirmadas':'Dúvidas'),'p','Salve a aula para acompanhar.')
@@ -516,23 +577,48 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
     const isNew=!c.id
     // Cria um único rascunho e só publica depois de receber a capa.
     let r
-    if(c.pendingCover){
-     const body=A.paraApi(c)
-     r=keep((await(isNew?api.post(BASE,body):api.put(BASE+'/'+c.id,body))).data)
-     if(c!==draft||location.hash!==previous)return
+    if(c.pendingCover||c.pendingFiles?.length){
      if(isNew){
+      r=keep((await api.post(BASE,A.paraApi(c))).data)
+      if(c!==draft||location.hash!==previous)return
       c.id=r.id
       previous='#'+path(c.id);history.replaceState(null,'',previous)
      }
-     const data=new FormData();data.append('arquivo',c.pendingCover.file)
-     notice.textContent='Enviando capa…'
-     try{r=await send('capa',data)}
-     catch(e){return fail('Rascunho salvo. A capa não foi enviada. Tente salvar novamente. '+why(e))}
-     if(c!==draft||location.hash!==previous)return
-     media(r);clearCover(c)
-     if(publicar){
-      try{r=keep((await api.put(BASE+'/'+c.id,A.paraApi(c,true))).data)}
-      catch(e){editor();root.querySelector('.lessonDock .error').textContent='Capa salva no rascunho. Falha ao publicar. '+why(e);return}
+     // Uma nova tentativa reaproveita o ID e só envia os arquivos pendentes.
+     for(const kind of ['capa','materiais']){
+      const cover=kind==='capa'
+      if(cover ? !c.pendingCover : !c.pendingFiles?.length)continue
+      if(cover&&!c.pendingCover.file){
+       const src=c.pendingCover.url
+       // Salva a escolha local antes de retirar o arquivo que tem prioridade no servidor.
+       await api.put(BASE+'/'+c.id,A.paraApi({...c,img:src}))
+       if(c!==draft||location.hash!==previous)return
+       r=keep((await api.delete(BASE+'/'+c.id+'/capa')).data)
+       if(c!==draft||location.hash!==previous)return
+       c.img=src;clearCover(c)
+       continue
+      }
+      const data=new FormData()
+      if(cover)data.append('arquivo',c.pendingCover.file)
+      else c.pendingFiles.forEach(file=>data.append('arquivos[]',file))
+      notice.textContent='Enviando '+kind+'…'
+      try{r=await send(kind,data)}
+      catch(e){
+       if(c!==draft||location.hash!==previous)return
+       editor()
+       root.querySelector('.lessonDock .error').textContent='Falha ao enviar '+kind+'. Tente salvar novamente. '+why(e)
+       return
+      }
+      if(c!==draft||location.hash!==previous)return
+      if(cover){media(r);clearCover(c)}
+      else{c.files=r.files;delete c.pendingFiles}
+     }
+     if(!isNew||publicar){
+      try{r=keep((await api.put(BASE+'/'+c.id,A.paraApi(c,publicar))).data)}
+      catch(e){
+       if(c!==draft||location.hash!==previous)return
+       editor();root.querySelector('.lessonDock .error').textContent='Arquivos enviados. Tente salvar os dados da aula novamente. '+why(e);return
+      }
      }
     }else r=keep((await(isNew?api.post(BASE,item):api.put(BASE+'/'+c.id,item))).data)
     if(c!==draft||location.hash!==previous)return
