@@ -51,10 +51,11 @@ const aspieConteudo=(()=>{
  const topico=t=>String(t||'geral').replace(':','-')
 
  // Conversa da API no formato da lista de mensagens do front (by: 'member' | 'board').
- function conversa(c){
+ // board: veio do painel (/api/diretoria/mensagens), onde naoLida é da diretoria e vem o nome da associada.
+ function conversa(c,board=false){
   const msg=m=>({by:m.por==='associada'?'member':'board',text:m.texto||'',time:Date.parse(m.em),anexo:m.anexo||null})
   const itens=Array.isArray(c.mensagens)?c.mensagens.map(msg):c.ultima?[msg({...c.ultima,em:c.ultimaEm})]:[]
-  return {id:c.id,topic:c.topico,title:c.titulo,last:Date.parse(c.ultimaEm)||0,unread:c.naoLida?'member':'',items:itens,completa:Array.isArray(c.mensagens)}
+  return {id:c.id,topic:c.topico,title:c.titulo,name:c.associada?.nome||'',last:Date.parse(c.ultimaEm)||0,unread:c.naoLida?(board?'board':'member'):'',items:itens,completa:Array.isArray(c.mensagens)}
  }
 
  // Data local em AAAA-MM-DD (dia do calendário, sem fuso).
@@ -104,7 +105,32 @@ const aspieConteudo=(()=>{
   }catch{return null}
  }
 
- const publico={todas,duracao,aula,posicaoPermitida,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao,salvarEmFila,tamanho,anexoLink}
+ // Cada dúvida tem uma única resposta e um id próprio, independente dos ids do chat.
+ function conversaAula(aula,d){
+  const inicio=Date.parse(d.criadaEm)||0
+  const items=[{by:'member',text:d.texto,time:inicio}]
+  if(d.resposta)items.push({by:'board',text:d.resposta,time:Date.parse(d.respondidaEm)||inicio,autor:d.respondidaPor})
+  return {id:'duvida:'+aula.id+':'+d.id,aulaId:aula.id,duvidaId:d.id,
+   name:d.associada?.nome||'Associada',title:'Aula · '+aula.title,
+   last:items.at(-1).time,items,completa:true,respondida:!!d.resposta}
+ }
+ async function listarDuvidas(get,aulas){
+  const rows=[],fila=aulas.slice()
+  // Limita a concorrência e mantém disponíveis as outras aulas se uma consulta falhar.
+  let falhou=false
+  async function worker(){
+   while(fila.length){
+    const aula=fila.shift()
+    try{
+     const ds=await todas(get,'/api/diretoria/aulas/'+aula.id+'/duvidas?per_page=100')
+     rows.push(...ds.map(d=>conversaAula(aula,d)))
+    }catch{falhou=true}
+   }
+  }
+  await Promise.all([worker(),worker(),worker()])
+  return {rows,falhou}
+ }
+ const publico={conversaAula,listarDuvidas,todas,duracao,aula,posicaoPermitida,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao,salvarEmFila,tamanho,anexoLink}
  if(typeof window!=='object')return publico
  const get=url=>aspieApi.get(url)
  return {...publico,lista:url=>todas(get,url)}

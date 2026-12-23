@@ -467,27 +467,6 @@ setupPress({$})
 setupBoardCalendar({$,members,render:carregarPainel})
 setupNewsBoard({$,state,save})
 aspieChat.start(render)
-// Dúvidas de aula usam a API de aulas e exigem a permissão desse módulo.
-if(ver('contatos')&&ver('aulas')){
- const header=$('#inbox .imTitle')
- header.style.flexWrap='wrap'
- header.querySelector('small').textContent='Conversas gerais locais. A caixa geral ainda não recebe mensagens do servidor.'
- button(header,'Dúvidas das aulas',async()=>{
-  show('Dúvidas das aulas')
-  const target=add(content,'div')
-  const status=add(target,'p','Buscando dúvidas sem resposta…')
-  status.role='status'
-  try{
-   const rows=await aspieConteudoPainel.todas(aspieApi.get,'/api/diretoria/aulas')
-   if(!target.isConnected)return
-   const pending=rows.filter(x=>x.duvidasPendentes>0)
-   status.textContent=pending.length?'Selecione a aula para ler e responder.':'Nenhuma dúvida pendente.'
-   for(const x of pending)row(target,x.title,'Ver dúvidas',x.duvidasPendentes,()=>{
-    modal.close();location.hash='aulas/'+x.id+'/duvidas'
-   })
-  }catch(e){status.textContent=e.message;status.role='alert'}
- })
-}
 carregarPainel()
 const quick=$('#quickBtn')
 if(!$('#actions').children.length)$('#quick').style.display='none'

@@ -67,6 +67,10 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
  const covers=['../assets/benefit1.webp','../assets/benefit2.webp','../assets/benefit3.webp','../assets/benefit4.webp','../assets/aspie.webp']
  const path=id=>'aulas'+(id?'/'+id:'')
  let lessons=[],categories=[],loaded=null,ready=false
+ addEventListener('duvida-respondida',e=>{
+  const aula=lessons.find(a=>a.id===e.detail)
+  if(aula)aula.duvidasPendentes=Math.max(0,(aula.duvidasPendentes||0)-1)
+ })
  addEventListener('categorias-aulas',e=>{categories=e.detail})
  let filter=0,criteria={},query='',draft,tab=0,dirty=false,busy=false,previous=location.hash,poll
  // Lista completa (paginada de 100 em 100) e categorias ativas.
@@ -450,6 +454,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
        await api.post(BASE+'/'+c.id+'/duvidas/'+q.id+'/resposta',{resposta:text.value.trim()})
        c.duvidasPendentes=Math.max(0,(c.duvidasPendentes||0)-1)
        const i=lessons.findIndex(x=>x.id===c.id);if(i>=0)lessons[i]={...lessons[i],duvidasPendentes:c.duvidasPendentes}
+       dispatchEvent(new Event('resposta-na-aula'))
        editor();notice.textContent='Resposta enviada.'
       }catch(err){msg.textContent=err.message;send.disabled=false}
      }
