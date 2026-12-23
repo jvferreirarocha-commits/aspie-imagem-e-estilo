@@ -89,13 +89,13 @@ test('titular sem conta: e-mail e/ou CPF/CNPJ, só dígitos no documento', ()=>{
 })
 
 test('titular sem conta: contagens em linhas, sem dado pessoal', ()=>{
- const r=g.contagensTitular({contatos:2,newsletter:1,cobrancas:0,email:'nao@deve.aparecer'})
+ const r=g.contagensTitular({contatos:2,newsletter:1,cobrancas:2,email:'nao@deve.aparecer'})
  assert.equal(r.total,3)
- assert.deepEqual(r.linhas.map(([,n])=>n),[2,1,0])
+ assert.deepEqual(r.linhas.map(([,n])=>n),[1,2]) // contatos do site saíram (D22): a chave antiga é ignorada
  assert.equal(g.contagensTitular(null).total,0)
- assert.equal(g.contagensTitular({contatos:1,temConta:true}).temConta,true)
- assert.equal(g.contagensTitular({contatos:1}).temConta,false)
- assert.equal(g.contagensTitular({contatos:-1,newsletter:'3'}).total,0)
+ assert.equal(g.contagensTitular({newsletter:1,temConta:true}).temConta,true)
+ assert.equal(g.contagensTitular({newsletter:1}).temConta,false)
+ assert.equal(g.contagensTitular({cobrancas:-1,newsletter:'3'}).total,0)
 })
 
 test('suspender ou reativar com o Asaas fora do ar ou sem chave diz que a situação não mudou', ()=>{
