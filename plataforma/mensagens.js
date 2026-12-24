@@ -20,6 +20,8 @@ window.aspieChat=(()=>{
  document.querySelector(board?'main':'body').append(root)
  const q=s=>root.querySelector(s),list=q('.imList'),log=q('.imLog'),field=q('textarea'),search=q('input')
  let conversas=[]
+ // Conversa pedida pelo link do aviso (#mensagens/ID): abre quando a lista chegar, se a associada não escolheu outra antes.
+ let pendente=''
  const read=()=>conversas.slice().sort((a,b)=>b.last-a.last)
  // Diretoria: ler exige ver o módulo contatos; responder exige editar.
  const pessoa=()=>aspieSessao.pessoa()
@@ -71,6 +73,7 @@ window.aspieChat=(()=>{
   }).concat(perguntas.value||[])
   carregou=true
   badge()
+  abrirPendente()
   if(assinatura()!==antes){
    if(board)refresh()
    if(active())draw()
@@ -116,7 +119,16 @@ window.aspieChat=(()=>{
   if(board)refresh()
   return c.id
  }
+ function abrirPendente(){
+  const alvo=pendente&&read().find(r=>String(r.id)===pendente)
+  pendente=''
+  if(!alvo||!root.open||current)return
+  choose(alvo.id)
+  // No celular a lista some com a conversa aberta: o foco não pode ficar na busca escondida.
+  ;(q('form').hidden?q('.imHead button'):field).focus()
+ }
  function choose(id){
+  if(id)pendente=''
   drafts.set(current,field.value)
   current=id;field.value=drafts.get(id)||''
   root.classList.toggle('imOpen',!!id)
@@ -218,18 +230,21 @@ window.aspieChat=(()=>{
   link.onclick=e=>{e.preventDefault();open(read().length?'':geral())}
   q('.imTitle button').onclick=()=>root.close()
   q('#imNew').onclick=()=>open(geral())
-  // Link do aviso (sino ou e-mail): /plataforma/#mensagens abre a caixa por cima da tela em que a associada está.
+  // Link do aviso (sino ou e-mail): /plataforma/#mensagens abre a caixa por cima da tela em que a associada está,
+  // e /plataforma/#mensagens/ID abre direto essa conversa (se ela não estiver na lista, fica a caixa).
   // A barra volta ao endereço anterior (o próximo clique abre de novo) e as outras rotas não veem o #mensagens:
   // senão a tela de trás voltava para a home e a aula aberta recarregava.
   const pelaUrl=e=>{
-   if(location.hash!=='#mensagens')return
+   const rota=aspieConteudo.rotaMensagens(location.hash)
+   if(!rota)return
    e?.stopImmediatePropagation()
    history.replaceState(history.state,'',e?.oldURL||location.pathname+location.search)
+   pendente=rota.conversa
    open('')
    search.focus()
   }
   addEventListener('hashchange',pelaUrl,true)
-  if(location.hash==='#mensagens')pelaUrl();else carregar()
+  if(aspieConteudo.rotaMensagens(location.hash))pelaUrl();else carregar()
   setInterval(()=>{if(!document.hidden)carregar()},60000)
  }
  function start(fn){

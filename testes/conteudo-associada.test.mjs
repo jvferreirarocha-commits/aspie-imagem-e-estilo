@@ -154,3 +154,12 @@ test('rota da aula: o link do aviso de dúvida abre a aba Minhas dúvidas', ()=>
  assert.deepEqual(c.rotaAula('#aulas/7/outra'),{id:'7',aba:0})
  assert.deepEqual(c.rotaAula('#aulas'),{id:undefined,aba:0})
 })
+
+test('rota das mensagens: o aviso da resposta abre a conversa pelo id', ()=>{
+ assert.deepEqual(c.rotaMensagens('#mensagens'),{conversa:''})
+ assert.deepEqual(c.rotaMensagens('#mensagens/42'),{conversa:'42'})
+ assert.equal(c.rotaMensagens('#mensagens/abc'),null)
+ assert.equal(c.rotaMensagens('#mensagens/42/x'),null)
+ assert.equal(c.rotaMensagens('#aulas/1'),null)
+ assert.equal(c.rotaMensagens(''),null)
+})

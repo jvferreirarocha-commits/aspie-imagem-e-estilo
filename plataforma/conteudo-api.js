@@ -142,7 +142,12 @@ const aspieConteudo=(()=>{
   const [,id,aba]=String(hash||'').split('/')
   return {id,aba:aba==='duvidas'?3:0}
  }
- const publico={rotaAula,conversaAula,listarDuvidas,todas,duracao,aula,posicaoPermitida,posicaoParaGravar,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao,salvarEmFila,tamanho,anexoLink}
+ // Link do aviso de mensagem: #mensagens abre a caixa; #mensagens/ID abre a conversa. null se o hash é de outra tela.
+ function rotaMensagens(hash){
+  const achou=String(hash||'').match(/^#mensagens(?:\/(\d+))?$/)
+  return achou?{conversa:achou[1]||''}:null
+ }
+ const publico={rotaAula,rotaMensagens,conversaAula,listarDuvidas,todas,duracao,aula,posicaoPermitida,posicaoParaGravar,topico,conversa,dia,lembretesPorDia,album,beneficio,estadoPadrao,salvarEmFila,tamanho,anexoLink}
  if(typeof window!=='object')return publico
  const get=url=>aspieApi.get(url)
  return {...publico,lista:url=>todas(get,url)}

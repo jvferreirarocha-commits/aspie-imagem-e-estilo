@@ -107,7 +107,13 @@ const alertsControl=(()=>{
   }
   alvo.append(titulo,texto,quando)
   // O painel fecha ao seguir o link: o aviso que abre algo na mesma página (aula, caixa, novidade) não fica coberto.
-  const seguir=()=>{globalThis.closePanel?.();bell.focus({preventScroll:true});location.assign(destino)}
+  // Endereço igual ao atual não dispara hashchange (ex.: já em #aulas/1/duvidas, mas na aba Materiais): a rota roda de novo à mão.
+  const seguir=()=>{
+   globalThis.closePanel?.();bell.focus({preventScroll:true})
+   const url=new URL(destino,location.href).href
+   if(url!==location.href||!new URL(url).hash)return location.assign(url)
+   dispatchEvent(new HashChangeEvent('hashchange',{oldURL:url,newURL:url}))
+  }
   alvo.onclick=async e=>{
    const novaAba=e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0
    if(n.lida){if(destino&&!novaAba){e.preventDefault();seguir()}return}

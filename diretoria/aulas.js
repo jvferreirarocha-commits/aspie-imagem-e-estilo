@@ -94,28 +94,19 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
   lessons=lessons.some(c=>c.id===r.id)?lessons.map(c=>c.id===r.id?r:c):[r,...lessons]
   sync();return r
  }
- // Só a capa escolhida é enviada. As alternativas ficam separadas por conta neste navegador.
- const owner=aspieSessao.pessoa()?.id
- function library(files=[],remove=null){
-  return new Promise((resolve,reject)=>{
-   if(!owner)return reject(Error('Conta indisponível'))
-   const req=indexedDB.open('aspie-lesson-covers-'+owner,1)
-   req.onupgradeneeded=()=>req.result.createObjectStore('images',{autoIncrement:true})
-   req.onerror=()=>reject(req.error)
-   req.onsuccess=()=>{
-    const db=req.result,tx=db.transaction('images',files.length||remove!=null?'readwrite':'readonly')
-    const store=tx.objectStore('images')
-    if(remove!=null)store.delete(remove)
-    files.forEach(f=>store.add(f))
-    const keys=store.getAllKeys(),values=store.getAll()
-    tx.oncomplete=()=>resolve(keys.result.map((id,i)=>({id,file:values.result[i]})).reverse())
-    tx.onabort=()=>reject(tx.error)
-    db.close()
-   }
-  })
+ // Biblioteca de capas no servidor (/capas): vale para toda a diretoria com o módulo Aulas, em qualquer computador.
+ // Escolher uma imagem baixa o arquivo e o envia como capa da aula ao salvar (cópia: excluir daqui não tira capa de aula).
+ const biblioteca={
+  listar:async()=>(await api.get(BASE+'/capas')).data,
+  enviar:async files=>{const data=new FormData();files.forEach(f=>data.append('arquivos[]',f));return (await api.upload(BASE+'/capas',data)).data},
+  excluir:id=>api.delete(BASE+'/capas/'+id),
+  async arquivo(img){
+   const r=await fetch(img.url,{credentials:'same-origin'})
+   if(!r.ok)throw Error('Não foi possível abrir a imagem. Tente de novo.')
+   const blob=await r.blob()
+   return new File([blob],img.name,{type:blob.type})
+  }
  }
- let thumbs=[]
- function clearThumbs(){thumbs.forEach(u=>URL.revokeObjectURL(u));thumbs=[]}
  function clearCover(c){
   if(c?.pendingCover){if(c.pendingCover.file)URL.revokeObjectURL(c.pendingCover.url);delete c.pendingCover}
  }
@@ -126,7 +117,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
    $('#peopleLink').removeAttribute('aria-current');$('#peopleSub').removeAttribute('aria-current');$('#home').removeAttribute('aria-current')
    document.title=title+' | ASPIE';return
   }
-  clearThumbs();clearCover(draft);draft=null
+  clearCover(draft);draft=null
   previous=location.hash;dirty=false;clearTimeout(poll)
   const active=/^#aulas(\/|$)/.test(location.hash)
   root.hidden=!active;root.replaceChildren()
@@ -232,7 +223,7 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
  async function send(what,data){return keep((await api.upload(BASE+'/'+draft.id+'/'+what,data)).data)}
  function editor(){
   const c=draft
-  clearThumbs();clearTimeout(poll)
+  clearTimeout(poll)
   root.replaceChildren()
   btn(root,'← '+title,()=>location.hash=path(),'link')
   const heading=box(root,'headbar editHead')
@@ -521,35 +512,56 @@ function setupLessons({$,add,button,modal,show,content,render,t}){
     const img=add(item,'img');img.loading='lazy';img.src=src;img.alt='Capa '+list.children.length
     item.setAttribute('aria-pressed',(c.pendingCover?.url||c.img)===src)
    }
-   if(canEdit&&owner){
+   if(canEdit){
     const line=box(about,'coverHeading')
-    add(line,'h3','Minhas imagens')
+    add(line,'h3','Biblioteca de capas')
     const input=add(line,'input')
     input.type='file';input.hidden=true;input.multiple=true;input.accept='image/jpeg,image/png,image/webp'
     btn(line,'＋ Adicionar imagens',()=>input.click())
-    const status=add(about,'small','Escolha uma imagem para testar. As opções ficam salvas neste navegador para sua conta.','coverNotice')
+    const status=add(about,'small','As imagens ficam no servidor e aparecem para toda a diretoria com acesso às aulas.','coverNotice')
     status.role='status'
     const grid=box(about,'covers')
-    async function draw(files=[],remove=null){
+    // acao: envio ou exclusão; falhe ou não, a lista é lida de novo (o link assinado de cada imagem vence em 60 min).
+    async function draw(acao){
+     if(acao)try{await acao()}catch(e){status.textContent=why(e)}
      try{
-      const images=await library(files,remove)
+      const images=await biblioteca.listar()
       if(!grid.isConnected)return
-      clearThumbs();grid.replaceChildren()
-      for(const {id,file} of images){
+      grid.replaceChildren()
+      if(!images.length)add(grid,'p','Nenhuma imagem na biblioteca.','empty')
+      for(const image of images){
        const cell=box(grid,'')
-       const pick=btn(cell,'',()=>stageCover(file),'coverChoice')
-       const img=add(pick,'img');img.alt=file.name;img.loading='lazy'
-       img.src=URL.createObjectURL(file);thumbs.push(img.src)
-       btn(cell,'Excluir',()=>{if(confirm('Excluir esta opção da biblioteca deste navegador? A capa da aula será mantida.'))draw([],id)},'link').ariaLabel='Excluir '+file.name
+       const pick=btn(cell,'',async()=>{
+        if(busy)return
+        status.textContent='Abrindo a imagem…'
+        let file
+        try{file=await biblioteca.arquivo(image)}catch(e){await draw();status.textContent=why(e);return}
+        // Durante o download a diretora pode ter saído da aula ou começado a salvar.
+        if(busy||!grid.isConnected)return
+        stageCover(file)
+        // O editor foi redesenhado: o foco vai para a capa escolhida, que anuncia o estado.
+        root.querySelector('.coverChoice[aria-pressed=true]')?.focus()
+       },'coverChoice')
+       pick.ariaLabel='Usar como capa: '+image.name
+       const img=add(pick,'img');img.alt='';img.loading='lazy';img.src=image.url
+       btn(cell,'Excluir',()=>{
+        if(!confirm('Excluir esta imagem da biblioteca para toda a diretoria? A capa das aulas que já a usam continua.'))return
+        const vizinha=cell.nextElementSibling?.querySelector('.coverChoice')?.ariaLabel
+        draw(async()=>{
+         await biblioteca.excluir(image.id)
+         status.textContent='Imagem excluída.'
+        }).then(()=>(Array.from(grid.querySelectorAll('.coverChoice')).find(b=>b.ariaLabel===vizinha)||grid.querySelector('.coverChoice')||line.querySelector('button'))?.focus())
+       },'link').ariaLabel='Excluir '+image.name
       }
-      if(files.length)status.textContent='Imagens salvas. Selecione uma para testar a capa.'
-     }catch{status.textContent='Biblioteca local indisponível. Use Trocar capa para selecionar um arquivo.'}
+     }catch(e){status.textContent='Biblioteca indisponível: '+why(e)}
     }
     input.onchange=()=>{
      const files=Array.from(input.files);input.value=''
      if(!files.length)return
+     if(files.length>10)return alert('Envie até 10 imagens por vez.')
      if(files.some(f=>!f.size||f.size>5*1024*1024||!input.accept.split(',').includes(f.type)))return alert('Selecione imagens JPG, PNG ou WebP de até 5 MB cada.')
-     draw(files)
+     status.textContent='Enviando imagens…'
+     draw(async()=>{await biblioteca.enviar(files);status.textContent='Imagens adicionadas. Selecione uma para usar como capa.'})
     }
     draw()
    }
