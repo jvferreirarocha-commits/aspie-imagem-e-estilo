@@ -7,13 +7,13 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  const pages={administracao:'Configurações',cargos:'Cargos e permissões',registro:'Registro de ações',lgpd:'Pedidos LGPD'}
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
  const fmt=G.dataHora
- const button=(title,cls='',type='button')=>`<button type="${type}" class="adbtn ${cls}">${title}</button>`
- const hint=(text,id)=>'<p class="adhint"'+(id?' id="'+id+'"':'')+'>'+text+'</p>'
+ const button=(title,cls='',type='button')=>`<button type="${type}" class="cfgbtn ${cls}">${title}</button>`
+ const hint=(text,id)=>'<p class="cfghint"'+(id?' id="'+id+'"':'')+'>'+text+'</p>'
  const input=(label,id,v='',attrs='')=>`<label>${label}<input name="${id}" value="${esc(v)}" ${attrs}></label>`
- const toggle=(text,id,v)=>`<label class="adrow">${text}<input type="checkbox" name="${id}" role="switch" ${v?'checked':''}></label>`
- const footer=()=>edita?'<div class="adfoot">'+button('Descartar','reset')+button('Salvar alterações','dark','submit')+'</div>':''
+ const toggle=(text,id,v)=>`<label class="cfgrow">${text}<input type="checkbox" name="${id}" role="switch" ${v?'checked':''}></label>`
+ const footer=()=>edita?'<div class="cfgfoot">'+button('Descartar','reset')+button('Salvar alterações','dark','submit')+'</div>':''
  const soLeitura=hint('Seu cargo pode ver esta área, mas não alterar.')
- const notice=msg=>{$('#adnotice').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#adnotice').textContent='',3500)}
+ const notice=msg=>{$('#cfgnotice').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#cfgnotice').textContent='',3500)}
  let timer
  function expand(v){sub.hidden=!v;$('#adminFold').setAttribute('aria-expanded',v)}
  $('#adminFold').onclick=()=>expand(sub.hidden)
@@ -37,7 +37,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   rota++
   expand(true);$('#inicio').hidden=true;$('#home').removeAttribute('aria-current')
   document.title=pages[key]+' | ASPIE'
-  root.innerHTML=`<div class="adtop"><div><div class="label">Administração</div><h2>${pages[key]}</h2></div><div id="adextra"></div></div><div id="adnotice" role="status"></div><div id="adbody"></div>`
+  root.innerHTML=`<div class="cfgtop"><div><div class="label">Administração</div><h2>${pages[key]}</h2></div><div id="cfgextra"></div></div><div id="cfgnotice" role="status"></div><div id="cfgbody"></div>`
   ;({administracao:settings,cargos:roles,registro:historyView,lgpd:privacy})[key]()
  }
  // Carregando e erro, com aviso para leitor de tela. Devolve null se falhou (o erro já está na tela).
@@ -60,9 +60,9 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   }
  }
  function split(titles,index,select,icons=[]){
-  $('#adbody').innerHTML='<div class="adsplit"><div class="admenu">'+titles.map((s,i)=>`<button aria-pressed="${index===i}">${icons[i]?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>':''}${esc(s)}</button>`).join('')+'</div><div id="adpanel"></div></div>'
-  root.querySelectorAll('.admenu button').forEach((b,i)=>b.onclick=()=>select(i))
-  return $('#adpanel')
+  $('#cfgbody').innerHTML='<div class="cfgsplit"><div class="cfgmenu">'+titles.map((s,i)=>`<button aria-pressed="${index===i}">${icons[i]?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>':''}${esc(s)}</button>`).join('')+'</div><div id="cfgpanel"></div></div>'
+  root.querySelectorAll('.cfgmenu button').forEach((b,i)=>b.onclick=()=>select(i))
+  return $('#cfgpanel')
  }
  function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity();return false}
  // Envio assíncrono: trava o botão, mostra o erro da API no formulário e marca os campos do 422.
@@ -83,7 +83,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  }
  function promptForm(title,fields,submit,handler){
   show(title)
-  content.innerHTML='<form class="adform">'+fields+button(submit,'dark','submit')+'</form>'
+  content.innerHTML='<form class="cfgform">'+fields+button(submit,'dark','submit')+'</form>'
   const form=content.querySelector('form')
   formEvents(form,async f=>{if(await handler(f))modal.close()})
   form.querySelector('input,textarea')?.focus()
@@ -105,26 +105,26 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   const c=r.data,fin=c.financeiro||{}
   const numero=(label,id,v,min,max)=>input(label,id,v??'',`type="number" required min="${min}" max="${max}"`)
   const forms=[null,
-   '<div class="adpair">'+numero('Carência após vencer (dias)','financeiro.carencia_dias',fin.carencia_dias,0,365)+input('Avisos antes de vencer (dias)','financeiro.avisos_dias',(fin.avisos_dias||[]).join(', '),'required')+'</div>'
+   '<div class="cfgpair">'+numero('Carência após vencer (dias)','financeiro.carencia_dias',fin.carencia_dias,0,365)+input('Avisos antes de vencer (dias)','financeiro.avisos_dias',(fin.avisos_dias||[]).join(', '),'required')+'</div>'
     +toggle('Suspender ao fim da carência','financeiro.suspender_atraso',fin.suspender_atraso)+toggle('Suspender em caso de contestação','financeiro.suspender_contestacao',fin.suspender_contestacao)
-    +'<div class="adpair">'+(fin.migracao_dias_antes!==undefined?numero('Cobrança das associadas migradas (dias antes do vencimento)','financeiro.migracao_dias_antes',fin.migracao_dias_antes,1,90):'')
+    +'<div class="cfgpair">'+(fin.migracao_dias_antes!==undefined?numero('Cobrança das associadas migradas (dias antes do vencimento)','financeiro.migracao_dias_antes',fin.migracao_dias_antes,1,90):'')
     +(c.cadastro?.validade_sem_cobranca_meses!==undefined?numero('Validade da modalidade sem cobrança (meses)','cadastro.validade_sem_cobranca_meses',c.cadastro.validade_sem_cobranca_meses,1,120):'')+'</div>'
     +(fin.aviso_estorno_email!==undefined?input('E-mail para aviso de estorno feito no Asaas','financeiro.aviso_estorno_email',fin.aviso_estorno_email,'type="email" maxlength="120" aria-describedby="avisoEstorno"')
-     +'<p class="adhint" id="avisoEstorno">Recebe um aviso quando alguém estorna uma cobrança direto no painel do Asaas, fora da plataforma. Nesse caso o estorno total cancela o período pago e o parcial mantém; confira o vencimento da associada e corrija em "Estender vencimento", se for preciso.</p>':'')
+     +'<p class="cfghint" id="avisoEstorno">Recebe um aviso quando alguém estorna uma cobrança direto no painel do Asaas, fora da plataforma. Nesse caso o estorno total cancela o período pago e o parcial mantém; confira o vencimento da associada e corrija em "Estender vencimento", se for preciso.</p>':'')
     +hint('Separe os dias de aviso por vírgula, de 1 a 365. As regras valem para as próximas cobranças e mudanças de situação.'),
    Object.keys(c.emails||{}).map(k=>toggle(esc(mails[k]||k),'emails.'+k,c.emails[k])).join('')+hint('Desligar um e-mail interrompe o envio automático dele para todas as pessoas.'),
    c.aulas?.categorias?`<div class="topicEditor">
-    <div class="adrow"><strong>Categorias das aulas</strong><small id="topicCount"></small></div>
+    <div class="cfgrow"><strong>Categorias das aulas</strong><small id="topicCount"></small></div>
     <div class="topicEntry"><input name="newTopic" maxlength="60" aria-label="Nova categoria" placeholder="Digite uma categoria">${button('＋ Adicionar','addTopic')}</div>
     <div id="topicList"></div>
     <small>As categorias inativas ficam fora das novas aulas. As aulas já cadastradas mantêm sua categoria.</small>
    </div>`:hint('As categorias das aulas aparecem aqui quando o módulo Aulas estiver ligado.'),
-   '<div class="adpair">'+input('WhatsApp de suporte com DDD','contato.whatsapp',c.contato?.whatsapp,'required maxlength="18" inputmode="tel"')+input('Instagram','contato.instagram','@'+(c.contato?.instagram||''),'required maxlength="31"')+'</div>'
+   '<div class="cfgpair">'+input('WhatsApp de suporte com DDD','contato.whatsapp',c.contato?.whatsapp,'required maxlength="18" inputmode="tel"')+input('Instagram','contato.instagram','@'+(c.contato?.instagram||''),'required maxlength="31"')+'</div>'
     +input('E-mail de contato','contato.email',c.contato?.email,'required type="email" maxlength="120"')
     +input('Prazo para responder pedidos LGPD (dias)','lgpd.meta_dias',c.lgpd?.meta_dias,'required type="number" min="1" max="365"')
-    +(c.lgpd&&'encarregado_nome' in c.lgpd?'<div class="adpair">'+input('Encarregado de dados (nome)','lgpd.encarregado_nome',c.lgpd.encarregado_nome,'maxlength="120" autocomplete="off" aria-describedby="encarregado-hint"')+input('E-mail do encarregado','lgpd.encarregado_email',c.lgpd.encarregado_email,'type="email" maxlength="120" autocomplete="off" aria-describedby="encarregado-hint"')+'</div>':'')
+    +(c.lgpd&&'encarregado_nome' in c.lgpd?'<div class="cfgpair">'+input('Encarregado de dados (nome)','lgpd.encarregado_nome',c.lgpd.encarregado_nome,'maxlength="120" autocomplete="off" aria-describedby="encarregado-hint"')+input('E-mail do encarregado','lgpd.encarregado_email',c.lgpd.encarregado_email,'type="email" maxlength="120" autocomplete="off" aria-describedby="encarregado-hint"')+'</div>':'')
     +hint('O contato aparece no site e na área do associado. O prazo LGPD conta a partir da data do pedido. O encarregado aparece no rodapé do site e na política de privacidade; em branco, o rodapé não mostra.','encarregado-hint')]
-  panel.innerHTML='<section><h2>'+tabs[i]+'</h2><form class="adform">'+forms[i]+(edita?'':soLeitura)+footer()+'</form></section>'
+  panel.innerHTML='<section><h2>'+tabs[i]+'</h2><form class="cfgform">'+forms[i]+(edita?'':soLeitura)+footer()+'</form></section>'
   const form=panel.querySelector('form')
   const topics=(c.aulas?.categorias||[]).map(x=>({nome:x.nome,ativa:!!x.ativa}))
   let addTopic
@@ -204,12 +204,12 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   const r=await carregar(panel,()=>api.get('/api/diretoria/modalidades'),()=>settings(0))
   if(!r)return
   const lista=r.data
-  const prices='<div class="adprices"><div class="adprice adhead"><span>Modalidade</span><span>Anual</span><span>Recorrente</span><span>Documento</span><span></span></div>'+lista.map(m=>
-   `<div class="adprice"><b>${esc(m.nome)}${m.ativo?'':' <span class="adtag">Inativa</span>'}</b><span>${m.cobra?G.reais(m.precoAnual):'Sem cobrança'}</span><span>${m.cobra?'12 × '+G.reais(m.precoMensal):'—'}</span><span>${m.exigeDocumento?esc(m.documentos.map(d=>d.nome).join(', ')):'Sem anexo'}</span>${edita?button('Editar','edit'):'<span></span>'}</div>`).join('')+'</div>'
-  panel.innerHTML='<section><div class="adtop"><h2>'+tabs[0]+'</h2>'+(edita?button('＋ Nova modalidade','dark novaModalidade'):'')+'</div><div class="adform">'+prices
+  const prices='<div class="cfgprices"><div class="cfgprice cfghead"><span>Modalidade</span><span>Anual</span><span>Recorrente</span><span>Documento</span><span></span></div>'+lista.map(m=>
+   `<div class="cfgprice"><b>${esc(m.nome)}${m.ativo?'':' <span class="cfgtag">Inativa</span>'}</b><span>${m.cobra?G.reais(m.precoAnual):'Sem cobrança'}</span><span>${m.cobra?'12 × '+G.reais(m.precoMensal):'—'}</span><span>${m.exigeDocumento?esc(m.documentos.map(d=>d.nome).join(', ')):'Sem anexo'}</span>${edita?button('Editar','edit'):'<span></span>'}</div>`).join('')+'</div>'
+  panel.innerHTML='<section><div class="cfgtop"><h2>'+tabs[0]+'</h2>'+(edita?button('＋ Nova modalidade','dark novaModalidade'):'')+'</div><div class="cfgform">'+prices
    +hint('O preço novo vale para as próximas cobranças; o que já foi cobrado não muda. Cobrança e documentos não mudam enquanto houver solicitação em andamento na modalidade.')+(edita?'':soLeitura)+'</div></section>'
   if(!edita)return
-  panel.querySelectorAll('.adprice .edit').forEach((b,j)=>{b.onclick=()=>modalidadeForm(lista[j]);b.setAttribute('aria-label','Editar '+lista[j].nome)})
+  panel.querySelectorAll('.cfgprice .edit').forEach((b,j)=>{b.onclick=()=>modalidadeForm(lista[j]);b.setAttribute('aria-label','Editar '+lista[j].nome)})
   panel.querySelector('.novaModalidade').onclick=()=>modalidadeForm(null)
  }
  async function modalidadeForm(m){
@@ -218,9 +218,9 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   const form=promptForm(m?'Editar '+m.nome:'Nova modalidade',
    input('Nome','nome',m?.nome,'required maxlength="60"')
    +toggle('Cobra anuidade','cobra',m?m.cobra:true)
-   +'<div class="adpair">'+input('Anuidade (R$)','precoAnual',G.valorCampo(m?.precoAnual),'inputmode="decimal"')+input('Parcela mensal (R$)','precoMensal',G.valorCampo(m?.precoMensal),'inputmode="decimal"')+'</div>'
+   +'<div class="cfgpair">'+input('Anuidade (R$)','precoAnual',G.valorCampo(m?.precoAnual),'inputmode="decimal"')+input('Parcela mensal (R$)','precoMensal',G.valorCampo(m?.precoMensal),'inputmode="decimal"')+'</div>'
    +toggle('Exige documento','exigeDocumento',m?m.exigeDocumento:false)
-   +'<fieldset data-campo="documentos"><legend>Documentos aceitos</legend>'+tipos.map(t=>`<label class="adrow">${esc(t.nome)}<input type="checkbox" name="doc" value="${esc(t.slug)}" ${docs.has(t.slug)?'checked':''}></label>`).join('')+'</fieldset>'
+   +'<fieldset data-campo="documentos"><legend>Documentos aceitos</legend>'+tipos.map(t=>`<label class="cfgrow">${esc(t.nome)}<input type="checkbox" name="doc" value="${esc(t.slug)}" ${docs.has(t.slug)?'checked':''}></label>`).join('')+'</fieldset>'
    +'<label>Itens que a diretoria confere (um por linha, até 10)<textarea name="checklist" rows="4" maxlength="1300">'+esc((m?.checklist||[]).join('\n'))+'</textarea></label>'
    +toggle('Ativa (aparece no cadastro)','ativo',m?m.ativo:true)
    +(m&&!m.emUso?button('Apagar modalidade','edit apagar'):''),
@@ -253,19 +253,19 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  // ---------- Cargos e convites ----------
  const modules=Object.keys(G.MODULOS),levels=Object.keys(G.NIVEIS)
  async function roles(i=0){
-  const r=await carregar($('#adbody'),()=>Promise.all([api.get('/api/diretoria/cargos'),api.get('/api/diretoria/convites')]),()=>roles(i))
+  const r=await carregar($('#cfgbody'),()=>Promise.all([api.get('/api/diretoria/cargos'),api.get('/api/diretoria/convites')]),()=>roles(i))
   if(!r)return
   const list=r[0].data,convites=r[1].data,role=list[i]||list[0],panel=split(list.map(x=>x.nome),i,roles)
   // O próprio cargo só a Presidência altera (a API recusa com 403).
   const proprio=role.pessoas.some(p=>p.id===pessoa?.id),pode=edita&&!role.protegido&&!proprio
   const pendentes=convites.filter(c=>c.cargo?.id===role.id)
-  panel.innerHTML=`<section><div class="adtop"><h2>${esc(role.nome)}</h2>${role.protegido?'<span class="adtag">Acesso integral</span>':pode?button('Renomear','edit'):''}</div>
-  <form class="adform"><div class="admatrix" role="group" aria-label="Permissões de ${esc(role.nome)}"><div class="adperm adhead"><span>Módulo</span>${levels.map(s=>'<span>'+G.NIVEIS[s]+'</span>').join('')}</div>
-  ${modules.map(m=>'<div class="adperm"><span>'+G.MODULOS[m]+'</span>'+levels.map(s=>`<label><input type="radio" name="${m}" value="${s}" aria-label="${G.MODULOS[m]} · ${G.NIVEIS[s]}" ${role.permissoes[m]===s?'checked':''} ${pode?'':'disabled'}></label>`).join('')+'</div>').join('')}</div>
+  panel.innerHTML=`<section><div class="cfgtop"><h2>${esc(role.nome)}</h2>${role.protegido?'<span class="cfgtag">Acesso integral</span>':pode?button('Renomear','edit'):''}</div>
+  <form class="cfgform"><div class="cfgmatrix" role="group" aria-label="Permissões de ${esc(role.nome)}"><div class="cfgperm cfghead"><span>Módulo</span>${levels.map(s=>'<span>'+G.NIVEIS[s]+'</span>').join('')}</div>
+  ${modules.map(m=>'<div class="cfgperm"><span>'+G.MODULOS[m]+'</span>'+levels.map(s=>`<label><input type="radio" name="${m}" value="${s}" aria-label="${G.MODULOS[m]} · ${G.NIVEIS[s]}" ${role.permissoes[m]===s?'checked':''} ${pode?'':'disabled'}></label>`).join('')+'</div>').join('')}</div>
   ${hint(role.protegido?'O acesso da Presidência é protegido para evitar bloqueios do painel.':proprio&&edita?'Este é o seu cargo: só a Presidência altera as permissões e o nome dele.':'Quem tem este cargo passa a ver o painel com estas permissões no próximo carregamento da página.')}${pode?footer():edita?'':soLeitura}</form></section>
-  <section><div class="adtop"><h2>Quem tem este cargo</h2>${edita?button('＋ Convidar pessoa','invite'):''}</div>
-  ${role.pessoas.map(p=>'<div class="adrow"><span>'+esc(p.nome)+' · '+esc(p.email)+'</span>'+(p.id===pessoa?.id?'<span class="adtag">Conta atual</span>':'')+'</div>').join('')}
-  ${pendentes.map(c=>'<div class="adrow"><span>'+esc(c.email)+' · Convite pendente até '+fmt(c.expiraEm)+'</span>'+(edita?button('Cancelar convite','remove'):'')+'</div>').join('')}
+  <section><div class="cfgtop"><h2>Quem tem este cargo</h2>${edita?button('＋ Convidar pessoa','invite'):''}</div>
+  ${role.pessoas.map(p=>'<div class="cfgrow"><span>'+esc(p.nome)+' · '+esc(p.email)+'</span>'+(p.id===pessoa?.id?'<span class="cfgtag">Conta atual</span>':'')+'</div>').join('')}
+  ${pendentes.map(c=>'<div class="cfgrow"><span>'+esc(c.email)+' · Convite pendente até '+fmt(c.expiraEm)+'</span>'+(edita?button('Cancelar convite','remove'):'')+'</div>').join('')}
   ${!role.pessoas.length&&!pendentes.length?'<p>Nenhuma pessoa vinculada.</p>':''}</section>`
   if(pode){
    panel.querySelector('.edit').onclick=()=>promptForm('Renomear cargo',input('Nome do cargo','nome',role.nome,'required maxlength="54"'),'Salvar',async f=>{
@@ -303,11 +303,11 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  let acoes=[]
  function historyView(){
   const select=(label,options)=>'<select aria-label="'+label+'"><option value="">'+label+'</option>'+options.map(([v,s])=>'<option value="'+esc(v)+'">'+esc(s)+'</option>').join('')+'</select>'
-  $('#adextra').innerHTML=button('↓ Exportar CSV')
-  $('#adbody').innerHTML=`<div class="adfilters"><input type="search" placeholder="Buscar pessoa ou detalhe" aria-label="Buscar pessoa ou detalhe">
+  $('#cfgextra').innerHTML=button('↓ Exportar CSV')
+  $('#cfgbody').innerHTML=`<div class="cfgfilters"><input type="search" placeholder="Buscar pessoa ou detalhe" aria-label="Buscar pessoa ou detalhe">
    ${select('Módulo',Object.entries(G.MODULOS))}<select aria-label="Ação"></select>${select('Origem',Object.entries(G.ORIGENS))}${select('Todo o período',[['7','Últimos 7 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']])}${button('Limpar','edit')}</div>
-   <p role="status" id="adstatus"></p><section id="adlines"></section><div class="adfoot" id="adpages"></div><div id="adcompare"></div>`
-  const [q,m,a,s,d]=root.querySelectorAll('.adfilters input,.adfilters select')
+   <p role="status" id="cfgstatus"></p><section id="cfglines"></section><div class="cfgfoot" id="cfgpages"></div><div id="cfgcompare"></div>`
+  const [q,m,a,s,d]=root.querySelectorAll('.cfgfilters input,.cfgfilters select')
   function opcoesAcao(){
    const atual=a.value
    a.innerHTML='<option value="">Ação</option>'+acoes.map(x=>'<option>'+esc(x)+'</option>').join('')
@@ -320,7 +320,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   let page=1,pedido=0
   const filtros=()=>({busca:q.value.trim(),modulo:m.value,acao:a.value,origem:s.value,de:G.inicioPeriodo(+d.value)})
   async function draw(){
-   const meu=++pedido,lines=$('#adlines'),status=$('#adstatus')
+   const meu=++pedido,lines=$('#cfglines'),status=$('#cfgstatus')
    lines.setAttribute('aria-busy','true');status.textContent='Carregando registro…'
    let r
    try{r=await api.get('/api/diretoria/registro'+G.consulta({...filtros(),page,per_page:50}))}
@@ -330,24 +330,24 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
    const rows=r.data
    const filtrado=Object.values(filtros()).some(Boolean)
    status.textContent=rows.length?G.faixa(r.meta):''
-   lines.innerHTML=rows.length?'<div class="adline adhead">'+cells(heads)+'</div>'+rows.map(x=>'<button class="adline">'+cells([fmt(x.quando),x.quem||G.ORIGENS[x.origem]||'',x.moduloNome||x.modulo,x.acao,x.detalhe||''])+'</button>').join(''):'<h2>'+(filtrado?'Nenhum resultado':'Nenhuma ação registrada')+'</h2><p>'+(filtrado?'Ajuste os filtros para continuar.':'As ações da diretoria, das associadas e do sistema aparecem aqui.')+'</p>'
-   $('#adcompare').innerHTML=''
-   root.querySelectorAll('button.adline').forEach((b,j)=>b.onclick=()=>{
+   lines.innerHTML=rows.length?'<div class="cfgline cfghead">'+cells(heads)+'</div>'+rows.map(x=>'<button class="cfgline">'+cells([fmt(x.quando),x.quem||G.ORIGENS[x.origem]||'',x.moduloNome||x.modulo,x.acao,x.detalhe||''])+'</button>').join(''):'<h2>'+(filtrado?'Nenhum resultado':'Nenhuma ação registrada')+'</h2><p>'+(filtrado?'Ajuste os filtros para continuar.':'As ações da diretoria, das associadas e do sistema aparecem aqui.')+'</p>'
+   $('#cfgcompare').innerHTML=''
+   root.querySelectorAll('button.cfgline').forEach((b,j)=>b.onclick=()=>{
     const x=rows[j]
-    root.querySelectorAll('button.adline').forEach(v=>v.setAttribute('aria-pressed',b===v))
-    $('#adcompare').innerHTML='<section><div class="label">'+esc(x.moduloNome||x.modulo)+' · '+fmt(x.quando)+' · '+esc(G.ORIGENS[x.origem]||x.origem)+'</div><h2>'+esc(x.acao)+'</h2><p>'+esc(x.quem||'')+(x.detalhe?' · '+esc(x.detalhe):'')+'</p>'+(x.antes||x.depois?'<div class="adpair">'+hint('Antes · '+esc(G.descrever(x.antes)))+hint('Depois · '+esc(G.descrever(x.depois)))+'</div>':'')+'</section>'
-    $('#adcompare').scrollIntoView({block:'nearest'})
+    root.querySelectorAll('button.cfgline').forEach(v=>v.setAttribute('aria-pressed',b===v))
+    $('#cfgcompare').innerHTML='<section><div class="label">'+esc(x.moduloNome||x.modulo)+' · '+fmt(x.quando)+' · '+esc(G.ORIGENS[x.origem]||x.origem)+'</div><h2>'+esc(x.acao)+'</h2><p>'+esc(x.quem||'')+(x.detalhe?' · '+esc(x.detalhe):'')+'</p>'+(x.antes||x.depois?'<div class="cfgpair">'+hint('Antes · '+esc(G.descrever(x.antes)))+hint('Depois · '+esc(G.descrever(x.depois)))+'</div>':'')+'</section>'
+    $('#cfgcompare').scrollIntoView({block:'nearest'})
    })
    const pages=r.meta?.last_page||1
-   $('#adpages').innerHTML=pages>1?button('‹ Anteriores','prev')+'<span>'+page+' / '+pages+'</span>'+button('Próximas ›','next'):''
+   $('#cfgpages').innerHTML=pages>1?button('‹ Anteriores','prev')+'<span>'+page+' / '+pages+'</span>'+button('Próximas ›','next'):''
    if(pages>1){
-    const [prev,next]=$('#adpages').querySelectorAll('button')
+    const [prev,next]=$('#cfgpages').querySelectorAll('button')
     prev.disabled=page<=1;next.disabled=page>=pages
     prev.onclick=()=>{page--;draw()};next.onclick=()=>{page++;draw()}
    }
-   $('#adextra button').disabled=!rows.length
+   $('#cfgextra button').disabled=!rows.length
   }
-  const exportBtn=$('#adextra button')
+  const exportBtn=$('#cfgextra button')
   exportBtn.onclick=async()=>{
    exportBtn.disabled=true
    try{await G.baixar('/api/diretoria/registro/exportar'+G.consulta(filtros()),'registro-aspie.csv');notice('Arquivo baixado.')}
@@ -357,7 +357,7 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
   let espera
   q.oninput=()=>{clearTimeout(espera);espera=setTimeout(()=>{page=1;draw()},350)}
   for(const el of [m,a,s,d])el.onchange=()=>{page=1;draw()}
-  $('.adfilters button').onclick=()=>{for(const el of [q,m,a,s,d])el.value='';page=1;draw()}
+  $('.cfgfilters button').onclick=()=>{for(const el of [q,m,a,s,d])el.value='';page=1;draw()}
   draw()
  }
 
@@ -366,21 +366,21 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  const abasLgpd=[['aberto','Abertos'],['concluido','Concluídos'],['recusado','Recusados'],['aceites','Consentimentos'],['externo','Titular sem conta']]
  async function privacy(index=0){
   const [situacao]=abasLgpd[index]
-  $('#adbody').innerHTML='<div class="adfilters">'+abasLgpd.map(([,s],i)=>button(s,i===index?'dark':'')).join('')+'</div><div id="adrequests"></div>'
-  root.querySelectorAll('.adfilters button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);b.onclick=()=>privacy(i)})
-  const alvo=$('#adrequests')
+  $('#cfgbody').innerHTML='<div class="cfgfilters">'+abasLgpd.map(([,s],i)=>button(s,i===index?'dark':'')).join('')+'</div><div id="cfgrequests"></div>'
+  root.querySelectorAll('.cfgfilters button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);b.onclick=()=>privacy(i)})
+  const alvo=$('#cfgrequests')
   if(situacao==='externo')return titularExterno(alvo)
   if(situacao==='aceites'){
    const r=await carregar(alvo,()=>api.get('/api/diretoria/lgpd/aceites?per_page=100'),()=>privacy(index))
    if(!r)return
-   alvo.innerHTML='<section><h2>Consentimentos</h2>'+(r.data.length?r.data.map(x=>'<div class="adrow"><span>'+esc(x.pessoa?.nome||'Conta anonimizada')+'</span><span>'+esc(x.tipo)+' · versão '+esc(x.versao)+' · '+fmt(x.aceitoEm)+'</span></div>').join('')+(r.meta?.total>r.data.length?'<p>Mostrando os '+r.data.length+' aceites mais recentes de '+r.meta.total+'.</p>':''):'<p>Ainda não há aceites de termos registrados.</p>')+'</section>'
+   alvo.innerHTML='<section><h2>Consentimentos</h2>'+(r.data.length?r.data.map(x=>'<div class="cfgrow"><span>'+esc(x.pessoa?.nome||'Conta anonimizada')+'</span><span>'+esc(x.tipo)+' · versão '+esc(x.versao)+' · '+fmt(x.aceitoEm)+'</span></div>').join('')+(r.meta?.total>r.data.length?'<p>Mostrando os '+r.data.length+' aceites mais recentes de '+r.meta.total+'.</p>':''):'<p>Ainda não há aceites de termos registrados.</p>')+'</section>'
    return
   }
   const r=await carregar(alvo,()=>api.get('/api/diretoria/lgpd'+G.consulta({situacao,per_page:100})),()=>privacy(index))
   if(!r)return
   const rows=r.data
-  alvo.innerHTML=rows.map(x=>`<section><div class="adtop"><div><div class="label">${esc(tiposLgpd[x.tipo]||x.tipo)}</div><h2>${esc(x.pessoa?.nome)}${x.pessoa?.numero?' · ASPIE '+esc(aspieSessao.numeroFormatado(x.pessoa.numero)):''}</h2></div><span class="adtag">${x.situacao==='aberto'?'Prazo · '+G.dataBr(x.prazoEm)+(x.atrasado?' · atrasado':''):(x.situacao==='concluido'?'Concluído':'Recusado')+' em '+fmt(x.concluidoEm)}</span></div><p>Solicitado em ${fmt(x.criadoEm)}${x.decididoPor?' · decidido por '+esc(x.decididoPor):''}</p>
-  ${x.situacao!=='aberto'?(x.motivo?hint('Motivo · '+esc(x.motivo)):''):hint(x.tipo==='exclusao'?'Revise o cadastro e as obrigações de retenção antes de decidir. Concluir anonimiza nome, e-mail, CPF, contatos, documentos e arquivos da pessoa e bloqueia a conta; ficam o número, a modalidade, os aceites e os registros financeiros.':'Confirme a identidade do solicitante. Concluir gera a cópia dos dados agora, caso a geração automática tenha falhado.')+(edita?'<div class="adfoot">'+button('Recusar com justificativa','deny')+button(x.tipo==='exclusao'?'Anonimizar conta':'Gerar cópia agora','dark approve')+'</div>':'')}</section>`).join('')||'<section><h2>Nenhum pedido nesta aba</h2><p>Os pedidos das associadas aparecem aqui assim que forem feitos na área do associado.</p></section>'
+  alvo.innerHTML=rows.map(x=>`<section><div class="cfgtop"><div><div class="label">${esc(tiposLgpd[x.tipo]||x.tipo)}</div><h2>${esc(x.pessoa?.nome)}${x.pessoa?.numero?' · ASPIE '+esc(aspieSessao.numeroFormatado(x.pessoa.numero)):''}</h2></div><span class="cfgtag">${x.situacao==='aberto'?'Prazo · '+G.dataBr(x.prazoEm)+(x.atrasado?' · atrasado':''):(x.situacao==='concluido'?'Concluído':'Recusado')+' em '+fmt(x.concluidoEm)}</span></div><p>Solicitado em ${fmt(x.criadoEm)}${x.decididoPor?' · decidido por '+esc(x.decididoPor):''}</p>
+  ${x.situacao!=='aberto'?(x.motivo?hint('Motivo · '+esc(x.motivo)):''):hint(x.tipo==='exclusao'?'Revise o cadastro e as obrigações de retenção antes de decidir. Concluir anonimiza nome, e-mail, CPF, contatos, documentos e arquivos da pessoa e bloqueia a conta; ficam o número, a modalidade, os aceites e os registros financeiros.':'Confirme a identidade do solicitante. Concluir gera a cópia dos dados agora, caso a geração automática tenha falhado.')+(edita?'<div class="cfgfoot">'+button('Recusar com justificativa','deny')+button(x.tipo==='exclusao'?'Anonimizar conta':'Gerar cópia agora','dark approve')+'</div>':'')}</section>`).join('')||'<section><h2>Nenhum pedido nesta aba</h2><p>Os pedidos das associadas aparecem aqui assim que forem feitos na área do associado.</p></section>'
   if(!edita)return
   alvo.querySelectorAll('section').forEach((section,j)=>{
    const x=rows[j];if(!x||x.situacao!=='aberto')return
@@ -405,10 +405,10 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
  // Titular sem conta (contato, newsletter, pagador de inscrição): localizar mostra só contagens; anonimizar pede confirmação.
  function titularExterno(alvo){
   alvo.innerHTML='<section><h2>Titular sem conta</h2>'+hint('Para pedidos de quem não tem conta: quem assinou a newsletter ou pagou uma inscrição. Informe o e-mail, o CPF/CNPJ ou os dois. Localizar mostra só quantos registros existem, sem os dados.','externo-hint')
-   +(edita?'<form class="adform" novalidate><div class="adpair">'
+   +(edita?'<form class="cfgform" novalidate><div class="cfgpair">'
     +'<label>E-mail<input name="email" type="email" maxlength="254" autocomplete="off" aria-describedby="externo-hint externo-erro"></label>'
     +'<label>CPF ou CNPJ<input name="documento" inputmode="numeric" maxlength="18" autocomplete="off" aria-describedby="externo-hint externo-erro"></label>'
-    +'</div><div class="adfoot">'+button('Localizar','dark','submit')+'</div></form><div id="externo-resultado" role="status"></div>'
+    +'</div><div class="cfgfoot">'+button('Localizar','dark','submit')+'</div></form><div id="externo-resultado" role="status"></div>'
     :hint('Localizar e anonimizar dados de quem não tem conta exige permissão de edição em Administração.'))+'</section>'
   if(!edita)return
   const form=alvo.querySelector('form'),resultado=$('#externo-resultado')
@@ -429,12 +429,12 @@ function setupAdmin({$,show,modal,content,atualizarPainel=()=>{}}){
    if(minha!==consulta)return
    const {linhas,total,temConta}=G.contagensTitular(r?.data)
    const quem=[dados.email&&'E-mail: <strong>'+esc(dados.email)+'</strong>',dados.documento&&'CPF/CNPJ: <strong>'+esc(dados.documento)+'</strong>'].filter(Boolean).join(' · ')
-   resultado.innerHTML='<div class="adform"><dl class="adcontagens">'+linhas.map(([rotulo,n])=>'<div class="adrow"><dt>'+rotulo+'</dt><dd>'+n+'</dd></div>').join('')+'</dl>'
+   resultado.innerHTML='<div class="cfgform"><dl class="cfgcontagens">'+linhas.map(([rotulo,n])=>'<div class="cfgrow"><dt>'+rotulo+'</dt><dd>'+n+'</dd></div>').join('')+'</dl>'
     +(temConta?'<p>Este e-mail ou CPF pertence a uma conta da plataforma. Para apagar os dados dessa pessoa, use o pedido de exclusão da conta.</p>'
      :total?button('Anonimizar estes dados','deny anonimizar'):'<p>Nada encontrado com estes dados.</p>')+'</div>'
    resultado.querySelector('.anonimizar')?.addEventListener('click',()=>promptForm('Anonimizar dados do titular',
     '<p>'+quem+'</p>'+hint('Apaga as mensagens de contato e a inscrição na newsletter deste e-mail e tira nome, e-mail e documento das cobranças em que a pessoa foi pagadora. Valores e datas das cobranças ficam, como a lei exige. Esta ação não pode ser desfeita.')
-    +'<label class="adrow">Conferi a identidade de quem pediu<input type="checkbox" name="confirmo" required></label>','Confirmar anonimização',async f=>{
+    +'<label class="cfgrow">Conferi a identidade de quem pediu<input type="checkbox" name="confirmo" required></label>','Confirmar anonimização',async f=>{
      if(!f.confirmo.checked)return invalid(f.confirmo,'Confirme que conferiu a identidade do titular.')
      const feito=await api.post('/api/diretoria/lgpd/titular-externo',{...dados,acao:'anonimizar'})
      form.reset()
