@@ -122,6 +122,14 @@ test('situação do documento e da etapa em português', ()=>{
  assert.equal(solicitacao.etapaInfo({etapa:'nova'}).titulo,'Sua solicitação')
 })
 
+test('volta do Asaas: texto de confirmação só na etapa de pagamento, e a consulta para depois de 2 minutos', ()=>{
+ assert.equal(solicitacao.etapaInfo({etapa:'pagamento'},true).titulo,'Estamos confirmando seu pagamento')
+ assert.equal(solicitacao.etapaInfo({etapa:'pagamento'}).titulo,'Falta o pagamento')
+ assert.equal(solicitacao.etapaInfo({etapa:'documentos'},true).titulo,'Envie seus documentos')
+ assert.equal(solicitacao.consultaPagamento(29),'agendar')
+ assert.equal(solicitacao.consultaPagamento(30),'esgotou')
+})
+
 test('link da API só abre se for https ou do próprio site', ()=>{
  const origem='http://localhost:8092'
  assert.equal(solicitacao.urlSegura('https://sandbox.asaas.com/i/123',origem),'https://sandbox.asaas.com/i/123')
@@ -142,10 +150,12 @@ test('valor da solicitação segue o plano e mostra o cupom', ()=>{
 test('linha do tempo pula documentos e pagamento quando a modalidade não exige', ()=>{
  const base={modalidade:{cobra:true},documentosExigidos:[doc(null)],pago:false}
  const estados=s=>solicitacao.passos(s).map(p=>p.id+':'+p.estado).join(' ')
- assert.equal(estados({...base,etapa:'correcao'}),'email:feito documentos:atual pagamento:falta analise:falta aprovada:falta')
+ assert.equal(estados({...base,etapa:'correcao'}),'email:feito documentos:atual pagamento:falta aprovada:falta')
  // Análise manual: diretoria analisa antes do pagamento.
- assert.equal(estados({...base,etapa:'analise'}),'email:feito documentos:feito pagamento:falta analise:atual aprovada:falta')
+ assert.equal(estados({...base,etapa:'analise'}),'email:feito documentos:feito analise:atual pagamento:falta aprovada:falta')
  assert.equal(estados({...base,etapa:'analise',pago:true}),'email:feito documentos:feito pagamento:feito analise:atual aprovada:falta')
+ // Pagou, entrou: sem passo de análise depois.
+ assert.equal(estados({...base,etapa:'aprovada',pago:true}),'email:feito documentos:feito pagamento:feito aprovada:feito')
  assert.equal(estados({modalidade:{cobra:false},documentosExigidos:[],etapa:'aprovada'}),'email:feito analise:feito aprovada:feito')
  assert.deepEqual(solicitacao.passos({...base,etapa:'recusada'}),[])
 })
@@ -183,11 +193,11 @@ test('preço dos cartões de Planos vem das modalidades; Estudante ou Afiliado m
 })
 
 // Página do cadastro no "navegador" (vm): sem login abre o formulário; conta sem solicitação mostra aviso.
-function pagina(get,sessao={}){
+function pagina(get,sessao={},search=''){
  const elemento=()=>({hidden:true,textContent:'',append(...f){(this.filhos??=[]).push(...f)},setAttribute(){},classList:{toggle(){}},replaceChildren(){}})
  const els={'#request':elemento(),'#carregando':elemento(),'#requestStatus':elemento(),'h1':elemento(),'.lead':elemento()}
  const chamadas=[]
- const ctx={document:{querySelector:s=>els[s]??null,createElement:elemento,createElementNS:elemento},location:{origin:'http://localhost'},URL,setTimeout,clearTimeout,
+ const ctx={document:{querySelector:s=>els[s]??null,createElement:elemento,createElementNS:elemento},location:{origin:'http://localhost',pathname:'/cadastro/',search},URL,URLSearchParams,setTimeout,clearTimeout,
   aspieApi:{get,raiz:new URL('http://localhost/')},aspieCadastro:{abrir:()=>chamadas.push('abrir')},
   aspieSessao:{sair:()=>chamadas.push('sair'),limpar:()=>chamadas.push('limpar'),login:()=>'http://localhost/login/',guardar:()=>chamadas.push('guardar'),destino:p=>p.cargo?'/diretoria/':'/plataforma/',...sessao}}
  ctx.location.replace=u=>chamadas.push('ir:'+u)
@@ -202,6 +212,16 @@ test('cadastro sem login (401) abre o formulário', async()=>{
  const p=pagina(falha(401))
  await esperar()
  assert.deepEqual(p.chamadas,['abrir'])
+})
+
+test('volta do Asaas: sem sessão vai para o login e retorna; com o pagamento confirmado entra na plataforma', async()=>{
+ const semSessao=pagina(falha(401),{},'?pagamento=ok')
+ await esperar()
+ assert.deepEqual(semSessao.chamadas,['ir:http://localhost/login/?retorno=%2Fcadastro%2F%3Fpagamento%3Dok'])
+ const associada={id:2,cargo:null,associada:{emDia:true}}
+ const paga=pagina(async url=>({data:url==='/api/auth/eu'?associada:{etapa:'aprovada'}}),{},'?pagamento=ok')
+ await esperar();await esperar()
+ assert.deepEqual(paga.chamadas,['guardar','ir:/plataforma/'])
 })
 
 test('conta logada sem solicitação (404) avisa e oferece sair', async()=>{

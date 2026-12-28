@@ -7,12 +7,14 @@ const aspieSolicitacao=(()=>{
   documentos:['Envie seus documentos','Envie cada documento abaixo em PDF, JPG ou PNG, com até 10 MB.'],
   validando:['Estamos conferindo seus documentos','Isso leva de alguns segundos a 1 minuto. A página se atualiza sozinha.'],
   correcao:['Correção pedida','Reenvie os documentos indicados abaixo.'],
-  pagamento:['Falta o pagamento','Conclua o pagamento na página segura do Asaas. Depois, volte aqui e atualize a situação.'],
+  pagamento:['Falta o pagamento','Conclua o pagamento na página segura do Asaas. Assim que ele for confirmado, seu acesso é liberado.'],
   analise:['Aguardando a diretoria','A diretoria da ASPIE vai analisar sua solicitação. Você recebe um e-mail com a decisão.'],
-  aprovada:['Associação aprovada','Boas-vindas à ASPIE! Entre de novo para acessar a plataforma.'],
+  aprovada:['Associação aprovada','Boas-vindas à ASPIE! Seu acesso à plataforma está liberado.'],
   recusada:['Solicitação recusada','A diretoria da ASPIE recusou sua solicitação.']
  }
- function etapaInfo(s){
+ // aguardando: a pessoa acabou de voltar do Asaas (?pagamento=ok) e a confirmação ainda não chegou.
+ function etapaInfo(s,aguardando=false){
+  if(aguardando&&s?.etapa==='pagamento')return {titulo:'Estamos confirmando seu pagamento',texto:'Isso costuma levar poucos segundos. Você entra na plataforma sozinha assim que o Asaas confirmar.'}
   const [titulo,texto]=ETAPAS[s?.etapa]||['Sua solicitação','']
   if(s?.etapa==='analise'&&s.pago)return {titulo,texto:'Pagamento confirmado. '+texto}
   return {titulo,texto}
@@ -39,11 +41,12 @@ const aspieSolicitacao=(()=>{
   const cupom=v.cupom?' (com o cupom '+v.cupom+')':''
   return s.plano==='recorrente'?'Primeira parcela: '+reais(v.mensal)+cupom+'. As outras 11 seguem o valor da modalidade.':'Anuidade: '+reais(v.anual)+cupom+'.'
  }
- // Passos da linha do tempo. Pagamento pode vir antes ou depois da análise (análise manual), então segue o "pago".
+ // Passos da linha do tempo. Quem paga entra na hora: a análise da diretoria só aparece quando está acontecendo,
+ // antes do pagamento (conferência manual) ou depois, em solicitação paga antes desta regra.
  function passos(s){
   if(!s||s.etapa==='recusada')return []
-  const nomes={email:'Confirmar e-mail',documentos:'Documentos',pagamento:'Pagamento',analise:'Análise da diretoria',aprovada:'Aprovação'}
-  const lista=['email',s.documentosExigidos?.length?'documentos':null,s.modalidade?.cobra?'pagamento':null,'analise','aprovada'].filter(Boolean)
+  const nomes={email:'Confirmar e-mail',documentos:'Documentos',pagamento:'Pagamento',analise:'Análise da diretoria',aprovada:s.modalidade?.cobra?'Acesso':'Aprovação'}
+  const lista=['email',s.documentosExigidos?.length?'documentos':null,...(!s.modalidade?.cobra?['analise']:s.etapa!=='analise'?['pagamento']:s.pago?['pagamento','analise']:['analise','pagamento']),'aprovada'].filter(Boolean)
   const passo={email_pendente:'email',documentos:'documentos',validando:'documentos',correcao:'documentos',pagamento:'pagamento',analise:'analise',aprovada:'aprovada'}[s.etapa]
   const atual=lista.indexOf(passo)
   return lista.map((id,i)=>{
@@ -58,6 +61,9 @@ const aspieSolicitacao=(()=>{
  // Consulta automática na etapa "validando": 'agendar' até o teto, 'esgotou' depois; fora dela, 'parar' (zera o contador).
  const MAX_TENTATIVAS=20
  const proximaConsulta=(etapa,tentativas)=>etapa!=='validando'?'parar':tentativas<MAX_TENTATIVAS?'agendar':'esgotou'
+ // Volta do Asaas: consulta mais rápida, por uns 2 minutos.
+ const MAX_CONFIRMACAO=30
+ const consultaPagamento=tentativas=>tentativas<MAX_CONFIRMACAO?'agendar':'esgotou'
  // O que a tela mostra, sem as URLs assinadas (mudam a cada consulta): igual = nada a redesenhar.
  const assinatura=s=>JSON.stringify([s?.etapa,s?.pago,s?.motivo,s?.pagamentoUrl,(s?.documentosExigidos||[]).map(i=>[i.slug,i.documento?.situacao,i.documento?.arquivo?.nome,i.documento?.motivos])])
  // Autorização do validador automático (envio ao exterior): só com o validador ligado, texto da API e algum documento para enviar.
@@ -68,13 +74,15 @@ const aspieSolicitacao=(()=>{
  }
  // Revisão humana (art. 20): a API decide (podePedirRevisao), pelas mesmas regras que recusam o pedido com 409.
  const podePedirRevisao=s=>s?.podePedirRevisao===true
- const publico={etapaInfo,situacaoDoc,podeEnviar,urlSegura,valorTexto,passos,arquivoAceito,proximaConsulta,assinatura,textoAutorizacao,podePedirRevisao}
+ const publico={etapaInfo,situacaoDoc,podeEnviar,urlSegura,valorTexto,passos,arquivoAceito,proximaConsulta,consultaPagamento,assinatura,textoAutorizacao,podePedirRevisao}
  if(typeof document!=='object')return publico
 
  const $=s=>document.querySelector(s)
  const caixa=$('#request'),carregando=$('#carregando'),h1=$('h1')
  const URL_MINHA='/api/cadastro/minha-solicitacao'
- let espera=null,tentativas=0,ultima=''
+ let espera=null,tentativas=0,ultima='',atual=null
+ // O endereço não prova o pagamento: só muda o texto e liga a consulta. Quem libera o acesso é a API.
+ let voltouDoPagamento=new URLSearchParams(location.search).get('pagamento')==='ok'
  // Caixa da autorização: começa desmarcada e guarda a escolha entre um envio e outro (a tela é redesenhada).
  let autoriza=false,autorizacaoNaTela=false
  const el=(tag,props={},...filhos)=>{const e=Object.assign(document.createElement(tag),props);e.append(...filhos);return e}
@@ -176,11 +184,19 @@ const aspieSolicitacao=(()=>{
   location.assign(url)
  }
 
+ // Associação criada: a sessão guardada nesta aba ainda não sabe, então busca de novo antes de abrir a plataforma.
+ async function entrar(){
+  const pessoa=(await aspieApi.get('/api/auth/eu',{redirecionar:false})).data
+  aspieSessao.guardar(pessoa)
+  location.replace(aspieSessao.destino(pessoa,null,aspieApi.raiz.pathname))
+ }
+
  function mostrar(s){
   clearTimeout(espera)
   dizer('')
-  ultima=assinatura(s)
-  const info=etapaInfo(s)
+  ultima=assinatura(s);atual=s
+  const aguardando=voltouDoPagamento&&s.etapa==='pagamento'
+  const info=etapaInfo(s,aguardando)
   // A tela da solicitação é só em português, mesmo com outro idioma escolhido no formulário.
   caixa.parentElement.lang='pt-BR'
   h1.textContent='Sua solicitação'
@@ -212,11 +228,11 @@ const aspieSolicitacao=(()=>{
    b.setAttribute('aria-describedby','revisao-ajuda')
    acoes.append(b)
   }
-  if(s.etapa==='pagamento'){
+  if(s.etapa==='pagamento'&&!aguardando){
    const url=urlSegura(s.pagamentoUrl,location.origin)
    acoes.append(url?el('a',{className:'submit button-link',href:url,rel:'noopener',textContent:'Pagar agora'}):botao('Ir para o pagamento',pagar,'submit'))
   }
-  if(s.etapa==='aprovada')acoes.append(el('a',{className:'submit button-link',href:'../login/',textContent:'Entrar na plataforma'}))
+  if(s.etapa==='aprovada')acoes.append(botao('Entrar na plataforma',entrar,'submit'))
   if(!['aprovada','recusada'].includes(s.etapa))acoes.append(botao('Atualizar situação',()=>carregar(true)))
   acoes.append(botao('Sair',()=>aspieSessao.sair()))
   caixa.replaceChildren(...partes,acoes)
@@ -228,6 +244,20 @@ const aspieSolicitacao=(()=>{
  const PAROU='Ainda estamos conferindo. Use "Atualizar situação" para ver se terminou.'
  // Validador na fila: consulta de novo sozinho, por alguns minutos; depois avisa que parou.
  function agendar(s){
+  clearTimeout(espera)
+  if(voltouDoPagamento&&s.etapa==='pagamento'){
+   if(consultaPagamento(tentativas)==='agendar'){
+    // Anunciado uma vez, com o aviso de que a página muda sozinha.
+    if(!tentativas){const info=etapaInfo(s,true);dizer(info.titulo+'. '+info.texto,true)}
+    tentativas++;espera=setTimeout(()=>carregar(false,true),4000);return
+   }
+   // Desistiu de esperar: volta a tela normal, com o botão de pagar, para quem saiu do Asaas sem concluir.
+   voltouDoPagamento=false;tentativas=0
+   const foco=caixa.contains(document.activeElement),titulo=mostrar(s)
+   if(foco)titulo.focus()
+   dizer('O Asaas ainda não confirmou o pagamento. Se você já pagou, não pague de novo: avisamos por e-mail quando o acesso for liberado.')
+   return
+  }
   const passo=proximaConsulta(s.etapa,tentativas)
   if(passo==='parar')tentativas=0
   else if(passo==='agendar'){tentativas++;espera=setTimeout(()=>carregar(false,true),8000)}
@@ -239,16 +269,25 @@ const aspieSolicitacao=(()=>{
   if(avisar)tentativas=0
   try{
    const r=await aspieApi.get(URL_MINHA,{redirecionar:false})
+   if(voltouDoPagamento&&r.data.etapa==='aprovada'){
+    voltouDoPagamento=false
+    // Se não der para entrar sozinha, a tela mostra o botão "Entrar na plataforma".
+    try{await entrar();return}catch{/* segue para mostrar() */}
+   }
    if(automatico&&assinatura(r.data)===ultima){agendar(r.data);return}
    const foco=caixa.contains(document.activeElement)
    const titulo=mostrar(r.data)
    if(avisar)dizer('Situação atualizada.',true)
    if(avisar||foco)titulo.focus()
   }catch(erro){
+   // Voltou do Asaas sem sessão: entra e retorna para cá, em vez de ver o formulário de cadastro.
+   if(erro.status===401&&voltouDoPagamento){location.replace(aspieSessao.login()+'?retorno='+encodeURIComponent(location.pathname+location.search));return}
    if(erro.status===401&&caixa.hidden){aspieCadastro.abrir();return}
    if(erro.status===401){location.replace(new URL('login/',aspieApi.raiz).href);return}
    // Conta bloqueada: o servidor já derrubou a sessão; o login explica (como em sessao.js).
    if(erro.status===403){aspieSessao.limpar();location.replace(aspieSessao.login()+'?bloqueado=1');return}
+   // Uma consulta que falha não encerra a espera do pagamento.
+   if(automatico&&voltouDoPagamento){agendar(atual);return}
    if(!caixa.hidden){dizer(automatico?PAROU:erro.message);return}
    if(erro.status===404){semSolicitacao();return}
    carregando.textContent=erro.message+' '

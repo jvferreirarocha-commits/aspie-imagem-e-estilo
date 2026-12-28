@@ -432,6 +432,39 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    modal.close();drawProfile({...m,convitePendente:true},r?.message||'Convite enviado.')
   })
  }
+ // Mostra o documento da solicitação na janela do painel. O link assinado vale 10 minutos: busca um novo a cada abertura.
+ async function verDocumento(solicitacao,id,mensagem=''){
+  show('Documento')
+  modal.classList.add('docView')
+  // Esvazia ao fechar: o documento (dado pessoal) não fica carregado na página.
+  modal.addEventListener('close',()=>{modal.classList.remove('docView');if(visor.isConnected)content.replaceChildren()},{once:true})
+  const visor=box(content,'docBox'),st=aviso(visor,'Carregando o documento…')
+  let arquivo
+  try{arquivo=(await api.get('/api/diretoria/solicitacoes/'+solicitacao)).data.documentos?.find(x=>x.id===id)?.arquivo}
+  catch(erro){if(visor.isConnected){st.remove();falha(visor,erro,()=>verDocumento(solicitacao,id))}return}
+  if(!visor.isConnected)return
+  const href=G.linkSeguro(arquivo?.url,location.origin)
+  if(!href){st.textContent='O documento não está mais disponível.';return}
+  const nome=arquivo.nome||'Documento',carregadoEm=Date.now()
+  $('#title').textContent=nome
+  st.textContent=mensagem
+  if(String(arquivo.mime).startsWith('image/')){
+   const img=add(visor,'img');img.alt='Documento enviado: '+nome
+   img.onerror=()=>{img.remove();st.textContent='Não foi possível mostrar a imagem aqui. Abra em nova aba.'}
+   img.src=href
+  }else{
+   const frame=add(visor,'iframe');frame.title='Documento enviado: '+nome;frame.src=href
+  }
+  // Celular costuma não mostrar PDF dentro da página: a nova aba continua disponível.
+  const a=add(visor,'a','Abrir em nova aba','pill');a.href=href;a.target='_blank';a.rel='noopener noreferrer'
+  a.setAttribute('aria-label','Abrir em nova aba: '+nome)
+  if(mensagem)a.focus()
+  // Clique do meio e menu de contexto também abririam o link vencido.
+  a.onclick=a.onauxclick=a.oncontextmenu=e=>{
+   if(Date.now()-carregadoEm<=9*60e3)return
+   e.preventDefault();verDocumento(solicitacao,id,'O link do documento foi renovado. Abra de novo.')
+  }
+ }
  async function create(){
   show('Novo associado')
   modal.classList.add('newMember')
@@ -525,6 +558,41 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
 
  // ---------- Solicitações ----------
  const etapas=Object.entries(G.ETAPAS)
+ // Decisões enviadas e ainda sem resposta: a solicitação sai da lista na hora e o resultado chega num aviso no rodapé,
+ // em qualquer tela do painel. O servidor pode demorar porque cria ou estorna a cobrança no Asaas.
+ const emCurso=new Set()
+ let recarregarSolicitacoes=()=>{}
+ const avisos=add(document.body,'div',null,'avisos'),andamento=box(avisos,''),falhas=box(avisos,'')
+ andamento.setAttribute('role','status');falhas.setAttribute('role','alert')
+ for(const r of [andamento,falhas])r.setAttribute('aria-atomic','false')
+ addEventListener('beforeunload',e=>{if(avisos.querySelector('.avisoDecisao:not(.feito)'))e.preventDefault()})
+ async function registrarDecisao(d,acao,titulo,corpo){
+  if(emCurso.has(d.id))return
+  emCurso.add(d.id)
+  const el=box(andamento,'avisoDecisao'),texto=add(el,'p',d.nome+' · '+titulo+': registrando…')
+  let erro
+  try{await api.post('/api/diretoria/solicitacoes/'+d.id+'/'+acao,corpo)}
+  catch(e){erro=e}
+  emCurso.delete(d.id)
+  atualizarPainel();recarregarSolicitacoes()
+  // Com uma janela aberta, o rodapé fica fora do alcance do teclado e do leitor de tela: o resultado espera ela fechar.
+  // Consulta em vez de ouvir 'close': a janela que sai junto com a tela dela não dispara o evento.
+  while(document.querySelector('dialog:modal'))await new Promise(ok=>setTimeout(ok,300))
+  const fechar=()=>{
+   const tinhaFoco=el.contains(document.activeElement);el.remove()
+   if(tinhaFoco){const m=$('main');m.tabIndex=-1;m.focus({preventScroll:true})}
+  }
+  if(!erro){el.classList.add('feito');texto.textContent=d.nome+' · '+titulo+': decisão registrada.';setTimeout(fechar,8000);return}
+  // O erro fica até a pessoa agir: ela pode já estar em outra solicitação ou em outra tela.
+  el.classList.add('erro')
+  // 409 depois de uma resposta perdida pode ser a própria decisão, que já tinha sido gravada.
+  texto.textContent=d.nome+' · '+titulo+': '+(erro.status===409?'esta solicitação já mudou de etapa, por esta decisão ou por outra pessoa. Confira antes de decidir de novo.':'a decisão não foi confirmada. '+erro.message)
+  const acoes=group(el)
+  if(!erro.status||erro.status>=500)btn(acoes,'Tentar de novo',()=>{fechar();registrarDecisao(d,acao,titulo,corpo)})
+  btn(acoes,'Ver solicitações',()=>{fechar();corrected=false;stage=acao==='conferir'?acao:d.etapa;query='';selected=d.id;goto('solicitacoes')})
+  btn(acoes,'Fechar',fechar,'link')
+  falhas.append(el)
+ }
  function review(){
   root.replaceChildren()
   const tools=heading(t('Entrada de associados','Member onboarding','Ingreso de miembros'),requestsTitle)
@@ -539,16 +607,23 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   }
   desenharAbas(null)
   let pedido=0
-  async function carregar(){
-   const meu=++pedido
-   body.setAttribute('aria-busy','true');status.textContent='Carregando solicitações…'
+  // Depois de uma decisão em segundo plano, atualiza a lista, menos quando a pessoa está no meio de outra solicitação.
+  const ocupada=()=>modal.open||[body,tabbar].some(x=>x.contains(document.activeElement))||body.querySelector('input:checked')||[...body.querySelectorAll('textarea')].some(x=>x.value)
+  recarregarSolicitacoes=()=>{if(body.isConnected&&!ocupada())carregar(!body.hasAttribute('aria-busy'))}
+  // discreta: a tela atual fica até a resposta chegar, e continua se a pessoa começou algo nesse meio-tempo ou se der erro.
+  async function carregar(discreta=false){
+   const meu=++pedido,ocultas=new Set(emCurso)
+   if(!discreta){body.setAttribute('aria-busy','true');status.textContent='Carregando solicitações…'}
    let r
-   try{r=await api.get('/api/diretoria/solicitacoes'+G.consulta({etapa:stage,corrigidos:corrected,busca:query,per_page:100}))}
-   catch(erro){if(meu!==pedido)return;body.replaceChildren();body.removeAttribute('aria-busy');status.textContent='';falha(body,erro,carregar);return}
-   if(meu!==pedido||!body.isConnected)return
+   try{r=await api.get('/api/diretoria/solicitacoes'+G.consulta({etapa:stage==='conferir'?'':stage,conferir:stage==='conferir',corrigidos:corrected,busca:query,per_page:100}))}
+   catch(erro){if(meu!==pedido||discreta)return;body.replaceChildren();body.removeAttribute('aria-busy');status.textContent='';falha(body,erro,()=>carregar());return}
+   if(meu!==pedido||!body.isConnected||discreta&&ocupada())return
    body.replaceChildren();body.removeAttribute('aria-busy')
+   // A resposta pode ter saído antes de o servidor gravar a decisão: a solicitação decidida não volta para a lista.
+   const rows=r.data.filter(x=>!ocultas.has(x.id)&&!emCurso.has(x.id)),tiradas=r.data.length-rows.length
+   if(tiradas&&r.contagens?.[stage])r.contagens[stage]-=tiradas
+   if(tiradas&&r.meta?.total)r.meta.total-=tiradas
    desenharAbas(r.contagens)
-   const rows=r.data
    status.textContent=rows.length?rows.length+(rows.length===1?' solicitação.':' solicitações.')+(r.meta?.total>rows.length?' Mostrando as '+rows.length+' mais antigas de '+r.meta.total+'.':''):''
    if(!rows.length){add(body,'section','Nenhuma solicitação nesta seleção.','empty');return}
    const active=rows.find(x=>x.id===selected)||rows[0];selected=active.id
@@ -563,22 +638,24 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    }
    detalhe(area,active,rows)
   }
+  let pedidoDetalhe=0
   async function detalhe(area,resumo,rows){
+   // Só o último pedido desenha: clicar na solicitação que já está abrindo não apaga o que a pessoa começou a preencher.
+   const meu=++pedidoDetalhe
    area.replaceChildren();area.setAttribute('aria-busy','true')
    const st=aviso(area,'Carregando '+resumo.nome+'…')
    let d
    try{
     d=(await api.get('/api/diretoria/solicitacoes/'+resumo.id)).data
-   }catch(erro){if(selected!==resumo.id)return;area.removeAttribute('aria-busy');st.textContent='';falha(area,erro,()=>detalhe(area,resumo,rows));return}
-   if(selected!==resumo.id||!area.isConnected)return
+   }catch(erro){if(meu!==pedidoDetalhe||selected!==resumo.id)return;area.removeAttribute('aria-busy');st.textContent='';falha(area,erro,()=>detalhe(area,resumo,rows));return}
+   if(meu!==pedidoDetalhe||selected!==resumo.id||!area.isConnected)return
    area.replaceChildren();area.removeAttribute('aria-busy')
    const carregadoEm=Date.now()
    const head=group(area,'row')
    const left=box(head,'');add(left,'div','Membro '+(d.modalidade?.nome||''),'label');add(left,'h2',d.nome)
-   const i=etapas.findIndex(([e])=>e===d.etapa)
-   badge(head,G.ETAPAS[d.etapa]||G.PASSOS[d.etapa]||d.etapa,[1,2,4,3,0][i]??4)
+   badge(head,d.conferirPerfil?'Conferir perfil':G.ETAPAS[d.etapa]||G.PASSOS[d.etapa]||d.etapa,d.conferirPerfil?1:{analise:1,correcao:2,recusada:3,aprovada:0}[d.etapa]??4)
    const steps=group(area,'steps')
-   const progress=[1,1,2,1,3][i]??0
+   const progress={analise:1,correcao:1,pagamento:2,recusada:1,aprovada:3}[d.etapa]??0
    ;['Cadastro enviado',d.etapa==='recusada'?'Recusada':d.etapa==='correcao'?'Correção':'Análise','Pagamento','Acesso'].forEach((s,k)=>add(steps,'span',s,k<progress?'done':k===progress?(d.etapa==='recusada'?'rejected':d.etapa==='aprovada'?'done':'current'):''))
    const split=box(area,'evidence'),proof=box(split,'proof')
    const docs=d.documentos||[]
@@ -588,23 +665,8 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
     add(proof,'strong',doc.tipo?.nome||'Documento')
     add(proof,'small',(G.DOCUMENTO[doc.situacao]||doc.situacao)+(doc.enviadoEm?' · enviado em '+G.dataHora(doc.enviadoEm):''))
     for(const mot of doc.motivos||[])add(proof,'small',mot)
-    const href=G.linkSeguro(doc.arquivo?.url,location.origin)
-    if(href){
-     const a=add(proof,'a','Ver documento','pill');a.href=href;a.target='_blank';a.rel='noopener noreferrer'
-     a.setAttribute('aria-label','Ver documento '+(doc.arquivo.nome||'')+' (abre em outra aba)')
-     // O link assinado vale 10 minutos: passado esse tempo, busca um novo antes de abrir.
-     // Vale também para clique do meio e menu de contexto, que abririam o link vencido.
-     const k=docs.indexOf(doc);a.dataset.doc=k
-     a.onclick=a.onauxclick=a.oncontextmenu=e=>{
-      if(Date.now()-carregadoEm<=9*60e3)return
-      e.preventDefault()
-      detalhe(area,resumo,rows).then(()=>{
-       if(selected!==resumo.id||!area.isConnected||area.querySelector('.empty.error'))return
-       const novo=area.querySelector('.proof a[data-doc="'+k+'"]')
-       area.prepend(aviso(area,novo?'O link do documento foi renovado. Abra de novo.':'O documento não está mais disponível.'))
-       novo?.focus()
-      })
-     }
+    if(G.linkSeguro(doc.arquivo?.url,location.origin)){
+     btn(proof,'Ver documento',()=>verDocumento(d.id,doc.id),'pill').setAttribute('aria-label','Ver documento '+(doc.arquivo.nome||''))
     }
    }
    const right=box(split,'contact')
@@ -636,7 +698,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
      if(acao!=='aprovar'&&msg.value.trim().length<3){error.textContent='Informe o motivo (3 caracteres ou mais) antes de continuar.';msg.focus();return}
      const titulo={aprovar:G.rotuloAprovar(d,cobra),correcao:'Pedir correção',recusar:'Recusar'}[acao]
      show(titulo+' · '+d.nome)
-     add(content,'p',acao==='aprovar'?(cobra&&!d.pago?'A solicitação vai para o pagamento e a cobrança é gerada.':'A associada é criada em dia e recebe o número de associada.'):msg.value.trim())
+     add(content,'p',acao==='aprovar'?(cobra&&!d.pago?'A solicitação vai para o pagamento e a cobrança é gerada. Ela entra na plataforma assim que pagar, sem nova aprovação.':'A associada é criada em dia e recebe o número de associada.'):msg.value.trim())
      add(content,'small','A solicitante recebe um aviso por e-mail.')
      const form=add(content,'form')
      let estornar
@@ -647,9 +709,12 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
      submit(form,'Confirmar decisão',async()=>{
       const corpo=acao==='aprovar'?undefined:{motivo:msg.value.trim()}
       if(estornar){const marcado=estornar.find(r=>r.checked);if(!marcado)return 'Escolha se o pagamento será estornado.';corpo.estornar=marcado.value==='1'}
-      await api.post('/api/diretoria/solicitacoes/'+d.id+'/'+acao,corpo)
-      modal.close();selected=null;atualizarPainel();await carregar()
-      status.textContent=titulo+': decisão registrada.'
+      if(emCurso.has(d.id))return 'Já existe uma decisão em andamento para esta solicitação.'
+      registrarDecisao(d,acao,titulo,corpo)
+      // A lista antiga sai já: enquanto a nova carrega, não dá para decidir a mesma solicitação de novo.
+      modal.close();selected=null;body.replaceChildren()
+      const h=root.querySelector('.headline');h.tabIndex=-1;h.focus()
+      carregar()
      })
     }
     if(d.etapa==='analise'){
@@ -660,6 +725,20 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
     }
     btn(controls,'Recusar',()=>decide('recusar'),'pill danger')
    }
+   if(d.conferirPerfil){
+    add(right,'p','Ela pagou e já tem acesso. Os documentos passaram só pela conferência automática ou não eram exigidos.')
+    if(editaSolicitacoes){
+     add(right,'small','Se algo estiver errado, suspenda o acesso na ficha da associada.')
+     btn(controls,'Perfil conferido',()=>{
+      if(emCurso.has(d.id))return
+      registrarDecisao(d,'conferir','Perfil conferido')
+      selected=null;body.replaceChildren()
+      const h=root.querySelector('.headline');h.tabIndex=-1;h.focus()
+      carregar()
+     },'solid')
+    }
+   }
+   if(d.associadaId&&aspieSessao.podeVer(pessoa,'associados'))btn(controls,'Abrir ficha da associada',()=>{goto('associados/'+d.associadaId);const m=$('main');m.tabIndex=-1;m.focus({preventScroll:true})})
    if(rows.length>1)btn(controls,'Próxima →',next,'link')
   }
   carregar()
