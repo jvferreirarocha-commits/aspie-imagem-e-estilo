@@ -79,6 +79,15 @@
 .error{color:#9e3036}
 .viewer{overflow:auto;display:grid;place-items:center;height:46vh;background:#e8edf3;border-radius:16px;margin-bottom:14px}
 .paper{width:65%;aspect-ratio:1.4;background:#fffdfa;outline:1px solid #b69a66;outline-offset:-12px;border-radius:2px}
+.avisos{position:fixed;right:20px;bottom:20px;z-index:30;display:grid;gap:10px;width:min(420px,calc(100vw - 40px));max-height:calc(100dvh - 40px);overflow:auto;pointer-events:none}
+.avisos>div{display:grid;gap:10px}
+.avisos>div:empty{display:contents}
+body:has(.avisoDecisao) main{padding-bottom:240px;scroll-padding-bottom:240px}
+.headline:focus,main:focus{outline:none}
+.avisoDecisao{pointer-events:auto;padding:14px 18px;border-radius:16px;background:#0b2b56;color:#fffefa;box-shadow:0 10px 32px #03193655}
+.avisoDecisao p{margin:0;overflow-wrap:anywhere}
+.avisoDecisao.erro{background:#fffefa;color:#9e3036;border:1px solid #9e3036}
+.avisoDecisao .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 dialog.docView{width:min(1000px,94vw);height:92dvh;max-height:92dvh}
 dialog.docView[open]{display:flex;flex-direction:column}
 .docView #title{overflow-wrap:anywhere;min-width:0;font-size:22px}
