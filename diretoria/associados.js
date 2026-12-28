@@ -432,6 +432,39 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    modal.close();drawProfile({...m,convitePendente:true},r?.message||'Convite enviado.')
   })
  }
+ // Mostra o documento da solicitação na janela do painel. O link assinado vale 10 minutos: busca um novo a cada abertura.
+ async function verDocumento(solicitacao,id,mensagem=''){
+  show('Documento')
+  modal.classList.add('docView')
+  // Esvazia ao fechar: o documento (dado pessoal) não fica carregado na página.
+  modal.addEventListener('close',()=>{modal.classList.remove('docView');if(visor.isConnected)content.replaceChildren()},{once:true})
+  const visor=box(content,'docBox'),st=aviso(visor,'Carregando o documento…')
+  let arquivo
+  try{arquivo=(await api.get('/api/diretoria/solicitacoes/'+solicitacao)).data.documentos?.find(x=>x.id===id)?.arquivo}
+  catch(erro){if(visor.isConnected){st.remove();falha(visor,erro,()=>verDocumento(solicitacao,id))}return}
+  if(!visor.isConnected)return
+  const href=G.linkSeguro(arquivo?.url,location.origin)
+  if(!href){st.textContent='O documento não está mais disponível.';return}
+  const nome=arquivo.nome||'Documento',carregadoEm=Date.now()
+  $('#title').textContent=nome
+  st.textContent=mensagem
+  if(String(arquivo.mime).startsWith('image/')){
+   const img=add(visor,'img');img.alt='Documento enviado: '+nome
+   img.onerror=()=>{img.remove();st.textContent='Não foi possível mostrar a imagem aqui. Abra em nova aba.'}
+   img.src=href
+  }else{
+   const frame=add(visor,'iframe');frame.title='Documento enviado: '+nome;frame.src=href
+  }
+  // Celular costuma não mostrar PDF dentro da página: a nova aba continua disponível.
+  const a=add(visor,'a','Abrir em nova aba','pill');a.href=href;a.target='_blank';a.rel='noopener noreferrer'
+  a.setAttribute('aria-label','Abrir em nova aba: '+nome)
+  if(mensagem)a.focus()
+  // Clique do meio e menu de contexto também abririam o link vencido.
+  a.onclick=a.onauxclick=a.oncontextmenu=e=>{
+   if(Date.now()-carregadoEm<=9*60e3)return
+   e.preventDefault();verDocumento(solicitacao,id,'O link do documento foi renovado. Abra de novo.')
+  }
+ }
  async function create(){
   show('Novo associado')
   modal.classList.add('newMember')
@@ -588,23 +621,8 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
     add(proof,'strong',doc.tipo?.nome||'Documento')
     add(proof,'small',(G.DOCUMENTO[doc.situacao]||doc.situacao)+(doc.enviadoEm?' · enviado em '+G.dataHora(doc.enviadoEm):''))
     for(const mot of doc.motivos||[])add(proof,'small',mot)
-    const href=G.linkSeguro(doc.arquivo?.url,location.origin)
-    if(href){
-     const a=add(proof,'a','Ver documento','pill');a.href=href;a.target='_blank';a.rel='noopener noreferrer'
-     a.setAttribute('aria-label','Ver documento '+(doc.arquivo.nome||'')+' (abre em outra aba)')
-     // O link assinado vale 10 minutos: passado esse tempo, busca um novo antes de abrir.
-     // Vale também para clique do meio e menu de contexto, que abririam o link vencido.
-     const k=docs.indexOf(doc);a.dataset.doc=k
-     a.onclick=a.onauxclick=a.oncontextmenu=e=>{
-      if(Date.now()-carregadoEm<=9*60e3)return
-      e.preventDefault()
-      detalhe(area,resumo,rows).then(()=>{
-       if(selected!==resumo.id||!area.isConnected||area.querySelector('.empty.error'))return
-       const novo=area.querySelector('.proof a[data-doc="'+k+'"]')
-       area.prepend(aviso(area,novo?'O link do documento foi renovado. Abra de novo.':'O documento não está mais disponível.'))
-       novo?.focus()
-      })
-     }
+    if(G.linkSeguro(doc.arquivo?.url,location.origin)){
+     btn(proof,'Ver documento',()=>verDocumento(d.id,doc.id),'pill').setAttribute('aria-label','Ver documento '+(doc.arquivo.nome||''))
     }
    }
    const right=box(split,'contact')
