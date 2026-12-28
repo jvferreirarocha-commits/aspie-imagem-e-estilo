@@ -589,7 +589,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   texto.textContent=d.nome+' · '+titulo+': '+(erro.status===409?'esta solicitação já mudou de etapa, por esta decisão ou por outra pessoa. Confira antes de decidir de novo.':'a decisão não foi confirmada. '+erro.message)
   const acoes=group(el)
   if(!erro.status||erro.status>=500)btn(acoes,'Tentar de novo',()=>{fechar();registrarDecisao(d,acao,titulo,corpo)})
-  btn(acoes,'Ver solicitações',()=>{fechar();corrected=false;stage=d.etapa;query='';selected=d.id;goto('solicitacoes')})
+  btn(acoes,'Ver solicitações',()=>{fechar();corrected=false;stage=acao==='conferir'?acao:d.etapa;query='';selected=d.id;goto('solicitacoes')})
   btn(acoes,'Fechar',fechar,'link')
   falhas.append(el)
  }
@@ -615,7 +615,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    const meu=++pedido,ocultas=new Set(emCurso)
    if(!discreta){body.setAttribute('aria-busy','true');status.textContent='Carregando solicitações…'}
    let r
-   try{r=await api.get('/api/diretoria/solicitacoes'+G.consulta({etapa:stage,corrigidos:corrected,busca:query,per_page:100}))}
+   try{r=await api.get('/api/diretoria/solicitacoes'+G.consulta({etapa:stage==='conferir'?'':stage,conferir:stage==='conferir',corrigidos:corrected,busca:query,per_page:100}))}
    catch(erro){if(meu!==pedido||discreta)return;body.replaceChildren();body.removeAttribute('aria-busy');status.textContent='';falha(body,erro,()=>carregar());return}
    if(meu!==pedido||!body.isConnected||discreta&&ocupada())return
    body.replaceChildren();body.removeAttribute('aria-busy')
@@ -653,10 +653,9 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    const carregadoEm=Date.now()
    const head=group(area,'row')
    const left=box(head,'');add(left,'div','Membro '+(d.modalidade?.nome||''),'label');add(left,'h2',d.nome)
-   const i=etapas.findIndex(([e])=>e===d.etapa)
-   badge(head,G.ETAPAS[d.etapa]||G.PASSOS[d.etapa]||d.etapa,[1,2,4,3,0][i]??4)
+   badge(head,d.conferirPerfil?'Conferir perfil':G.ETAPAS[d.etapa]||G.PASSOS[d.etapa]||d.etapa,d.conferirPerfil?1:{analise:1,correcao:2,recusada:3,aprovada:0}[d.etapa]??4)
    const steps=group(area,'steps')
-   const progress=[1,1,2,1,3][i]??0
+   const progress={analise:1,correcao:1,pagamento:2,recusada:1,aprovada:3}[d.etapa]??0
    ;['Cadastro enviado',d.etapa==='recusada'?'Recusada':d.etapa==='correcao'?'Correção':'Análise','Pagamento','Acesso'].forEach((s,k)=>add(steps,'span',s,k<progress?'done':k===progress?(d.etapa==='recusada'?'rejected':d.etapa==='aprovada'?'done':'current'):''))
    const split=box(area,'evidence'),proof=box(split,'proof')
    const docs=d.documentos||[]
@@ -699,7 +698,7 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
      if(acao!=='aprovar'&&msg.value.trim().length<3){error.textContent='Informe o motivo (3 caracteres ou mais) antes de continuar.';msg.focus();return}
      const titulo={aprovar:G.rotuloAprovar(d,cobra),correcao:'Pedir correção',recusar:'Recusar'}[acao]
      show(titulo+' · '+d.nome)
-     add(content,'p',acao==='aprovar'?(cobra&&!d.pago?'A solicitação vai para o pagamento e a cobrança é gerada.':'A associada é criada em dia e recebe o número de associada.'):msg.value.trim())
+     add(content,'p',acao==='aprovar'?(cobra&&!d.pago?'A solicitação vai para o pagamento e a cobrança é gerada. Ela entra na plataforma assim que pagar, sem nova aprovação.':'A associada é criada em dia e recebe o número de associada.'):msg.value.trim())
      add(content,'small','A solicitante recebe um aviso por e-mail.')
      const form=add(content,'form')
      let estornar
@@ -726,6 +725,20 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
     }
     btn(controls,'Recusar',()=>decide('recusar'),'pill danger')
    }
+   if(d.conferirPerfil){
+    add(right,'p','Ela pagou e já tem acesso. Os documentos passaram só pela conferência automática ou não eram exigidos.')
+    if(editaSolicitacoes){
+     add(right,'small','Se algo estiver errado, suspenda o acesso na ficha da associada.')
+     btn(controls,'Perfil conferido',()=>{
+      if(emCurso.has(d.id))return
+      registrarDecisao(d,'conferir','Perfil conferido')
+      selected=null;body.replaceChildren()
+      const h=root.querySelector('.headline');h.tabIndex=-1;h.focus()
+      carregar()
+     },'solid')
+    }
+   }
+   if(d.associadaId&&aspieSessao.podeVer(pessoa,'associados'))btn(controls,'Abrir ficha da associada',()=>{goto('associados/'+d.associadaId);const m=$('main');m.tabIndex=-1;m.focus({preventScroll:true})})
    if(rows.length>1)btn(controls,'Próxima →',next,'link')
   }
   carregar()
