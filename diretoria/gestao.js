@@ -4,7 +4,8 @@ const aspieGestao=(()=>{
  const SITUACOES={em_dia:'Em dia',carencia:'Em carência',vencida:'Vencida',suspensa:'Suspensa',pendente:'Pendente',cancelada:'Cancelada'}
  // Classe do selo (flagStatus s0..s4) por situação: 0 verde, 1 carência, 2 vencida, 3 suspensa, 4 neutra.
  const SELO={em_dia:0,carencia:1,vencida:2,suspensa:3,pendente:4,cancelada:3}
- const ETAPAS={analise:'Em análise',correcao:'Correção pedida',pagamento:'Aguardando pagamento',recusada:'Recusadas',aprovada:'Aprovadas'}
+ // 'conferir' não é etapa: são as aprovadas que entraram pelo pagamento sem a diretoria ter visto o cadastro.
+ const ETAPAS={analise:'Em análise',correcao:'Correção pedida',pagamento:'Aguardando pagamento',conferir:'Conferir perfil',recusada:'Recusadas',aprovada:'Aprovadas'}
  const PASSOS={email_pendente:'E-mail não confirmado',documentos:'Enviando documentos',validando:'Validação automática',analise:'Análise da diretoria',correcao:'Correção pedida',pagamento:'Pagamento',aprovada:'Aprovada',recusada:'Recusada',emailConfirmado:'E-mail confirmado'}
  const DOCUMENTO={pendente:'Na fila do validador',aprovado:'Aprovado',reprovado:'Reprovado',analise_manual:'Conferência da diretoria',correcao:'Reenvio pedido',substituido:'Substituído'}
  const NIVEIS={sem_acesso:'Sem acesso',ver:'Ver',editar:'Editar'}
