@@ -558,6 +558,41 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
 
  // ---------- Solicitações ----------
  const etapas=Object.entries(G.ETAPAS)
+ // Decisões enviadas e ainda sem resposta: a solicitação sai da lista na hora e o resultado chega num aviso no rodapé,
+ // em qualquer tela do painel. O servidor pode demorar porque cria ou estorna a cobrança no Asaas.
+ const emCurso=new Set()
+ let recarregarSolicitacoes=()=>{}
+ const avisos=add(document.body,'div',null,'avisos'),andamento=box(avisos,''),falhas=box(avisos,'')
+ andamento.setAttribute('role','status');falhas.setAttribute('role','alert')
+ for(const r of [andamento,falhas])r.setAttribute('aria-atomic','false')
+ addEventListener('beforeunload',e=>{if(avisos.querySelector('.avisoDecisao:not(.feito)'))e.preventDefault()})
+ async function registrarDecisao(d,acao,titulo,corpo){
+  if(emCurso.has(d.id))return
+  emCurso.add(d.id)
+  const el=box(andamento,'avisoDecisao'),texto=add(el,'p',d.nome+' · '+titulo+': registrando…')
+  let erro
+  try{await api.post('/api/diretoria/solicitacoes/'+d.id+'/'+acao,corpo)}
+  catch(e){erro=e}
+  emCurso.delete(d.id)
+  atualizarPainel();recarregarSolicitacoes()
+  // Com uma janela aberta, o rodapé fica fora do alcance do teclado e do leitor de tela: o resultado espera ela fechar.
+  // Consulta em vez de ouvir 'close': a janela que sai junto com a tela dela não dispara o evento.
+  while(document.querySelector('dialog:modal'))await new Promise(ok=>setTimeout(ok,300))
+  const fechar=()=>{
+   const tinhaFoco=el.contains(document.activeElement);el.remove()
+   if(tinhaFoco){const m=$('main');m.tabIndex=-1;m.focus({preventScroll:true})}
+  }
+  if(!erro){el.classList.add('feito');texto.textContent=d.nome+' · '+titulo+': decisão registrada.';setTimeout(fechar,8000);return}
+  // O erro fica até a pessoa agir: ela pode já estar em outra solicitação ou em outra tela.
+  el.classList.add('erro')
+  // 409 depois de uma resposta perdida pode ser a própria decisão, que já tinha sido gravada.
+  texto.textContent=d.nome+' · '+titulo+': '+(erro.status===409?'esta solicitação já mudou de etapa, por esta decisão ou por outra pessoa. Confira antes de decidir de novo.':'a decisão não foi confirmada. '+erro.message)
+  const acoes=group(el)
+  if(!erro.status||erro.status>=500)btn(acoes,'Tentar de novo',()=>{fechar();registrarDecisao(d,acao,titulo,corpo)})
+  btn(acoes,'Ver solicitações',()=>{fechar();corrected=false;stage=d.etapa;query='';selected=d.id;goto('solicitacoes')})
+  btn(acoes,'Fechar',fechar,'link')
+  falhas.append(el)
+ }
  function review(){
   root.replaceChildren()
   const tools=heading(t('Entrada de associados','Member onboarding','Ingreso de miembros'),requestsTitle)
@@ -572,16 +607,23 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
   }
   desenharAbas(null)
   let pedido=0
-  async function carregar(){
-   const meu=++pedido
-   body.setAttribute('aria-busy','true');status.textContent='Carregando solicitações…'
+  // Depois de uma decisão em segundo plano, atualiza a lista, menos quando a pessoa está no meio de outra solicitação.
+  const ocupada=()=>modal.open||[body,tabbar].some(x=>x.contains(document.activeElement))||body.querySelector('input:checked')||[...body.querySelectorAll('textarea')].some(x=>x.value)
+  recarregarSolicitacoes=()=>{if(body.isConnected&&!ocupada())carregar(!body.hasAttribute('aria-busy'))}
+  // discreta: a tela atual fica até a resposta chegar, e continua se a pessoa começou algo nesse meio-tempo ou se der erro.
+  async function carregar(discreta=false){
+   const meu=++pedido,ocultas=new Set(emCurso)
+   if(!discreta){body.setAttribute('aria-busy','true');status.textContent='Carregando solicitações…'}
    let r
    try{r=await api.get('/api/diretoria/solicitacoes'+G.consulta({etapa:stage,corrigidos:corrected,busca:query,per_page:100}))}
-   catch(erro){if(meu!==pedido)return;body.replaceChildren();body.removeAttribute('aria-busy');status.textContent='';falha(body,erro,carregar);return}
-   if(meu!==pedido||!body.isConnected)return
+   catch(erro){if(meu!==pedido||discreta)return;body.replaceChildren();body.removeAttribute('aria-busy');status.textContent='';falha(body,erro,()=>carregar());return}
+   if(meu!==pedido||!body.isConnected||discreta&&ocupada())return
    body.replaceChildren();body.removeAttribute('aria-busy')
+   // A resposta pode ter saído antes de o servidor gravar a decisão: a solicitação decidida não volta para a lista.
+   const rows=r.data.filter(x=>!ocultas.has(x.id)&&!emCurso.has(x.id)),tiradas=r.data.length-rows.length
+   if(tiradas&&r.contagens?.[stage])r.contagens[stage]-=tiradas
+   if(tiradas&&r.meta?.total)r.meta.total-=tiradas
    desenharAbas(r.contagens)
-   const rows=r.data
    status.textContent=rows.length?rows.length+(rows.length===1?' solicitação.':' solicitações.')+(r.meta?.total>rows.length?' Mostrando as '+rows.length+' mais antigas de '+r.meta.total+'.':''):''
    if(!rows.length){add(body,'section','Nenhuma solicitação nesta seleção.','empty');return}
    const active=rows.find(x=>x.id===selected)||rows[0];selected=active.id
@@ -596,14 +638,17 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
    }
    detalhe(area,active,rows)
   }
+  let pedidoDetalhe=0
   async function detalhe(area,resumo,rows){
+   // Só o último pedido desenha: clicar na solicitação que já está abrindo não apaga o que a pessoa começou a preencher.
+   const meu=++pedidoDetalhe
    area.replaceChildren();area.setAttribute('aria-busy','true')
    const st=aviso(area,'Carregando '+resumo.nome+'…')
    let d
    try{
     d=(await api.get('/api/diretoria/solicitacoes/'+resumo.id)).data
-   }catch(erro){if(selected!==resumo.id)return;area.removeAttribute('aria-busy');st.textContent='';falha(area,erro,()=>detalhe(area,resumo,rows));return}
-   if(selected!==resumo.id||!area.isConnected)return
+   }catch(erro){if(meu!==pedidoDetalhe||selected!==resumo.id)return;area.removeAttribute('aria-busy');st.textContent='';falha(area,erro,()=>detalhe(area,resumo,rows));return}
+   if(meu!==pedidoDetalhe||selected!==resumo.id||!area.isConnected)return
    area.replaceChildren();area.removeAttribute('aria-busy')
    const carregadoEm=Date.now()
    const head=group(area,'row')
@@ -665,9 +710,12 @@ function setupDirectory({$,t,add,button,show,content,modal,row,atualizarPainel=(
      submit(form,'Confirmar decisão',async()=>{
       const corpo=acao==='aprovar'?undefined:{motivo:msg.value.trim()}
       if(estornar){const marcado=estornar.find(r=>r.checked);if(!marcado)return 'Escolha se o pagamento será estornado.';corpo.estornar=marcado.value==='1'}
-      await api.post('/api/diretoria/solicitacoes/'+d.id+'/'+acao,corpo)
-      modal.close();selected=null;atualizarPainel();await carregar()
-      status.textContent=titulo+': decisão registrada.'
+      if(emCurso.has(d.id))return 'Já existe uma decisão em andamento para esta solicitação.'
+      registrarDecisao(d,acao,titulo,corpo)
+      // A lista antiga sai já: enquanto a nova carrega, não dá para decidir a mesma solicitação de novo.
+      modal.close();selected=null;body.replaceChildren()
+      const h=root.querySelector('.headline');h.tabIndex=-1;h.focus()
+      carregar()
      })
     }
     if(d.etapa==='analise'){
