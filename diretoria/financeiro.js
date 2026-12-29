@@ -467,7 +467,7 @@ function setupFinance({$,brl,now}){
    $('#fcodes').innerHTML=list.length?'<div class="fline fhead"><span>Código</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Modalidade</span></div>'+list.map((x,i)=>
     `<button class="fline" aria-pressed="${index===i}"><span><b>${esc(x.code)}</b><small>${esc(x.state)} · ${esc(F.ondeVale(x))}</small></span><strong>${x.percent?Number(x.value)+'%':brl(x.value)}</strong><span>${x.expires?date(x.expires):'Sem vencimento'}</span><span>${Number(x.used)+(x.limit?' de '+Number(x.limit):'')} usos</span><span>${esc(x.modeName)}</span></button>`
    ).join(''):'<p class="fempty">Nenhum cupom cadastrado.</p>'
-   root.querySelectorAll('#fcodes button').forEach((b,i)=>b.onclick=()=>{edit(i);focusDetail()})
+   root.querySelectorAll('#fcodes button').forEach((b,i)=>b.onclick=()=>{say('');edit(i);focusDetail()})
    const x=list[index]||{code:'',percent:true,used:0,active:true,mode:null,valeCadastro:true,valeRenovacao:false,descontoCiclo:false}
    $('#fdetail').innerHTML=`<h2>${index<0?'Novo':'Editar'} cupom</h2><form novalidate>
    <label>Código<input id="fcode" name="code" maxlength="30" pattern="[A-Za-z0-9_\\-]+" required value="${esc(x.code)}" placeholder="Ex. BEMVINDA"></label>
@@ -485,6 +485,7 @@ function setupFinance({$,brl,now}){
    <small id="fcicloAjuda">No plano recorrente, aplica o desconto nas 12 parcelas do ano. Desmarcado, vale só na 1ª parcela.</small>
    <label class="fbar">Cupom ativo<input type="checkbox" name="active" role="switch" ${x.active?'checked':''}></label>
    <p>No plano anual, o desconto vale na cobrança do cadastro ou da renovação, conforme marcado acima.</p>
+   ${x.aviso?'<p class="faviso">'+esc(x.aviso)+'</p>':''}
    ${canEdit?'<div class="fbar"><button type="button" class="fbtn">Cancelar</button><button class="fbtn primary">Salvar</button></div>':readOnly}<small role="status"></small><small class="ferror" role="alert"></small></form>`
    const form=root.querySelector('#fdetail form'),f=form.elements,status=form.querySelector('[role=status]'),alerta=form.querySelector('[role=alert]')
    form.inert=!canEdit
@@ -509,7 +510,7 @@ function setupFinance({$,brl,now}){
       const saved=(await(isNew?api.post(BASE+'/cupons',body):api.patch(BASE+'/cupons/'+x.id,body))).data
       if(!form.isConnected)return
       list=isNew?[...list,saved]:list.map(c=>c.id===saved.id?saved:c)
-      edit(list.findIndex(c=>c.id===saved.id));focusDetail();say('Cupom salvo.')
+      edit(list.findIndex(c=>c.id===saved.id));focusDetail();say(saved.aviso?'Cupom salvo, mas não vale em todos os planos: veja o aviso no cupom.':'Cupom salvo.')
      }catch(err){if(form.isConnected){status.textContent='';alerta.textContent=err.message;api.marcarErros(form,err)}}
     })
    }

@@ -49,10 +49,12 @@ test('resposta do ViaCEP preenche rua, bairro, cidade e UF; CEP inexistente devo
  assert.equal(endereco.viaCep({logradouro:'',localidade:'X',uf:'ZZ'}).uf,'')
 })
 
-test('texto do cupom mostra o valor a pagar e o desconto, separados, nos dois planos', ()=>{
- const texto=cupom.textoCupom({anual:44991,mensal:4491,descontoAnual:4999,descontoMensal:499})
- assert.match(texto,/^Primeira cobrança com o cupom: R\$\s449,91 no plano anual \(desconto de R\$\s49,99\) ou R\$\s44,91 na primeira parcela do recorrente \(desconto de R\$\s4,99\)\.$/)
- assert.doesNotMatch(cupom.textoCupom({anual:44991,mensal:4491}),/desconto de|NaN/)
+test('texto do cupom mostra o valor a pagar e o desconto só do plano escolhido', ()=>{
+ const d={anual:44991,mensal:4491,descontoAnual:4999,descontoMensal:499}
+ assert.match(cupom.textoCupom(d,'anual'),/^Anuidade com o cupom: R\$\s449,91 \(desconto de R\$\s49,99\)\.$/)
+ assert.match(cupom.textoCupom(d,'recorrente'),/^Primeira parcela com o cupom \(as outras sem desconto\): R\$\s44,91 \(desconto de R\$\s4,99\)\.$/)
+ assert.match(cupom.textoCupom({...d,descontoCiclo:true},'recorrente'),/^Cada uma das 12 parcelas do ano com o cupom: R\$\s44,91/)
+ assert.doesNotMatch(cupom.textoCupom({anual:44991,mensal:4491},'anual'),/desconto de|NaN/)
  assert.equal(cupom.textoCupom(null),'')
  assert.equal(cupom.normalizar(' bemvinda '),'BEMVINDA')
 })
