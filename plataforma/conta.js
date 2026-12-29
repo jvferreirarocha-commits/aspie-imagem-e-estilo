@@ -112,7 +112,7 @@ const aspieConta=(()=>{
    if(!code){dizer('');return}
    dizer(t('Conferindo o cupom…','Checking the coupon…','Verificando el cupón…'))
    try{
-    const r=await api.post('/api/publico/cupons/validar',{code,modalidade,contexto:'renovacao'})
+    const r=await api.post('/api/publico/cupons/validar',{code,modalidade,contexto:'renovacao',...(plano?{plano}:{})})
     if(code===ultimo)dizer(textoCupomRenovacao(r?.data,plano,t))
    }catch(erro){
     if(code!==ultimo)return
