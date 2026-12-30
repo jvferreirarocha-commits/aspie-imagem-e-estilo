@@ -90,7 +90,7 @@ const alertsControl=(()=>{
  function item(n){
   const li=document.createElement('li')
   li.className=n.lida?'lida':'nao-lida'
-  const destino=aspieConta.linkAviso(n.link)
+  const destino=aspieConta.linkAviso(n.link),direto=aspieConta.semLogin(destino)
   const alvo=document.createElement(destino?'a':'button')
   if(destino)alvo.href=destino
   else alvo.type='button'
@@ -108,26 +108,36 @@ const alertsControl=(()=>{
   alvo.append(titulo,texto,quando)
   // O painel fecha ao seguir o link: o aviso que abre algo na mesma página (aula, caixa, novidade) não fica coberto.
   // Endereço igual ao atual não dispara hashchange (ex.: já em #aulas/1/duvidas, mas na aba Materiais): a rota roda de novo à mão.
-  const seguir=()=>{
+  const seguir=para=>{
    globalThis.closePanel?.();bell.focus({preventScroll:true})
-   const url=new URL(destino,location.href).href
+   const url=new URL(para,location.href).href
    if(url!==location.href||!new URL(url).hash)return location.assign(url)
    dispatchEvent(new HashChangeEvent('hashchange',{oldURL:url,newURL:url}))
   }
   alvo.onclick=async e=>{
    const novaAba=e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0
-   if(n.lida){if(destino&&!novaAba){e.preventDefault();seguir()}return}
+   if(n.lida){
+    if(!destino||novaAba)return
+    e.preventDefault()
+    // Direto só com a sessão valendo: sem ela, /cadastro/ abriria um cadastro novo em vez de pedir o login.
+    if(direto!==destino)try{await aspieApi.get('/api/auth/eu',{redirecionar:false})}catch{return seguir(destino)}
+    return seguir(direto)
+   }
    e.preventDefault()
    try{
-    await aspieApi.post('/api/notificacoes/'+encodeURIComponent(n.id)+'/lida')
+    await aspieApi.post('/api/notificacoes/'+encodeURIComponent(n.id)+'/lida',undefined,{redirecionar:direto===destino})
     n.lida=true
     naoLidas=Math.max(0,naoLidas-1)
     li.className='lida'
     alvo.querySelector('.avisos-sr')?.remove()
     bellLabel()
-   }catch(falha){if(!destino){estado.textContent=falha.message;return}}
-   // Com link, segue mesmo se não marcou: a notificação continua não lida no servidor e na tela.
-   if(destino)seguir()
+   }catch(falha){
+    if(!destino){estado.textContent=falha.message;return}
+    if(falha.status===401&&direto===destino)return // o api.js já mandou para o login
+    // Com link, segue mesmo se não marcou: a notificação continua não lida no servidor e na tela.
+    return seguir(destino)
+   }
+   if(destino)seguir(direto)
   }
   li.append(alvo)
   return li

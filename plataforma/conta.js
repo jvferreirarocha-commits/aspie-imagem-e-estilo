@@ -65,6 +65,8 @@ const aspieConta=(()=>{
  // que também vão por e-mail) vira caminho; outro endereço continua recusado.
  const linkAviso=(link,origem=globalThis.location?.origin)=>
   api.caminhoSeguro(typeof link==='string'&&origem&&link.startsWith(origem+'/')?link.slice(origem.length):link)
+ // O link que também vai por e-mail passa pelo login (/login/?retorno=...). Com sessão, dá para ir direto ao retorno.
+ const semLogin=caminho=>caminho?.startsWith('/login/?')&&api.caminhoSeguro(new URLSearchParams(caminho.slice(8)).get('retorno'))||caminho
 
  // Cupom da renovação (R6). Código como a API guarda: sem espaços nas pontas, em maiúsculas.
  const codigoCupom=v=>String(v??'').trim().toUpperCase()
@@ -91,7 +93,7 @@ const aspieConta=(()=>{
   return texto+t(' Para pagar a cobrança já gerada, apague o cupom e renove de novo.',' To pay the payment already created, clear the coupon and renew again.',' Para pagar el cobro ya generado, borra el cupón y renueva de nuevo.')
  }
 
- const publico={iso,dia,dataCurta,dinheiro,telefone,telefoneDigitos,especialidades,linkPagamento,motivo,podePagar,nomeSituacao,parcelas,ultimoPedido,pedidoAberto,linkAviso,codigoCupom,textoCupomRenovacao,codigoParaEnviar,mensagemCupomRecusado}
+ const publico={iso,dia,dataCurta,dinheiro,telefone,telefoneDigitos,especialidades,linkPagamento,motivo,podePagar,nomeSituacao,parcelas,ultimoPedido,pedidoAberto,linkAviso,semLogin,codigoCupom,textoCupomRenovacao,codigoParaEnviar,mensagemCupomRecusado}
  if(typeof window!=='object')return publico
 
  // Campo opcional "Cupom" antes de gerar a renovação. Confere na API ao sair do campo; o servidor confere de novo no pedido.
