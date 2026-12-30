@@ -110,3 +110,4 @@
 #financeiro legend{font-size:.85rem;font-weight:600;margin-bottom:6px}
 #financeiro label.fradio{display:flex;align-items:center;gap:9px}
 #financeiro input[type=radio]{width:18px;height:18px;padding:0;flex:none;accent-color:#1052a7}
+#financeiro input[readonly]{background:#eef1f5;color:#54657b}
