@@ -133,7 +133,7 @@ function setupFinance({$,brl,now}){
   if(warn.dataset.text!==text){warn.dataset.text=text;warn.innerHTML=text?'<p class="fwarn" role="alert">'+text.split('\n').map(esc).join('<br>')+'</p>':''}
  }
  // Confirmação curta (no diálogo aberto, se houver), lida pelo leitor de tela.
- const say=t=>{const n=root.querySelector('dialog[open] .fnote')||root.querySelector('#fnote');if(n)n.textContent=t}
+ const say=(t,failed)=>{const n=root.querySelector('dialog[open] .fnote')||root.querySelector('#fnote');if(n){n.classList.toggle('ferror',!!failed);n.textContent=t}}
  // Envia sem inert (que derruba o foco); aria-busy impede o envio duplo.
  async function sending(form,run){
   if(form.getAttribute('aria-busy'))return
@@ -456,18 +456,22 @@ function setupFinance({$,brl,now}){
   }
  }
  function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity();el.focus()}
+ // Envio de cupom em andamento: a lista espera por ele, senão voltaria com os valores antigos.
+ let couponSend=Promise.resolve()
  function coupons(){
   $('#faction').innerHTML=canEdit?'<button class="fbtn primary" disabled>＋ Novo cupom</button>':''
   $('#fbody').innerHTML='<div class="fgrid fcoupons"><section class="flist" id="fcodes" aria-busy="true">'+loading()+'</section><section id="fdetail" tabindex="-1"></section></div>'
   let list=[]
   const codes=$('#fcodes')
-  if(canEdit)$('#faction button').onclick=()=>{edit(-1);focusDetail();$('#fcode').focus()}
-  api.get(BASE+'/cupons').then(r=>{if(codes.isConnected){list=r.data;edit(canEdit||!list.length?-1:0)}},e=>{if(codes.isConnected)codes.innerHTML=failure(e)}).finally(()=>{codes.removeAttribute('aria-busy');if(canEdit&&codes.isConnected)$('#faction button').disabled=false}) // antes da lista, ela apagaria o que foi digitado
+  // Trocar de cupom no meio do envio descartaria o resultado, inclusive o erro.
+  const saving=()=>{const busy=!!$('#fdetail form[aria-busy]');if(busy)say('Aguarde: o cupom ainda está sendo salvo.');return busy}
+  if(canEdit)$('#faction button').onclick=()=>{if(saving())return;edit(-1);focusDetail();$('#fcode').focus()}
+  couponSend.then(()=>api.get(BASE+'/cupons')).then(r=>{if(codes.isConnected){list=r.data;edit(canEdit||!list.length?-1:0)}},e=>{if(codes.isConnected)codes.innerHTML=failure(e)}).finally(()=>{codes.removeAttribute('aria-busy');if(canEdit&&codes.isConnected)$('#faction button').disabled=false}) // antes da lista, ela apagaria o que foi digitado
   function edit(index){
    $('#fcodes').innerHTML=list.length?'<div class="fline fhead"><span>Código</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Modalidade</span></div>'+list.map((x,i)=>
     `<button class="fline" aria-pressed="${index===i}"><span><b>${esc(x.code)}</b><small>${esc(x.state)} · ${esc(F.ondeVale(x))}</small></span><strong>${x.percent?Number(x.value)+'%':brl(x.value)}</strong><span>${x.expires?date(x.expires):'Sem vencimento'}</span><span>${Number(x.used)+(x.limit?' de '+Number(x.limit):'')} usos</span><span>${esc(x.modeName)}</span></button>`
    ).join(''):'<p class="fempty">Nenhum cupom cadastrado.</p>'
-   root.querySelectorAll('#fcodes button').forEach((b,i)=>b.onclick=()=>{say('');edit(i);focusDetail()})
+   root.querySelectorAll('#fcodes button').forEach((b,i)=>b.onclick=()=>{if(saving())return;say('');edit(i);focusDetail()})
    const x=list[index]||{code:'',percent:true,used:0,active:true,mode:null,valeCadastro:true,valeRenovacao:false,descontoCiclo:false}
    $('#fdetail').innerHTML=`<h2>${index<0?'Novo cupom':'Editar cupom '+esc(x.code)}</h2><form novalidate>
    <label>Código<input id="fcode" name="code" maxlength="30" pattern="[A-Za-z0-9_\\-]+" required value="${esc(x.code)}" placeholder="Ex. BEMVINDA" ${index<0||!canEdit?'':'readonly aria-describedby="fcodeAjuda"'}></label>
@@ -494,10 +498,11 @@ function setupFinance({$,brl,now}){
    f.percent.onchange=()=>f.value.value=''
    if(!canEdit)return
    // Cancelar volta ao que está salvo, sem trocar entre novo e edição.
-   form.querySelector('button').onclick=()=>{edit(index);focusDetail()}
+   form.querySelector('button').onclick=()=>{if(saving())return;edit(index);focusDetail()}
    form.oninput=e=>e.target.setCustomValidity('')
    form.onsubmit=async e=>{
     e.preventDefault()
+    if(saving())return
     const body=F.cupomParaApi({code:f.code.value,percent:!f.percent.selectedIndex,discount:f.value.value,expires:f.expires.value,limit:f.limit.value,mode:f.mode.value,active:f.active.checked,
      valeCadastro:f.valeCadastro.checked,valeRenovacao:f.valeRenovacao.checked,descontoCiclo:f.descontoCiclo.checked})
     if(!body.code||!f.code.checkValidity())return invalid(f.code,'Use só letras, números, - e _.')
@@ -505,14 +510,17 @@ function setupFinance({$,brl,now}){
     if(!body.value||body.percent&&body.value>100)return invalid(f.value,body.percent?'Informe um percentual inteiro maior que 0 e até 100.':'Informe um valor positivo.')
     if(!f.limit.checkValidity())return invalid(f.limit,'O limite não pode ser menor que os usos já feitos.')
     status.textContent='Salvando…';alerta.textContent=''
-    sending(form,async()=>{
+    couponSend=sending(form,async()=>{
      try{
       const isNew=x.id==null
       const saved=(await(isNew?api.post(BASE+'/cupons',body):api.patch(BASE+'/cupons/'+x.id,body))).data
-      if(!form.isConnected)return
+      if(!form.isConnected)return say('Cupom '+saved.code+' salvo.') // foi a outra tela do Financeiro
       list=isNew?[...list,saved]:list.map(c=>c.id===saved.id?saved:c)
       edit(list.findIndex(c=>c.id===saved.id));focusDetail();say(saved.aviso?'Cupom salvo, mas não vale em todos os planos: veja o aviso no cupom.':'Cupom salvo.')
-     }catch(err){if(form.isConnected){status.textContent='';alerta.textContent=err.message;api.marcarErros(form,err)}}
+     }catch(err){
+      if(!form.isConnected)return say(err.status>=400&&err.status<500?'O cupom '+body.code+' não foi salvo: '+err.message:'Não deu para confirmar se o cupom '+body.code+' foi salvo. Confira na lista de cupons.',true)
+      say('');status.textContent='';alerta.textContent=err.message;api.marcarErros(form,err)
+     }
     })
    }
   }
