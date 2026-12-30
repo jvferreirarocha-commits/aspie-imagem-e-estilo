@@ -277,6 +277,9 @@ test('telefone: guarda os dígitos do número estrangeiro digitado antes de esco
  assert.deepEqual(tel('11987654321',false),{valor:'(11) 98765-4321',erro:''})
  assert.deepEqual(tel('1133334444',false),{valor:'(11) 3333-4444',erro:''})
  assert.deepEqual(tel('119876',false).erro,'ddd')
+ // Celular tem 9 dígitos e começa com 9; fixo tem 8 e começa de 2 a 5.
+ assert.equal(tel('4133334444',false).erro,'')
+ for(const errado of ['4198765432','41887654321','41333344445'])assert.equal(tel(errado,false).erro,'ddd',errado)
  // Número de fora digitado com o país ainda no Brasil: nenhum dígito some, e o campo pede o DDD.
  assert.deepEqual(tel('+44 20 7946 0958',false),{valor:'+442079460958',erro:'ddd'})
  assert.deepEqual(tel('4420794609581',false),{valor:'4420794609581',erro:'ddd'})
