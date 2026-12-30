@@ -457,20 +457,21 @@ function setupFinance({$,brl,now}){
  }
  function invalid(el,msg){el.setCustomValidity(msg);el.reportValidity();el.focus()}
  function coupons(){
-  $('#faction').innerHTML=canEdit?'<button class="fbtn primary">＋ Novo cupom</button>':''
+  $('#faction').innerHTML=canEdit?'<button class="fbtn primary" disabled>＋ Novo cupom</button>':''
   $('#fbody').innerHTML='<div class="fgrid fcoupons"><section class="flist" id="fcodes" aria-busy="true">'+loading()+'</section><section id="fdetail" tabindex="-1"></section></div>'
   let list=[]
   const codes=$('#fcodes')
   if(canEdit)$('#faction button').onclick=()=>{edit(-1);focusDetail();$('#fcode').focus()}
-  api.get(BASE+'/cupons').then(r=>{if(codes.isConnected){list=r.data;edit(list.length?0:-1)}},e=>{if(codes.isConnected)codes.innerHTML=failure(e)}).finally(()=>codes.removeAttribute('aria-busy'))
+  api.get(BASE+'/cupons').then(r=>{if(codes.isConnected){list=r.data;edit(canEdit||!list.length?-1:0)}},e=>{if(codes.isConnected)codes.innerHTML=failure(e)}).finally(()=>{codes.removeAttribute('aria-busy');if(canEdit&&codes.isConnected)$('#faction button').disabled=false}) // antes da lista, ela apagaria o que foi digitado
   function edit(index){
    $('#fcodes').innerHTML=list.length?'<div class="fline fhead"><span>Código</span><span>Desconto</span><span>Validade</span><span>Usos</span><span>Modalidade</span></div>'+list.map((x,i)=>
     `<button class="fline" aria-pressed="${index===i}"><span><b>${esc(x.code)}</b><small>${esc(x.state)} · ${esc(F.ondeVale(x))}</small></span><strong>${x.percent?Number(x.value)+'%':brl(x.value)}</strong><span>${x.expires?date(x.expires):'Sem vencimento'}</span><span>${Number(x.used)+(x.limit?' de '+Number(x.limit):'')} usos</span><span>${esc(x.modeName)}</span></button>`
    ).join(''):'<p class="fempty">Nenhum cupom cadastrado.</p>'
    root.querySelectorAll('#fcodes button').forEach((b,i)=>b.onclick=()=>{say('');edit(i);focusDetail()})
    const x=list[index]||{code:'',percent:true,used:0,active:true,mode:null,valeCadastro:true,valeRenovacao:false,descontoCiclo:false}
-   $('#fdetail').innerHTML=`<h2>${index<0?'Novo':'Editar'} cupom</h2><form novalidate>
-   <label>Código<input id="fcode" name="code" maxlength="30" pattern="[A-Za-z0-9_\\-]+" required value="${esc(x.code)}" placeholder="Ex. BEMVINDA"></label>
+   $('#fdetail').innerHTML=`<h2>${index<0?'Novo cupom':'Editar cupom '+esc(x.code)}</h2><form novalidate>
+   <label>Código<input id="fcode" name="code" maxlength="30" pattern="[A-Za-z0-9_\\-]+" required value="${esc(x.code)}" placeholder="Ex. BEMVINDA" ${index<0||!canEdit?'':'readonly aria-describedby="fcodeAjuda"'}></label>
+   ${index<0||!canEdit?'':'<small id="fcodeAjuda">O código não muda depois de criado. Para usar outro, crie um cupom novo e desative este.</small>'}
    <div class="ffields"><label>Tipo<select name="percent"><option>Percentual</option><option>Valor fixo (R$)</option></select></label>
    <label>Desconto<input required inputmode="decimal" name="value" value="${x.value?(x.percent?Number(x.value):(Number(x.value)/100).toFixed(2).replace('.',',')):''}"></label></div>
    <label>Validade (opcional)<input name="expires" type="date" value="${esc(x.expires||'')}"></label>
