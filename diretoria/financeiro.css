@@ -101,6 +101,8 @@
 #financeiro textarea{font:inherit;color:inherit;width:100%;border:1px solid #10244126;padding:10px 13px;background:white;border-radius:12px;resize:vertical}
 #financeiro .fwarn{background:#fbe6e1;color:#7d2a1a;border-radius:12px;padding:12px 14px;margin:0 0 12px}
 #financeiro .ferror{color:#9c3522}
+#financeiro .fnote.ferror{background:#fbe6e1;color:#7d2a1a}
+#financeiro .faviso{color:#7a4a00;font-weight:600}
 #financeiro .ferror:empty{display:none}
 .fpix{display:block;margin:16px auto 0;width:180px;height:180px;image-rendering:pixelated}
 /* Borda opaca (contraste 3:1 com o fundo) para o limite do campo aparecer. */
@@ -109,3 +111,4 @@
 #financeiro legend{font-size:.85rem;font-weight:600;margin-bottom:6px}
 #financeiro label.fradio{display:flex;align-items:center;gap:9px}
 #financeiro input[type=radio]{width:18px;height:18px;padding:0;flex:none;accent-color:#1052a7}
+#financeiro input[readonly]{background:#eef1f5;color:#54657b}

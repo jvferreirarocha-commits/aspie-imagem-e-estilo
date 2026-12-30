@@ -95,6 +95,14 @@ test('link absoluto do próprio site (o do e-mail) vira caminho no sino', ()=>{
  assert.equal(conta.linkAviso(site,site),null)
 })
 
+test('link que passa pelo login: com sessão vai direto ao retorno, só dentro do site', ()=>{
+ assert.equal(conta.semLogin('/login/?retorno=/plataforma/perfil/'),'/plataforma/perfil/')
+ assert.equal(conta.semLogin('/login/?retorno=%2Fcadastro%2F'),'/cadastro/')
+ assert.equal(conta.semLogin('/plataforma/#aulas'),'/plataforma/#aulas')
+ assert.equal(conta.semLogin(null),null)
+ for(const fora of ['/login/?retorno=https://mal.com','/login/?retorno=//mal.com','/login/?retorno=%2F%5Cmal.com','/login/?x=1'])assert.equal(conta.semLogin(fora),fora)
+})
+
 test('cupom da renovação: código em maiúsculas e valor pelo plano', ()=>{
  const t=pt=>pt
  assert.equal(conta.codigoCupom('  volta10 '),'VOLTA10')
